@@ -1,0 +1,1161 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Corrida das Regras — Desafio da Lógica</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#172554; --muted:#52607d; --panel:#ffffff; --panel2:#eef4ff; --line:#d7e2f5;
+  --blue:#2563eb; --red:#e11d48; --gold:#f59e0b; --green:#16a34a; --purple:#7c3aed;
+  --bg1:#7dd3fc; --bg2:#dbeafe; --shadow:0 14px 34px rgba(23,37,84,.22);
+}
+@media (prefers-color-scheme:dark){
+  :root{--ink:#eef2ff;--muted:#b8c2dc;--panel:#1b2440;--panel2:#232f52;--line:#35456e;--bg1:#111a36;--bg2:#24315e;--shadow:0 14px 34px rgba(0,0,0,.45)}
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden}
+body{
+  font-family:"Nunito",system-ui,sans-serif;color:var(--ink);
+  background:
+    radial-gradient(circle at 12% 8%,rgba(255,255,255,.75) 0 42px,transparent 44px),
+    radial-gradient(circle at 88% 14%,rgba(255,255,255,.55) 0 58px,transparent 60px),
+    linear-gradient(180deg,var(--bg1),var(--bg2) 62%,#86efac 62.2%,#4ade80);
+}
+@media (prefers-color-scheme:dark){body{background:radial-gradient(circle at 85% 10%,rgba(255,255,255,.16) 0 34px,transparent 36px),linear-gradient(180deg,var(--bg1),var(--bg2) 62%,#14532d 62.2%,#166534)}}
+button{font:inherit;cursor:pointer;border:0;color:inherit}
+button:disabled{cursor:not-allowed;opacity:.55}
+#app{height:100dvh;max-width:1220px;margin:0 auto;padding:8px 10px calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+.screen{display:none;height:100%;min-height:0}
+.screen.active{display:flex;flex-direction:column;gap:8px}
+h1,h2,h3{font-family:"Baloo 2","Nunito",sans-serif;margin:0;line-height:1}
+.card{background:var(--panel);border:2px solid var(--line);border-radius:20px;box-shadow:var(--shadow)}
+/* ---------- MENU ---------- */
+.menu-head{display:flex;align-items:center;gap:12px;justify-content:space-between;padding:2px 4px}
+.title-wrap{display:flex;align-items:center;gap:12px;min-width:0}
+.flag{width:54px;height:54px;flex:0 0 auto;filter:drop-shadow(0 6px 8px rgba(0,0,0,.25));animation:wave 2.2s ease-in-out infinite;transform-origin:20% 90%}
+@keyframes wave{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(4deg)}}
+h1{font-size:clamp(28px,5.2vw,52px);letter-spacing:.2px;color:#fff;text-shadow:0 3px 0 #1d4ed8,0 7px 16px rgba(23,37,84,.45)}
+h1 .hl{color:#fde047}
+.subtitle{font-weight:900;color:#eff6ff;text-shadow:0 2px 6px rgba(23,37,84,.6);font-size:clamp(12px,2vw,16px)}
+.records{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.record{background:rgba(255,255,255,.92);color:#172554;border-radius:999px;padding:6px 11px;font-weight:900;font-size:13px;box-shadow:0 4px 10px rgba(23,37,84,.2);white-space:nowrap}
+.menu-main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:10px}
+.menu-card{padding:12px 14px;display:flex;flex-direction:column;gap:9px;min-height:0;min-width:0;overflow:hidden}
+.menu-card h2{font-size:19px;display:flex;align-items:center;gap:8px}
+.menu-card h2 .dot{width:12px;height:12px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 3px rgba(245,158,11,.25)}
+.label{font-size:12px;font-weight:900;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.seg{display:flex;gap:6px}
+.seg button{flex:1;min-width:0;overflow-wrap:break-word;min-height:42px;border-radius:13px;background:var(--panel2);border:2px solid var(--line);font-weight:900;padding:6px 4px;font-size:14px;transition:transform .12s,background .12s}
+.seg button small{display:block;font-size:11px;color:var(--muted);font-weight:800}
+.seg button.sel{background:linear-gradient(180deg,#3b82f6,#1d4ed8);color:#fff;border-color:#1e40af;box-shadow:0 5px 0 #1e3a8a}
+.seg button.sel small{color:#bfdbfe}
+.seg button:active{transform:translateY(2px)}
+.diff-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.diff-grid button{min-height:52px;border-radius:13px;background:var(--panel2);border:2px solid var(--line);font-weight:900;padding:5px 3px;font-size:14px}
+.diff-grid button small{display:block;font-size:10.5px;line-height:1.15;color:var(--muted);font-weight:800;margin-top:2px}
+.diff-grid button.sel{color:#fff;box-shadow:0 5px 0 rgba(0,0,0,.25)}
+.diff-grid button.sel small{color:rgba(255,255,255,.85)}
+.diff-grid button[data-diff="0"].sel{background:linear-gradient(180deg,#22c55e,#15803d);border-color:#14532d}
+.diff-grid button[data-diff="1"].sel{background:linear-gradient(180deg,#38bdf8,#0369a1);border-color:#075985}
+.diff-grid button[data-diff="2"].sel{background:linear-gradient(180deg,#a78bfa,#6d28d9);border-color:#4c1d95}
+.diff-grid button[data-diff="3"].sel{background:linear-gradient(180deg,#fb7185,#be123c);border-color:#881337}
+.slots{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.slot{display:flex;min-width:0;align-items:center;gap:9px;text-align:left;border-radius:16px;padding:7px 10px;background:var(--panel2);border:3px solid var(--line);min-height:62px}
+.slot .ava{width:46px;height:46px;flex:0 0 auto}
+.slot b{display:block;font-size:14px;line-height:1.1}
+.slot span{font-size:12px;color:var(--muted);font-weight:800}
+.slot.sel-p1{border-color:var(--blue);box-shadow:0 0 0 3px rgba(37,99,235,.25)}
+.slot.sel-p2{border-color:var(--red);box-shadow:0 0 0 3px rgba(225,29,72,.25)}
+.char-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.char-btn{border-radius:16px;background:var(--panel2);border:3px solid var(--line);padding:5px 2px 4px;font-weight:900;font-size:11.5px;line-height:1.1;transition:transform .12s}
+.char-btn .ava{width:52px;height:52px;margin:0 auto}
+.char-btn:hover{transform:translateY(-3px) rotate(-1deg)}
+.char-btn.p1{border-color:var(--blue);background:rgba(37,99,235,.14)}
+.char-btn.p2{border-color:var(--red);background:rgba(225,29,72,.12)}
+.ava svg{width:100%;height:100%;display:block}
+.phase-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.phase-btn{border-radius:15px;padding:7px 4px 6px;color:#fff;font-weight:900;border:3px solid transparent;min-height:64px;position:relative;box-shadow:inset 0 -8px 0 rgba(0,0,0,.18)}
+.phase-btn b{display:block;font-family:"Baloo 2";font-size:17px;line-height:1}
+.phase-btn span{display:block;font-size:10.5px;line-height:1.15;margin-top:2px}
+.phase-btn .stars{color:#fde047;font-size:12px;letter-spacing:1px;text-shadow:0 1px 2px rgba(0,0,0,.5)}
+.phase-btn.sel{border-color:#fff;outline:3px solid var(--gold)}
+.phase-btn.locked{filter:grayscale(.85);opacity:.55}
+.menu-foot{display:flex;gap:8px;align-items:stretch}
+.btn{min-height:48px;border-radius:15px;padding:8px 16px;font-weight:900;background:var(--panel);border:2px solid var(--line);box-shadow:0 4px 0 rgba(23,37,84,.25);font-size:15px}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(23,37,84,.25)}
+.btn-start{flex:1;font-family:"Baloo 2";font-size:clamp(21px,3.4vw,30px);color:#fff;background:linear-gradient(180deg,#fbbf24,#f97316);border:3px solid #9a3412;box-shadow:0 7px 0 #9a3412,0 14px 24px rgba(249,115,22,.4);letter-spacing:.5px;animation:pulseBtn 1.6s ease-in-out infinite}
+@keyframes pulseBtn{0%,100%{filter:brightness(1)}50%{filter:brightness(1.12)}}
+
+.mini-track{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}
+.mini-track div{height:42px;border-radius:10px;display:grid;place-items:center;font-weight:900;color:#334155;background:#fff;border:2px solid var(--line);font-size:14px}
+.mini-track .e{background:#dbeafe}.mini-track .s{background:#c4b5fd;color:#4c1d95}.mini-track .g{background:#fbbf24}.mini-track .pr{background:#ffe4e6}.mini-track .f{background:repeating-conic-gradient(#111827 0 25%,#fff 0 50%) 0 0/14px 14px;color:#f59e0b;text-shadow:0 1px 2px #fff}
+.score-info{background:var(--panel2);border:2px dashed var(--line);border-radius:15px;padding:11px 13px;font-weight:800;color:var(--muted);font-size:13.5px;line-height:1.55}
+.score-info b{color:var(--ink)}
+@media (min-width:861px){
+  .menu-card{gap:13px;padding:16px 18px}
+  .seg button{min-height:54px;font-size:16px}
+  .diff-grid button{min-height:70px;font-size:16px}
+  .phase-btn{min-height:86px}
+  .char-btn .ava{width:74px;height:74px}
+  .char-btn{font-size:13px}
+  .slot{min-height:76px}.slot .ava{width:58px;height:58px}
+  .mini-track div{height:56px;font-size:16px}
+  .score-info{font-size:15px;line-height:1.65;padding:14px 16px}
+}
+/* ---------- GAME ---------- */
+.game-head{display:flex;align-items:center;gap:8px}
+.game-head .phase-title{flex:1;min-width:0;color:#fff;font-family:"Baloo 2";font-size:clamp(17px,3vw,26px);text-shadow:0 2px 0 rgba(23,37,84,.55);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.head-btn{min-height:40px;border-radius:12px;padding:6px 12px;font-weight:900;background:rgba(255,255,255,.94);color:#172554;box-shadow:0 4px 0 rgba(23,37,84,.35);font-size:14px}
+.head-btn:active{transform:translateY(3px);box-shadow:none}
+.head-btn.secret{background:linear-gradient(180deg,#a78bfa,#7c3aed);color:#fff}
+.game-main{flex:1;min-height:0;display:grid;gap:10px;grid-template-columns:minmax(0,1fr) 372px;grid-template-rows:auto minmax(0,1fr);grid-template-areas:"board players" "board side"}
+#players{grid-area:players;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.player-card{display:flex;gap:9px;align-items:center;padding:8px 11px;border-radius:18px;background:var(--panel);border:3px solid var(--line);box-shadow:var(--shadow);min-width:0;transition:transform .2s,border-color .2s}
+.player-card.active{transform:scale(1.025)}
+.player-card.p1.active{border-color:var(--blue);box-shadow:0 0 0 4px rgba(37,99,235,.3),var(--shadow)}
+.player-card.p2.active{border-color:var(--red);box-shadow:0 0 0 4px rgba(225,29,72,.3),var(--shadow)}
+.player-card .ava{width:48px;height:48px;flex:0 0 auto}
+.player-card .info{flex:1;min-width:0;overflow:hidden}.player-card>*{min-width:0}
+.player-card .nm{display:block;font-weight:900;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.player-card .meta{display:block;font-size:12px;color:var(--muted);font-weight:800;white-space:nowrap}
+.progress{height:9px;border-radius:99px;background:var(--panel2);overflow:hidden;margin-top:4px;border:1px solid var(--line)}
+.progress i{display:block;height:100%;border-radius:99px;transition:width .45s ease}
+.p1 .progress i{background:linear-gradient(90deg,#38bdf8,#2563eb)}
+.p2 .progress i{background:linear-gradient(90deg,#fb7185,#e11d48)}
+.score-box{text-align:center;flex:0 0 46px}
+.score-box b{font-family:"Baloo 2";font-size:21px;line-height:1;display:block}
+.score-box span{font-size:10.5px;font-weight:900;color:var(--muted);text-transform:uppercase}
+.turn-tag{font-size:10px;font-weight:900;color:#fff;border-radius:99px;padding:2px 8px;display:none}
+.p1 .turn-tag{background:var(--blue)} .p2 .turn-tag{background:var(--red)}
+.player-card.active .turn-tag{display:inline-block}
+#boardWrap{grid-area:board;position:relative;border-radius:22px;overflow:hidden;border:3px solid rgba(255,255,255,.75);box-shadow:var(--shadow);padding:12px;min-height:0;display:flex}
+#boardWrap::before{content:"";position:absolute;inset:auto -10% -34% -10%;height:55%;background:radial-gradient(ellipse at 30% 0%,rgba(255,255,255,.35),transparent 55%),radial-gradient(ellipse at 75% 10%,rgba(0,0,0,.16),transparent 55%);pointer-events:none}
+#boardWrap[data-theme="0"]{background:linear-gradient(160deg,#38bdf8,#22c55e 130%)}
+#boardWrap[data-theme="1"]{background:linear-gradient(160deg,#0ea5e9,#2563eb 70%,#0f766e)}
+#boardWrap[data-theme="2"]{background:linear-gradient(160deg,#166534,#65a30d 90%,#14532d)}
+#boardWrap[data-theme="3"]{background:linear-gradient(160deg,#7c2d12,#ea580c 65%,#7c3aed 135%)}
+#boardWrap[data-theme="4"]{background:linear-gradient(160deg,#312e81,#7c3aed 60%,#db2777 130%)}
+.cloud{position:absolute;background:rgba(255,255,255,.85);border-radius:99px;pointer-events:none;animation:drift linear infinite}
+.cloud::before,.cloud::after{content:"";position:absolute;background:inherit;border-radius:50%}
+.cloud.c1{width:86px;height:24px;top:14px;left:-100px;animation-duration:38s}
+.cloud.c1::before{width:38px;height:38px;top:-18px;left:14px}.cloud.c1::after{width:28px;height:28px;top:-12px;right:12px}
+.cloud.c2{width:64px;height:18px;top:52px;left:-80px;animation-duration:52s;animation-delay:-24s;opacity:.7}
+.cloud.c2::before{width:28px;height:28px;top:-13px;left:10px}.cloud.c2::after{width:20px;height:20px;top:-9px;right:9px}
+@keyframes drift{to{transform:translateX(calc(100vw + 220px))}}
+#board{position:relative;flex:1;display:grid;gap:5px;min-height:0;z-index:1}
+.tile{position:relative;border-radius:12px;background:rgba(255,255,255,.93);color:#334155;border:2px solid rgba(255,255,255,.9);box-shadow:inset 0 -4px 0 rgba(15,23,42,.12),0 3px 6px rgba(15,23,42,.18);display:flex;align-items:flex-start;justify-content:flex-start;padding:3px 5px;font-weight:900;font-size:clamp(11px,1.7vw,16px);min-height:0;overflow:hidden}
+.tile .sym{position:absolute;top:2px;right:5px;font-size:clamp(10px,1.5vw,15px);line-height:1}
+.tile.even{background:#dbeafe;border-color:#93c5fd}
+.tile.prime{background:#ffe4e6;border-color:#fda4af}
+.tile.mult5{background:linear-gradient(160deg,#fef08a,#fbbf24);border-color:#f59e0b;color:#78350f}
+.tile.secret{background:linear-gradient(160deg,#ede9fe,#c4b5fd);border-color:#8b5cf6;color:#4c1d95}
+.tile.start{background:linear-gradient(160deg,#bbf7d0,#4ade80);border-color:#16a34a;color:#14532d}
+.tile.finish{background:repeating-conic-gradient(#111827 0 25%,#fff 0 50%) 0 0/18px 18px;border-color:#f59e0b;color:#111827}
+.tile.finish .num{background:#fde047;border-radius:6px;padding:0 4px}
+.tile .cap{position:absolute;left:0;right:0;bottom:2px;text-align:center;font-size:9px;letter-spacing:.04em;font-weight:900}
+.tile.lit{animation:tileLit .55s ease}
+@keyframes tileLit{0%{transform:scale(1)}40%{transform:scale(1.14);filter:brightness(1.35)}100%{transform:scale(1)}}
+.pawns{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:2px;pointer-events:none}
+.pawn{width:min(88%,62px);height:auto;aspect-ratio:1;flex:0 0 auto;border-radius:50%;background:#fff;padding:2px;box-shadow:0 5px 9px rgba(15,23,42,.4);animation:bob 1s ease-in-out infinite}
+.pawn.p1{border:3px solid var(--blue)} .pawn.p2{border:3px solid var(--red);animation-delay:-.5s}
+.pawn.both{width:min(64%,48px);margin:0 -7px}
+.pawn.hop{animation:hop .34s ease}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes hop{0%{transform:translateY(0) scale(1)}45%{transform:translateY(-16px) scale(1.18) rotate(-5deg)}100%{transform:translateY(0) scale(1)}}
+#banner{position:absolute;left:50%;top:16%;transform:translate(-50%,-50%) scale(.8);z-index:5;background:rgba(23,37,84,.94);color:#fff;font-family:"Baloo 2";font-size:clamp(17px,3.4vw,30px);padding:10px 22px;border-radius:18px;border:3px solid #fde047;box-shadow:0 16px 34px rgba(0,0,0,.4);opacity:0;pointer-events:none;text-align:center;max-width:92%}
+#banner.show{animation:bannerPop 1.7s ease forwards}
+@keyframes bannerPop{0%{opacity:0;transform:translate(-50%,-30%) scale(.7)}14%{opacity:1;transform:translate(-50%,-50%) scale(1.06)}24%{transform:translate(-50%,-50%) scale(1)}82%{opacity:1}100%{opacity:0;transform:translate(-50%,-72%) scale(.96)}}
+.float-txt{position:absolute;z-index:6;font-family:"Baloo 2";font-weight:800;font-size:22px;color:#fde047;text-shadow:0 2px 0 #92400e,0 4px 10px rgba(0,0,0,.45);pointer-events:none;animation:floatUp 1.25s ease forwards;transform:translate(-50%,-50%)}
+@keyframes floatUp{to{transform:translate(-50%,-190%);opacity:0}}
+.confetti{position:absolute;z-index:7;width:9px;height:14px;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(105%) rotate(680deg);opacity:.15}}
+#side{grid-area:side;display:flex;flex-direction:column;gap:8px;min-height:0}
+#actionCard{padding:12px 14px;display:flex;flex-direction:column;gap:9px}
+.action-top{display:flex;align-items:center;gap:12px}
+#dice{width:64px;height:64px;flex:0 0 auto;border-radius:16px;background:linear-gradient(145deg,#fff,#e2e8f0);border:3px solid #cbd5e1;box-shadow:0 7px 0 #94a3b8,0 12px 18px rgba(15,23,42,.25);display:grid;place-items:center;position:relative}
+#dice.rolling{animation:shake .12s linear infinite}
+@keyframes shake{0%{transform:rotate(-9deg) translateY(0)}50%{transform:rotate(9deg) translateY(-7px)}100%{transform:rotate(-9deg) translateY(0)}}
+.pips{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);width:44px;height:44px}
+.pip{width:11px;height:11px;border-radius:50%;background:transparent;place-self:center}
+.pip.on{background:radial-gradient(circle at 35% 30%,#fda4af,#be123c);box-shadow:inset 0 -2px 3px rgba(0,0,0,.35)}
+#turnText{flex:1;min-width:0}
+#turnText b{font-family:"Baloo 2";font-size:clamp(17px,2.6vw,22px);display:block;line-height:1.12}
+#turnText span{color:var(--muted);font-weight:800;font-size:13px}
+#rollBtn{width:100%;min-height:56px;border-radius:16px;font-family:"Baloo 2";font-size:23px;color:#fff;background:linear-gradient(180deg,#22c55e,#15803d);border:3px solid #14532d;box-shadow:0 6px 0 #14532d}
+#rollBtn:active{transform:translateY(4px);box-shadow:0 2px 0 #14532d}
+#rollBtn:disabled{background:linear-gradient(180deg,#94a3b8,#64748b);border-color:#475569;box-shadow:0 6px 0 #475569}
+#questionBox{display:none;flex-direction:column;gap:9px}
+#questionBox.show{display:flex}
+.q-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.q-tag{background:var(--purple);color:#fff;font-weight:900;font-size:11.5px;border-radius:99px;padding:3px 10px;text-transform:uppercase;letter-spacing:.05em}
+#timerWrap{flex:1;height:11px;background:var(--panel2);border-radius:99px;overflow:hidden;border:1px solid var(--line);display:none}
+#timerWrap.show{display:block}
+#timerBar{height:100%;width:100%;background:linear-gradient(90deg,#22c55e,#f59e0b,#ef4444);background-size:300px 100%;transition:width .2s linear}
+#qText{font-family:"Baloo 2";font-size:clamp(19px,3vw,26px);line-height:1.2;text-align:center;background:var(--panel2);border:2px dashed var(--line);border-radius:15px;padding:10px 8px}
+.options{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.opt{min-height:52px;border-radius:14px;background:var(--panel2);border:3px solid var(--line);font-family:"Baloo 2";font-size:21px;font-weight:800;transition:transform .1s}
+.opt:hover:not(:disabled){transform:translateY(-2px);border-color:var(--blue)}
+.opt.correct{background:#dcfce7;border-color:#16a34a;color:#14532d;animation:optPop .45s ease}
+.opt.wrong{background:#ffe4e6;border-color:#e11d48;color:#881337;animation:optShake .4s ease}
+@keyframes optPop{40%{transform:scale(1.07)}}
+@keyframes optShake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+#feedback{display:none;border-radius:14px;padding:10px 12px;font-weight:800;font-size:14.5px;line-height:1.4}
+#feedback.show{display:block}
+#feedback.good{background:#dcfce7;color:#14532d;border:2px solid #86efac}
+#feedback.bad{background:#fff1f2;color:#881337;border:2px solid #fda4af}
+@media (prefers-color-scheme:dark){#feedback.good{background:#14532d;color:#dcfce7}#feedback.bad{background:#4c0519;color:#ffe4e6}.opt.correct{background:#14532d;color:#dcfce7}.opt.wrong{background:#4c0519;color:#ffe4e6}}
+#continueBtn{display:none;width:100%;min-height:50px;border-radius:15px;font-family:"Baloo 2";font-size:20px;color:#fff;background:linear-gradient(180deg,#3b82f6,#1d4ed8);border:3px solid #1e3a8a;box-shadow:0 5px 0 #1e3a8a}
+#continueBtn.show{display:block}
+.rules-card{padding:10px 13px}
+.rules-card h3{font-size:16px;margin-bottom:6px}
+.rule-row{display:flex;gap:8px;align-items:center;font-size:13px;font-weight:800;padding:3px 0;color:var(--muted)}
+.rule-row .sw{width:20px;height:20px;border-radius:6px;flex:0 0 auto;border:2px solid rgba(0,0,0,.14);display:grid;place-items:center;font-size:11px;color:#172554}
+.rule-row b{color:var(--ink)}
+#logCard{padding:9px 13px;flex:1;min-height:0;overflow:hidden}
+#logCard h3{font-size:15px;margin-bottom:4px}
+#log{font-size:12.5px;font-weight:700;color:var(--muted);line-height:1.45}
+#log div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#log div:first-child{color:var(--ink)}
+/* ---------- MODALS ---------- */
+.overlay{position:fixed;inset:0;background:rgba(10,16,40,.62);backdrop-filter:blur(3px);display:none;place-items:center;z-index:50;padding:14px}
+.overlay.show{display:grid}
+.modal{background:var(--panel);color:var(--ink);border-radius:24px;border:3px solid var(--line);box-shadow:var(--shadow);max-width:560px;width:100%;max-height:calc(100dvh - 28px);overflow-y:auto;padding:20px;text-align:center;animation:modalIn .3s ease}
+@keyframes modalIn{from{transform:scale(.88) translateY(18px);opacity:0}}
+.modal h2{font-size:clamp(24px,5vw,34px);margin-bottom:8px}
+.modal p{font-weight:800;color:var(--muted);line-height:1.45;margin:6px 0}
+.modal .big-ava{width:110px;height:110px;margin:4px auto}
+.tut-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:left;margin:12px 0}
+.tut-item{background:var(--panel2);border:2px solid var(--line);border-radius:15px;padding:10px;font-size:13.5px;font-weight:800;line-height:1.4}
+.tut-item b{display:block;font-family:"Baloo 2";font-size:16px;margin-bottom:2px}
+.modal-btns{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.modal-btns .btn{flex:1}
+.btn-primary{background:linear-gradient(180deg,#fbbf24,#f97316);color:#fff;border-color:#9a3412;box-shadow:0 5px 0 #9a3412;font-family:"Baloo 2";font-size:19px}
+.guess-opt{display:block;width:100%;text-align:left;margin:7px 0;padding:13px 15px;border-radius:14px;background:var(--panel2);border:3px solid var(--line);font-weight:900;font-size:15.5px;min-height:52px}
+.guess-opt:hover{border-color:var(--purple)}
+textarea{width:100%;min-height:84px;border-radius:13px;border:2px solid var(--line);background:var(--panel2);color:var(--ink);font:700 13px "Nunito",sans-serif;padding:10px;resize:vertical}
+.end-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.end-stats div{background:var(--panel2);border:2px solid var(--line);border-radius:14px;padding:9px 4px}
+.end-stats b{font-family:"Baloo 2";font-size:22px;display:block;line-height:1.1}
+.end-stats span{font-size:11px;font-weight:900;color:var(--muted);text-transform:uppercase}
+.end-stars{font-size:38px;color:#f59e0b;letter-spacing:6px;text-shadow:0 3px 0 rgba(146,64,14,.4);line-height:1.1}
+.end-stars .off{color:#cbd5e1;text-shadow:none}
+/* ---------- RESPONSIVE ---------- */
+@media (max-width:860px){
+  #app{padding:6px 7px calc(6px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .flag{width:40px;height:40px}
+  .subtitle{display:none}
+  .records .record:nth-child(3){display:none}
+  .record{font-size:11.5px;padding:5px 8px}
+  .menu-main{grid-template-columns:minmax(0,1fr);gap:7px}
+  .menu-card{padding:9px 11px;gap:6px}
+  .menu-card h2{font-size:16px}
+  .seg button{min-height:38px;font-size:13px}
+  .diff-grid button{min-height:44px;font-size:12.5px}
+  .diff-grid button small{font-size:9.5px}
+  .slot{min-height:50px;padding:5px 8px}
+  .slot .ava{width:38px;height:38px}
+  .char-btn .ava{width:40px;height:40px}
+  .char-btn{font-size:10px;padding:3px 1px}
+  .phase-btn{min-height:52px;padding:5px 2px}
+  .phase-btn b{font-size:14px}.phase-btn span{font-size:9px}
+  .menu-foot .btn{min-height:52px;padding:8px 10px;font-size:13.5px}
+  .game-main{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"players" "board" "side";gap:7px}
+  .player-card{padding:6px 9px;border-radius:15px}
+  .player-card .ava{width:38px;height:38px}
+  .player-card .nm{font-size:13px}.player-card .meta{font-size:11px}
+  .score-box b{font-size:17px}
+  #boardWrap{padding:8px;border-radius:18px}
+  #board{gap:4px}
+  .tile{border-radius:9px;padding:2px 4px}
+  .rules-card,#logCard{display:none}
+  #actionCard{padding:9px 11px;gap:7px}
+  #dice{width:52px;height:52px;border-radius:13px}
+  .pips{width:36px;height:36px}.pip{width:9px;height:9px}
+  #rollBtn{min-height:50px;font-size:20px}
+  #qText{font-size:19px;padding:7px 6px}
+  .opt{min-height:46px;font-size:18px}
+  #feedback{font-size:13px;padding:8px 10px}
+  .head-btn{padding:6px 8px;font-size:12px;min-height:38px;white-space:nowrap}.game-head .phase-title{font-size:14.5px}.phase-btn .stars{font-size:10px;letter-spacing:0}.player-card{gap:6px;padding:6px 7px}.player-card .ava{width:32px;height:32px}.turn-tag{display:none!important}.score-box{flex-basis:38px}
+  .tut-grid{grid-template-columns:1fr}
+}
+
+@media (max-width:860px){.desktop-fill{display:none}h1{font-size:25px}.records{flex-direction:column;align-items:flex-end}}
+@media (max-height:780px) and (max-width:860px){
+  .menu-note{display:none}
+  .char-btn .ava{width:34px;height:34px}
+  .phase-btn{min-height:46px}
+  .diff-grid button small{display:none}
+  .diff-grid button{min-height:38px}
+  .seg button small{display:none}
+  .seg button{min-height:36px}
+  .menu-card h2{font-size:15px}
+  .slot{min-height:44px}
+}
+@media (max-height:640px) and (max-width:860px){
+  .char-btn .ava{width:32px;height:32px}
+  .phase-btn{min-height:44px}
+  .diff-grid button small{display:none}
+  .diff-grid button{min-height:36px}
+  h1{font-size:26px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ============ MENU ============ -->
+  <section id="menuScreen" class="screen active">
+    <div class="menu-head">
+      <div class="title-wrap">
+        <svg class="flag" viewBox="0 0 100 100" aria-hidden="true"><rect x="14" y="6" width="7" height="88" rx="3" fill="#92400e"/><g><rect x="21" y="8" width="66" height="42" rx="5" fill="#fff"/><path d="M21 8h16.5v14H21zM54 8h16.5v14H54zM37.5 22H54v14H37.5zM70.5 22H87v14H70.5zM21 36h16.5v14H21zM54 36h16.5v14H54z" fill="#111827"/></g><circle cx="17.5" cy="6" r="6" fill="#f59e0b"/></svg>
+        <div>
+          <h1>Corrida das <span class="hl">Regras</span></h1>
+          <div class="subtitle">Desafio da Lógica — dado alto não basta: entenda a regra e voe!</div>
+        </div>
+      </div>
+      <div class="records" id="records"></div>
+    </div>
+
+    <div class="menu-main">
+      <div class="card menu-card">
+        <h2><span class="dot"></span>Como vai correr?</h2>
+        <div>
+          <div class="label">Modo de jogo</div>
+          <div class="seg" id="modeSeg">
+            <button data-mode="solo" class="sel">Contra o computador<small>você x Bolt e cia.</small></button>
+            <button data-mode="duo">2 jogadores<small>no mesmo aparelho</small></button>
+          </div>
+        </div>
+        <div>
+          <div class="label">Dificuldade da matemática</div>
+          <div class="diff-grid" id="diffGrid">
+            <button data-diff="0" class="sel">Fácil<small>adição, subtração, paridade</small></button>
+            <button data-diff="1">Médio<small>×, ÷ e múltiplos</small></button>
+            <button data-diff="2">Difícil<small>primos e expressões</small></button>
+            <button data-diff="3">Avançado<small>equações e %</small></button>
+          </div>
+        </div>
+        <div>
+          <div class="label">Relógio do desafio (você escolhe!)</div>
+          <div class="seg" id="timerSeg">
+            <button data-timer="0" class="sel">Sem relógio<small>pense com calma</small></button>
+            <button data-timer="30">30 segundos</button>
+            <button data-timer="15">15 segundos<small>modo relâmpago</small></button>
+          </div>
+        </div>
+        <div>
+          <div class="label">Fase da corrida</div>
+          <div class="phase-grid" id="phaseGrid"></div>
+        <div class="score-info desktop-fill"><b>Como pontuar:</b> desafio certo vale 100 pts + bônus de rapidez e de sequência. Casa par +50, múltiplo de 5 +80, descobrir a regra secreta +300. Vença a fase para ganhar até <b>3 estrelas</b> e desbloquear a próxima pista — são 5 pistas, de 30 a 54 casas, com o rival ficando mais esperto a cada fase.</div>
+        </div>
+      </div>
+
+      <div class="card menu-card">
+        <h2><span class="dot"></span>Escolha os corredores</h2>
+        <div class="slots">
+          <button class="slot sel-p1" id="slot1"></button>
+          <button class="slot" id="slot2"></button>
+        </div>
+        <div class="char-grid" id="charGrid"></div>
+        <p class="menu-note" style="margin:0;font-weight:800;color:var(--muted);font-size:13px;line-height:1.45">
+          Toque num cartão azul/vermelho e depois no corredor. Na pista: casa <b style="color:#2563eb">par</b> avança +2,
+          <b style="color:#d97706">múltiplo de 5</b> joga de novo, <b style="color:#e11d48">primo</b> perde a vez…
+          e as casas <b style="color:#7c3aed">múltiplas de 3</b> escondem uma <b>regra secreta</b>. Descubra observando!
+        </p>
+        <div class="desktop-fill">
+          <div class="label" style="margin-bottom:5px">Prévia da pista</div>
+          <div class="mini-track"><div>0</div><div>1</div><div class="e">2</div><div class="s">3</div><div class="e">4</div><div class="g">5★</div><div class="s">6</div><div class="pr">7!</div><div class="e">8</div><div class="s">9?</div><div class="g">10★</div><div class="pr">11!</div><div class="s">12?</div><div class="pr">13!</div><div class="e">14</div><div class="s">15?</div><div class="e">16</div><div class="pr">17!</div><div class="s">18?</div><div class="pr">19!</div><div class="g">20★</div><div class="s">21?</div><div class="e">22</div><div class="pr">23!</div><div class="s">24?</div><div class="g">25★</div><div class="e">26</div><div class="s">27?</div><div class="e">28</div><div class="f">30</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="menu-foot">
+      <button class="btn" id="tutorialBtn">Como jogar</button>
+      <button class="btn btn-start" id="startBtn">LARGADA!</button>
+      <button class="btn" id="saveBtn">Meu progresso</button>
+    </div>
+  </section>
+
+  <!-- ============ GAME ============ -->
+  <section id="gameScreen" class="screen">
+    <div class="game-head">
+      <div class="phase-title" id="phaseTitle"></div>
+      <button class="head-btn secret" id="guessBtn">Segredo?</button>
+      <button class="head-btn" id="rulesBtn">Regras</button>
+      <button class="head-btn" id="soundBtn">Som ✓</button>
+      <button class="head-btn" id="quitBtn">Menu</button>
+    </div>
+    <div class="game-main">
+      <div id="players"></div>
+      <div id="boardWrap" data-theme="0">
+        <div class="cloud c1"></div><div class="cloud c2"></div>
+        <div id="board" role="grid" aria-label="Pista da corrida"></div>
+        <div id="banner" aria-live="polite"></div>
+      </div>
+      <div id="side">
+        <div class="card" id="actionCard">
+          <div class="action-top">
+            <div id="dice" aria-label="Dado"><div class="pips" id="pips"></div></div>
+            <div id="turnText"><b id="turnTitle"></b><span id="turnHint"></span></div>
+          </div>
+          <button id="rollBtn">Jogar o dado</button>
+          <div id="questionBox">
+            <div class="q-head">
+              <span class="q-tag" id="qTag">Desafio</span>
+              <div id="timerWrap"><div id="timerBar"></div></div>
+              <span id="qPrize" style="font-weight:900;font-size:12.5px;color:var(--muted)"></span>
+            </div>
+            <div id="qText"></div>
+            <div class="options" id="options"></div>
+          </div>
+          <div id="feedback" aria-live="polite"></div>
+          <button id="continueBtn">Continuar</button>
+        </div>
+        <div class="card rules-card">
+          <h3>Cartas de regra da pista</h3>
+          <div id="rulesList"></div>
+        </div>
+        <div class="card" id="logCard">
+          <h3>Diário da corrida</h3>
+          <div id="log"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- ============ MODALS ============ -->
+<div class="overlay" id="tutorialOverlay">
+  <div class="modal" role="dialog" aria-label="Como jogar">
+    <h2>Como jogar</h2>
+    <p>Chegue primeiro à bandeirada. O dado move, mas quem manda é a <b>regra da casa</b> e o seu cérebro!</p>
+    <div class="tut-grid">
+      <div class="tut-item"><b>1. Jogue o dado</b>Seu corredor anda casa por casa. Observe onde ele para.</div>
+      <div class="tut-item"><b>2. A casa reage</b>Par: +2 casas. Múltiplo de 5: joga de novo. Primo: perde a próxima vez. (Vale 1 regra por turno, nesta ordem.)</div>
+      <div class="tut-item"><b>3. Responda ao desafio</b>Acertou: +2 casas e pontos (sequência e rapidez dão bônus). Errou: volta 1 casa — e lê a explicação para aprender.</div>
+      <div class="tut-item"><b>4. Descubra o segredo</b>Casas múltiplas de 3 (roxas) fazem algo escondido. Observe 2 ou 3 vezes e toque em “Regra secreta?”: acertar vale <b>+300 pontos</b>!</div>
+    </div>
+    <p>Vença fases para desbloquear pistas maiores e rivais mais espertos. Sem relógio é o padrão: dificuldade não é velocidade.</p>
+    <div class="modal-btns"><button class="btn btn-primary" data-close="tutorialOverlay">Entendi, vamos correr!</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="guessOverlay">
+  <div class="modal" role="dialog" aria-label="Adivinhar a regra secreta">
+    <h2>Qual é a regra secreta?</h2>
+    <p id="guessInfo"></p>
+    <div id="guessOptions"></div>
+    <div class="modal-btns"><button class="btn" data-close="guessOverlay">Ainda vou observar</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="saveOverlay">
+  <div class="modal" role="dialog" aria-label="Progresso">
+    <h2>Meu progresso</h2>
+    <p id="saveInfo"></p>
+    <textarea id="saveCode" aria-label="Código de progresso" placeholder="Cole aqui um código de progresso para restaurar"></textarea>
+    <div class="modal-btns">
+      <button class="btn" id="copyCodeBtn">Copiar código</button>
+      <button class="btn" id="restoreCodeBtn">Restaurar deste código</button>
+      <button class="btn btn-primary" data-close="saveOverlay">Fechar</button>
+    </div>
+    <p id="saveMsg" style="min-height:20px"></p>
+  </div>
+</div>
+
+<div class="overlay" id="endOverlay">
+  <div class="modal" role="dialog" aria-label="Fim da corrida">
+    <div class="big-ava" id="endAva"></div>
+    <h2 id="endTitle"></h2>
+    <div class="end-stars" id="endStars"></div>
+    <p id="endText"></p>
+    <div class="end-stats" id="endStats"></div>
+    <div class="modal-btns">
+      <button class="btn" id="endMenuBtn">Menu</button>
+      <button class="btn" id="endAgainBtn">Correr de novo</button>
+      <button class="btn btn-primary" id="endNextBtn">Próxima fase</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ================= DADOS ================= */
+var CHARS=[
+ {id:"fox",name:"Nina",kind:"Raposa"},
+ {id:"robot",name:"Bolt",kind:"Robô"},
+ {id:"owl",name:"Olívia",kind:"Coruja"},
+ {id:"cat",name:"Mia",kind:"Gata"},
+ {id:"dragon",name:"Draco",kind:"Dragão"},
+ {id:"astro",name:"Luna",kind:"Astronauta"}
+];
+var PHASES=[
+ {name:"Vila dos Pares",len:30,color:"#22c55e",desc:"pista curta",cpu:0},
+ {name:"Rio dos Múltiplos",len:36,color:"#0ea5e9",desc:"rival atento",cpu:.05},
+ {name:"Floresta Prima",len:42,color:"#65a30d",desc:"muitas armadilhas",cpu:.09},
+ {name:"Montanha das Expressões",len:48,color:"#ea580c",desc:"rival rápido",cpu:.13},
+ {name:"Castelo da Lógica",len:54,color:"#7c3aed",desc:"a grande final",cpu:.17}
+];
+var DIFFS=["Fácil","Médio","Difícil","Avançado"];
+var SECRETS=[
+ {id:"plus3",label:"Múltiplo de 3 avança +3 casas",short:"turbo secreto: +3 casas"},
+ {id:"back2",label:"Múltiplo de 3 volta 2 casas",short:"lama secreta: volta 2 casas"},
+ {id:"points",label:"Múltiplo de 3 ganha +150 pontos",short:"tesouro secreto: +150 pontos"},
+ {id:"skip",label:"Múltiplo de 3 perde a próxima vez",short:"sono secreto: perde a próxima vez"}
+];
+function charSVG(id){
+  var body="";
+  if(id==="fox")body='<path d="M18 38 L26 8 L44 30 Z" fill="#ea580c"/><path d="M82 38 L74 8 L56 30 Z" fill="#ea580c"/><path d="M23 32 L28 17 L38 29 Z" fill="#7c2d12"/><path d="M77 32 L72 17 L62 29 Z" fill="#7c2d12"/><ellipse cx="50" cy="55" rx="34" ry="32" fill="#f97316"/><ellipse cx="50" cy="72" rx="19" ry="14" fill="#fff7ed"/><circle cx="37" cy="50" r="4.5" fill="#1f2937"/><circle cx="63" cy="50" r="4.5" fill="#1f2937"/><circle cx="38.5" cy="48.5" r="1.5" fill="#fff"/><circle cx="64.5" cy="48.5" r="1.5" fill="#fff"/><ellipse cx="50" cy="66" rx="6" ry="4.5" fill="#1f2937"/><path d="M42 76 Q50 82 58 76" stroke="#9a3412" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="26" cy="64" rx="6" ry="4" fill="#fdba74"/><ellipse cx="74" cy="64" rx="6" ry="4" fill="#fdba74"/>';
+  else if(id==="robot")body='<line x1="50" y1="22" x2="50" y2="8" stroke="#64748b" stroke-width="5" stroke-linecap="round"/><circle cx="50" cy="8" r="6" fill="#ef4444"/><rect x="10" y="46" width="9" height="18" rx="4" fill="#64748b"/><rect x="81" y="46" width="9" height="18" rx="4" fill="#64748b"/><rect x="18" y="22" width="64" height="58" rx="16" fill="#cbd5e1"/><rect x="18" y="22" width="64" height="58" rx="16" fill="none" stroke="#64748b" stroke-width="3"/><rect x="27" y="34" width="46" height="24" rx="10" fill="#0f172a"/><circle cx="40" cy="46" r="5" fill="#38bdf8"/><circle cx="60" cy="46" r="5" fill="#38bdf8"/><path d="M38 68 h24 M43 64 v8 M50 64 v8 M57 64 v8" stroke="#475569" stroke-width="3" stroke-linecap="round"/><circle cx="50" cy="88" r="4" fill="#f59e0b"/>';
+  else if(id==="owl")body='<path d="M24 26 L34 12 L42 26 Z" fill="#6d28d9"/><path d="M76 26 L66 12 L58 26 Z" fill="#6d28d9"/><ellipse cx="50" cy="56" rx="33" ry="36" fill="#7c3aed"/><ellipse cx="50" cy="70" rx="20" ry="19" fill="#ede9fe"/><path d="M38 66 q6 6 12 0 q6 6 12 0 M38 76 q6 6 12 0 q6 6 12 0" stroke="#a78bfa" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="37" cy="44" r="12" fill="#fff"/><circle cx="63" cy="44" r="12" fill="#fff"/><circle cx="37" cy="45" r="5.5" fill="#1f2937"/><circle cx="63" cy="45" r="5.5" fill="#1f2937"/><circle cx="39" cy="43" r="1.8" fill="#fff"/><circle cx="65" cy="43" r="1.8" fill="#fff"/><path d="M44 56 L56 56 L50 65 Z" fill="#f59e0b"/><ellipse cx="17" cy="62" rx="7" ry="15" fill="#6d28d9" transform="rotate(14 17 62)"/><ellipse cx="83" cy="62" rx="7" ry="15" fill="#6d28d9" transform="rotate(-14 83 62)"/>';
+  else if(id==="cat")body='<path d="M20 40 L24 12 L46 30 Z" fill="#475569"/><path d="M80 40 L76 12 L54 30 Z" fill="#475569"/><path d="M26 34 L29 20 L40 30 Z" fill="#f9a8d4"/><path d="M74 34 L71 20 L60 30 Z" fill="#f9a8d4"/><ellipse cx="50" cy="57" rx="34" ry="31" fill="#64748b"/><ellipse cx="50" cy="70" rx="17" ry="12" fill="#e2e8f0"/><ellipse cx="37" cy="52" rx="5" ry="7" fill="#1f2937"/><ellipse cx="63" cy="52" rx="5" ry="7" fill="#1f2937"/><circle cx="38.5" cy="49" r="1.7" fill="#fff"/><circle cx="64.5" cy="49" r="1.7" fill="#fff"/><path d="M45 64 h10 l-5 6 Z" fill="#ec4899"/><path d="M50 70 q0 6 -8 5 M50 70 q0 6 8 5" stroke="#334155" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M8 60 l18 3 M10 72 l17 -3 M92 60 l-18 3 M90 72 l-17 -3" stroke="#cbd5e1" stroke-width="2.6" stroke-linecap="round"/>';
+  else if(id==="dragon")body='<path d="M28 26 Q18 6 34 8 Q30 20 38 26 Z" fill="#fde68a"/><path d="M72 26 Q82 6 66 8 Q70 20 62 26 Z" fill="#fde68a"/><path d="M42 18 L50 6 L58 18 L50 24 Z" fill="#f59e0b"/><ellipse cx="50" cy="54" rx="33" ry="33" fill="#22c55e"/><ellipse cx="50" cy="70" rx="20" ry="15" fill="#bbf7d0"/><circle cx="37" cy="46" r="5" fill="#14532d"/><circle cx="63" cy="46" r="5" fill="#14532d"/><circle cx="38.6" cy="44.4" r="1.7" fill="#fff"/><circle cx="64.6" cy="44.4" r="1.7" fill="#fff"/><path d="M31 36 q6 -5 12 -1 M57 35 q6 -4 12 1" stroke="#15803d" stroke-width="3.4" fill="none" stroke-linecap="round"/><circle cx="43" cy="66" r="2.6" fill="#15803d"/><circle cx="57" cy="66" r="2.6" fill="#15803d"/><path d="M38 76 Q50 84 62 76" stroke="#14532d" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M44 79 l3 7 3 -6 M53 80 l3 6 3 -7" fill="#fff"/><ellipse cx="24" cy="60" rx="6" ry="4" fill="#86efac"/><ellipse cx="76" cy="60" rx="6" ry="4" fill="#86efac"/>';
+  else body='<circle cx="50" cy="50" r="40" fill="#f8fafc"/><circle cx="50" cy="50" r="40" fill="none" stroke="#cbd5e1" stroke-width="4"/><ellipse cx="50" cy="53" rx="29" ry="27" fill="#1e3a8a"/><ellipse cx="50" cy="57" rx="21" ry="19" fill="#fbbf24" opacity=".18"/><circle cx="41" cy="52" r="4" fill="#fff"/><circle cx="59" cy="52" r="4" fill="#fff"/><path d="M41 64 Q50 71 59 64" stroke="#fff" stroke-width="3.4" fill="none" stroke-linecap="round"/><ellipse cx="34" cy="61" rx="5" ry="3.4" fill="#f9a8d4"/><ellipse cx="66" cy="61" rx="5" ry="3.4" fill="#f9a8d4"/><path d="M30 34 Q40 26 52 28" stroke="#bae6fd" stroke-width="5" fill="none" stroke-linecap="round" opacity=".85"/><path d="M74 30 l1.8 4.6 L80 36 l-4.2 1.4 L74 42 l-1.8 -4.6 L68 36 l4.2 -1.4 Z" fill="#fde047"/><rect x="38" y="86" width="24" height="9" rx="4" fill="#ef4444"/>';
+  return '<svg viewBox="0 0 100 100" aria-hidden="true">'+body+'</svg>';
+}
+/* ================= ESTADO ================= */
+var progress={unlocked:1,stars:[0,0,0,0,0],best:0,wins:0,games:0,correct:0,answered:0};
+var settings={mode:"solo",diff:0,timer:0,phase:0,chars:[0,1],selecting:0,sound:true};
+var G=null, gameToken=0, timerInt=null;
+function $(id){return document.getElementById(id)}
+function ri(a,b){return a+Math.floor(Math.random()*(b-a+1))}
+function pick(arr){return arr[Math.floor(Math.random()*arr.length)]}
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+function isPrime(n){if(n<2)return false;for(var i=2;i*i<=n;i++)if(n%i===0)return false;return true}
+function sleep(ms){return new Promise(function(r){setTimeout(r,ms)})}
+/* ================= SOM ================= */
+var audioCtx=null;
+function beep(freq,dur,type,delay,vol){
+  if(!settings.sound)return;
+  try{
+    if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state==="suspended")audioCtx.resume();
+    var t=audioCtx.currentTime+(delay||0);
+    var o=audioCtx.createOscillator(),g=audioCtx.createGain();
+    o.type=type||"sine";o.frequency.value=freq;
+    g.gain.setValueAtTime(vol||.12,t);g.gain.exponentialRampToValueAtTime(.001,t+(dur||.15));
+    o.connect(g);g.connect(audioCtx.destination);o.start(t);o.stop(t+(dur||.15)+.02);
+  }catch(e){}
+}
+function snd(name){
+  if(name==="step")beep(520,.07,"triangle",0,.06);
+  else if(name==="dice"){beep(300,.06,"square",0,.05);beep(420,.06,"square",.09,.05);beep(560,.09,"square",.18,.06)}
+  else if(name==="good"){beep(659,.14,"triangle");beep(784,.14,"triangle",.1);beep(1047,.22,"triangle",.2)}
+  else if(name==="bad"){beep(220,.22,"sawtooth",0,.07);beep(165,.3,"sawtooth",.14,.07)}
+  else if(name==="bonus"){beep(880,.12,"triangle");beep(1175,.2,"triangle",.1)}
+  else if(name==="win"){var n=[523,659,784,1047,784,1047];for(var i=0;i<n.length;i++)beep(n[i],.24,"triangle",i*.15,.13)}
+}
+/* ================= MENU ================= */
+function renderRecords(){
+  var acc=progress.answered?Math.round(100*progress.correct/progress.answered):0;
+  $("records").innerHTML=
+    '<span class="record">Recorde: '+progress.best+' pts</span>'+
+    '<span class="record">Vitórias: '+progress.wins+'</span>'+
+    '<span class="record">Precisão: '+acc+'%</span>';
+}
+function renderPhases(){
+  var html="";
+  for(var i=0;i<PHASES.length;i++){
+    var p=PHASES[i],locked=i>=progress.unlocked;
+    var st="";for(var s=0;s<3;s++)st+=(s<progress.stars[i]?"★":"☆");
+    html+='<button class="phase-btn'+(settings.phase===i?" sel":"")+(locked?" locked":"")+'" data-phase="'+i+'" style="background:linear-gradient(160deg,'+p.color+','+p.color+'cc)" '+(locked?"disabled":"")+'>'+
+      '<b>'+(i+1)+'</b><span>'+p.name+'</span><span class="stars">'+(locked?"bloqueada":st)+'</span></button>';
+  }
+  $("phaseGrid").innerHTML=html;
+  var btns=$("phaseGrid").querySelectorAll("button");
+  btns.forEach(function(b){b.addEventListener("click",function(){settings.phase=+b.dataset.phase;renderPhases();beep(700,.08,"triangle")})});
+}
+function slotHTML(idx){
+  var c=CHARS[settings.chars[idx]];
+  var who=idx===0?(settings.mode==="solo"?"Você":"Jogador 1"):(settings.mode==="solo"?"Computador":"Jogador 2");
+  return '<span class="ava">'+charSVG(c.id)+'</span><span><b>'+who+'</b><span>'+c.name+', '+c.kind+'</span></span>';
+}
+function renderChars(){
+  $("slot1").innerHTML=slotHTML(0);$("slot2").innerHTML=slotHTML(1);
+  $("slot1").className="slot"+(settings.selecting===0?" sel-p1":"");
+  $("slot2").className="slot"+(settings.selecting===1?" sel-p2":"");
+  var html="";
+  CHARS.forEach(function(c,i){
+    var cls=i===settings.chars[0]?" p1":(i===settings.chars[1]?" p2":"");
+    html+='<button class="char-btn'+cls+'" data-char="'+i+'" aria-label="'+c.name+'"><span class="ava" style="display:block">'+charSVG(c.id)+'</span>'+c.name+'</button>';
+  });
+  $("charGrid").innerHTML=html;
+  $("charGrid").querySelectorAll("button").forEach(function(b){
+    b.addEventListener("click",function(){
+      var ci=+b.dataset.char,other=1-settings.selecting;
+      if(settings.chars[other]===ci)settings.chars[other]=settings.chars[settings.selecting];
+      settings.chars[settings.selecting]=ci;
+      renderChars();beep(760,.09,"triangle");
+    });
+  });
+}
+function renderMenu(){renderRecords();renderPhases();renderChars()}
+$("modeSeg").querySelectorAll("button").forEach(function(b){
+  b.addEventListener("click",function(){
+    settings.mode=b.dataset.mode;
+    $("modeSeg").querySelectorAll("button").forEach(function(x){x.classList.toggle("sel",x===b)});
+    renderChars();
+  });
+});
+$("diffGrid").querySelectorAll("button").forEach(function(b){
+  b.addEventListener("click",function(){
+    settings.diff=+b.dataset.diff;
+    $("diffGrid").querySelectorAll("button").forEach(function(x){x.classList.toggle("sel",x===b)});
+  });
+});
+$("timerSeg").querySelectorAll("button").forEach(function(b){
+  b.addEventListener("click",function(){
+    settings.timer=+b.dataset.timer;
+    $("timerSeg").querySelectorAll("button").forEach(function(x){x.classList.toggle("sel",x===b)});
+  });
+});
+$("slot1").addEventListener("click",function(){settings.selecting=0;renderChars()});
+$("slot2").addEventListener("click",function(){settings.selecting=1;renderChars()});
+document.querySelectorAll("[data-close]").forEach(function(b){
+  b.addEventListener("click",function(){$(b.dataset.close).classList.remove("show")});
+});
+$("tutorialBtn").addEventListener("click",function(){$("tutorialOverlay").classList.add("show")});
+$("rulesBtn").addEventListener("click",function(){$("tutorialOverlay").classList.add("show")});
+$("soundBtn").addEventListener("click",function(){
+  settings.sound=!settings.sound;
+  $("soundBtn").textContent=settings.sound?"Som ✓":"Som ✕";
+  if(settings.sound)beep(880,.12,"triangle");
+});
+/* progresso por código (guardar/restaurar) */
+function progressCode(){
+  var json=JSON.stringify(progress);
+  return "CR1-"+btoa(unescape(encodeURIComponent(json))).replace(/=+$/,"");
+}
+$("saveBtn").addEventListener("click",function(){
+  $("saveInfo").textContent="Fases desbloqueadas: "+progress.unlocked+" de 5 • Recorde: "+progress.best+" pts • Vitórias: "+progress.wins+". Guarde este código para continuar de onde parou em qualquer aparelho:";
+  $("saveCode").value=progressCode();
+  $("saveMsg").textContent="";
+  $("saveOverlay").classList.add("show");
+});
+$("copyCodeBtn").addEventListener("click",function(){
+  var ta=$("saveCode");ta.select();
+  function done(){$("saveMsg").textContent="Código copiado! Cole onde quiser guardar."}
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(ta.value).then(done,function(){document.execCommand("copy");done()})}
+  else{document.execCommand("copy");done()}
+});
+$("restoreCodeBtn").addEventListener("click",function(){
+  try{
+    var raw=$("saveCode").value.trim().replace(/^CR1-/,"");
+    var data=JSON.parse(decodeURIComponent(escape(atob(raw))));
+    if(!data||typeof data.unlocked!=="number"||!Array.isArray(data.stars))throw new Error("x");
+    progress={
+      unlocked:Math.min(5,Math.max(1,data.unlocked|0)),
+      stars:[0,1,2,3,4].map(function(i){return Math.min(3,Math.max(0,(data.stars[i]|0)||0))}),
+      best:Math.max(0,data.best|0),wins:Math.max(0,data.wins|0),games:Math.max(0,data.games|0),
+      correct:Math.max(0,data.correct|0),answered:Math.max(0,data.answered|0)
+    };
+    if(settings.phase>=progress.unlocked)settings.phase=progress.unlocked-1;
+    renderMenu();
+    $("saveMsg").textContent="Progresso restaurado! Fases desbloqueadas: "+progress.unlocked+".";
+    snd("bonus");
+  }catch(e){$("saveMsg").textContent="Esse código não funcionou. Confira se colou ele inteiro."}
+});
+/* ================= PERGUNTAS ================= */
+function makeQ(text,answer,expl,tag,spread){
+  var opts=[answer],guard=0;
+  var steps=spread||[1,2,3,5,10,-1,-2,-3,-5,4,-4,6];
+  while(opts.length<4&&guard++<80){
+    var v=answer+pick(steps)*(Math.random()<.35?2:1);
+    if(v!==answer&&opts.indexOf(v)<0&&v>=0)opts.push(v);
+  }
+  while(opts.length<4)opts.push(answer+opts.length*7+3);
+  return {text:text,answer:answer,options:shuffle(opts),expl:expl,tag:tag};
+}
+function makeQOpts(text,answer,options,expl,tag){
+  return {text:text,answer:answer,options:shuffle(options.slice()),expl:expl,tag:tag};
+}
+function genQuestion(diff){
+  var a,b,c,k,n;
+  if(diff===0){
+    switch(ri(0,6)){
+      case 0:a=ri(13,89);b=ri(11,79);return makeQ("Quanto é "+a+" + "+b+"?",a+b,"Some as dezenas e as unidades: "+a+" + "+b+" = "+(a+b)+".","Adição");
+      case 1:a=ri(31,99);b=ri(12,a-9);return makeQ("Quanto é "+a+" − "+b+"?",a-b,"Tire "+b+" de "+a+": sobram "+(a-b)+". Confira somando: "+(a-b)+" + "+b+" = "+a+".","Subtração");
+      case 2:{var ev=ri(3,40)*2,odds=[ev+1,ev+3,ev-1];return makeQOpts("Qual destes números é PAR?",ev,[ev].concat(odds),"Número par termina em 0, 2, 4, 6 ou 8. O "+ev+" termina em "+(ev%10)+", então é par.","Paridade");}
+      case 3:a=ri(7,48);return makeQ("Qual é o dobro de "+a+"?",a*2,"Dobro é somar o número com ele mesmo: "+a+" + "+a+" = "+(a*2)+".","Dobro");
+      case 4:a=ri(5,45)*2;return makeQ("Qual é a metade de "+a+"?",a/2,"Metade é dividir por 2: "+a+" ÷ 2 = "+(a/2)+", porque "+(a/2)+" + "+(a/2)+" = "+a+".","Metade");
+      case 5:a=ri(10,88);b=ri(5,40);c=a+b;return makeQ("? + "+b+" = "+c+". Quanto vale o número escondido?",a,"Para descobrir, faça o caminho contrário: "+c+" − "+b+" = "+a+".","Número escondido");
+      default:a=ri(11,79);var nxt=a%2===0?a+2:a+1;return makeQ("Qual é o próximo número PAR depois de "+a+"?",nxt,"Os pares pulam de 2 em 2. Depois de "+a+", o próximo par é "+nxt+".","Paridade");
+    }
+  }
+  if(diff===1){
+    switch(ri(0,6)){
+      case 0:a=ri(3,12);b=ri(3,15);return makeQ("Quanto é "+a+" × "+b+"?",a*b,a+" × "+b+" é somar "+b+" por "+a+" vezes: dá "+(a*b)+".","Multiplicação");
+      case 1:b=ri(3,12);c=ri(3,15);a=b*c;return makeQ("Quanto é "+a+" ÷ "+b+"?",c,"Dividir é o contrário de multiplicar: "+b+" × "+c+" = "+a+", logo "+a+" ÷ "+b+" = "+c+".","Divisão");
+      case 2:k=pick([3,4,5,6,7,8,9]);var m=k*ri(3,12);return makeQOpts("Qual destes é múltiplo de "+k+"?",m,[m,m+1,m+2,m-1],"Múltiplos de "+k+" são "+k+", "+(k*2)+", "+(k*3)+"… e "+m+" = "+k+" × "+(m/k)+".","Múltiplos");
+      case 3:a=ri(20,95);b=pick([3,4,5,6,7,8]);return makeQ("Qual é o resto de "+a+" ÷ "+b+"?",a%b,b+" cabe "+Math.floor(a/b)+" vezes em "+a+" ("+b+" × "+Math.floor(a/b)+" = "+(b*Math.floor(a/b))+"). Sobram "+(a%b)+".","Resto");
+      case 4:a=ri(2,20);k=ri(3,9);return makeQ("Sequência: "+a+", "+(a+k)+", "+(a+2*k)+", "+(a+3*k)+", … Qual é o próximo?",a+4*k,"A sequência pula de "+k+" em "+k+". Depois de "+(a+3*k)+" vem "+(a+3*k)+" + "+k+" = "+(a+4*k)+".","Sequência");
+      case 5:k=pick([2,3,4,5]);c=ri(4,16);a=k*c;return makeQ("Quanto é 1/"+k+" de "+a+"?",c,"1/"+k+" de "+a+" é "+a+" ÷ "+k+" = "+c+".","Frações");
+      default:a=ri(4,13);b=ri(4,13);c=ri(20,90);var v=a*b;if(v===c)c+=7;return makeQ("Quanto é "+a+" × "+b+" + "+c+"?",v+c,"Primeiro a multiplicação: "+a+" × "+b+" = "+v+". Depois some: "+v+" + "+c+" = "+(v+c)+".","Expressões");
+    }
+  }
+  if(diff===2){
+    switch(ri(0,6)){
+      case 0:{var primes=[11,13,17,19,23,29,31,37,41,43,47];var p=pick(primes);return makeQOpts("Qual destes números é PRIMO?",p,[p,p+1,p+4,p+9],"Primo só divide por 1 e por ele mesmo. O "+p+" é primo; os outros têm divisores no meio do caminho.","Números primos");}
+      case 1:k=pick([3,4,6,9]);var mm=k*ri(4,16);return makeQOpts("Qual destes é divisível por "+k+"?",mm,[mm,mm+1,mm+2,mm-1],mm+" ÷ "+k+" = "+(mm/k)+", sem resto. Logo, "+mm+" é divisível por "+k+".","Divisibilidade");
+      case 2:a=ri(3,15);b=ri(3,12);c=ri(4,30);return makeQ("Quanto é "+c+" + "+a+" × "+b+"?",c+a*b,"Multiplicação primeiro: "+a+" × "+b+" = "+(a*b)+". Depois: "+c+" + "+(a*b)+" = "+(c+a*b)+".","Expressões");
+      case 3:a=ri(6,20);b=ri(2,a-2);c=ri(3,9);return makeQ("Quanto é ("+a+" − "+b+") × "+c+"?",(a-b)*c,"Parênteses primeiro: "+a+" − "+b+" = "+(a-b)+". Depois: "+(a-b)+" × "+c+" = "+((a-b)*c)+".","Expressões");
+      case 4:a=ri(6,19);return makeQ("Quanto é "+a+"² ("+a+" ao quadrado)?",a*a,a+"² significa "+a+" × "+a+" = "+(a*a)+".","Potências");
+      case 5:{var pairs=[[12,18,6],[20,30,10],[24,36,12],[15,25,5],[28,42,14],[16,24,8]];var pr=pick(pairs);return makeQ("Qual é o maior divisor comum de "+pr[0]+" e "+pr[1]+"?",pr[2],"Divisores de "+pr[0]+" e de "+pr[1]+" ao mesmo tempo: o maior deles é "+pr[2]+" ("+pr[0]+" ÷ "+pr[2]+" = "+(pr[0]/pr[2])+" e "+pr[1]+" ÷ "+pr[2]+" = "+(pr[1]/pr[2])+").","Divisores");}
+      default:a=ri(30,180);k=pick([3,9]);var soma=String(a).split("").reduce(function(s,d){return s+ +d},0);var resp=a%k===0?1:0;return makeQOpts(a+" é divisível por "+k+"?",resp,[0,1,2,3],"Some os algarismos de "+a+": dá "+soma+". "+(resp?"Como "+soma+" é múltiplo de "+k+", o "+a+" também é divisível por "+k+".":"Como "+soma+" não é múltiplo de "+k+", o "+a+" também não é.")+" (Responda 1 = sim, 0 = não.)","Divisibilidade");
+    }
+  }
+  switch(ri(0,6)){
+    case 0:a=ri(2,9);c=ri(2,15);b=ri(1,20);n=a*c+b;return makeQ("Se "+a+"x + "+b+" = "+n+", quanto vale x?",c,"Tire o "+b+" dos dois lados: "+a+"x = "+(n-b)+". Divida por "+a+": x = "+c+".","Equações");
+    case 1:k=pick([10,20,25,50,75]);a=pick([40,60,80,120,160,200,240]);return makeQ("Quanto é "+k+"% de "+a+"?",a*k/100,k+"% de "+a+" é "+a+" × "+k+" ÷ 100 = "+(a*k/100)+".","Porcentagem");
+    case 2:a=ri(3,12);b=ri(4,15);c=ri(2,8);return makeQ("Se "+a+" corredores bebem "+(a*b)+" copos de água, quantos copos bebem "+(a*c)+" corredores?",a*b*c,"Cada corredor bebe "+(a*b)+" ÷ "+a+" = "+b+" copos. Então "+(a*c)+" × "+b+" = "+(a*b*c)+" copos.","Proporção");
+    case 3:a=pick([2,3]);b=a===2?ri(5,9):ri(3,5);return makeQ("Quanto é "+a+"^"+b+" ("+a+" elevado a "+b+")?",Math.pow(a,b),a+"^"+b+" é multiplicar "+a+" por ele mesmo "+b+" vezes: dá "+Math.pow(a,b)+".","Potências");
+    case 4:{var x=ri(7,39);var par=x%2===0;var res=par?x+4:x-1;return makeQ("Regra: se o número é par, some 4; se é ímpar, tire 1. Aplicando ao "+x+", qual é o resultado?",res,"O "+x+" é "+(par?"par, então some 4: "+x+" + 4 = "+res:"ímpar, então tire 1: "+x+" − 1 = "+res)+".","Lógica condicional");}
+    case 5:a=ri(5,16);return makeQ("Quanto é √"+(a*a)+" (raiz quadrada de "+(a*a)+")?",a,"Raiz quadrada pergunta: que número vezes ele mesmo dá "+(a*a)+"? É o "+a+", porque "+a+" × "+a+" = "+(a*a)+".","Raízes");
+    default:a=ri(15,90);k=pick([10,20,50]);var novo=a*(100+k)/100;return makeQ("Um tênis de corrida custa R$ "+a+" e aumentou "+k+"%. Qual é o novo preço, em reais?",novo,"O aumento é "+k+"% de "+a+" = "+(a*k/100)+". Novo preço: "+a+" + "+(a*k/100)+" = "+novo+".","Porcentagem");
+  }
+}
+/* ================= JOGO ================= */
+function tileType(pos,len){
+  if(pos===0)return "start";
+  if(pos===len)return "finish";
+  if(pos%5===0)return "mult5";
+  if(pos%3===0)return "secret";
+  if(isPrime(pos))return "prime";
+  if(pos%2===0)return "even";
+  return "";
+}
+function tileSym(type){
+  return {mult5:"★",secret:"?",prime:"!",even:"+2",start:"",finish:""}[type]||"";
+}
+function startGame(phaseIdx){
+  gameToken++;clearInterval(timerInt);
+  settings.phase=phaseIdx;
+  var ph=PHASES[phaseIdx];
+  var secret=pick(SECRETS);
+  G={
+    phase:phaseIdx,len:ph.len,turn:0,busy:false,question:null,finished:false,
+    secret:secret,secretFound:false,observations:0,extraRoll:false,log:[],
+    players:[
+      {name:settings.mode==="solo"?"Você":"Jogador 1",char:settings.chars[0],pos:0,score:0,streak:0,skip:false,isCPU:false,correct:0,answered:0,guessedWrong:false},
+      {name:settings.mode==="solo"?"Computador":"Jogador 2",char:settings.chars[1],pos:0,score:0,streak:0,skip:false,isCPU:settings.mode==="solo",correct:0,answered:0,guessedWrong:false}
+    ]
+  };
+  $("menuScreen").classList.remove("active");
+  $("gameScreen").classList.add("active");
+  $("boardWrap").dataset.theme=phaseIdx;
+  $("phaseTitle").textContent="Fase "+(phaseIdx+1)+" • "+ph.name+" • "+DIFFS[settings.diff];
+  renderBoard();renderPlayers();renderRules();setDice(6);
+  $("questionBox").classList.remove("show");
+  $("feedback").className="";$("continueBtn").classList.remove("show");
+  addLog("Largada! Primeiro a chegar à casa "+ph.len+" vence.");
+  addLog("Casas roxas (múltiplas de 3) escondem a regra secreta…");
+  updateTurnUI();
+  showBanner("Preparar… já!");
+  snd("bonus");
+}
+function renderBoard(){
+  var total=G.len+1;
+  var cols=window.innerWidth<620?(G.len<=36?6:7):(G.len<=36?8:9);
+  var rows=Math.ceil(total/cols);
+  var board=$("board");
+  board.style.gridTemplateColumns="repeat("+cols+",1fr)";
+  board.style.gridTemplateRows="repeat("+rows+",1fr)";
+  var html="";
+  for(var r=0;r<rows;r++){
+    for(var c=0;c<cols;c++){
+      var idx=r%2===0?r*cols+c:r*cols+(cols-1-c);
+      if(idx>=total){html+='<div></div>';continue}
+      var type=tileType(idx,G.len);
+      var pawns="";
+      var here=[];
+      G.players.forEach(function(p,i){if(p.pos===idx)here.push(i)});
+      here.forEach(function(i){
+        pawns+='<span class="pawn p'+(i+1)+(here.length>1?" both":"")+'" id="pawn'+i+'">'+charSVG(CHARS[G.players[i].char].id)+'</span>';
+      });
+      var cap=idx===0?"INÍCIO":(idx===G.len?"FIM":"");
+      html+='<div class="tile '+type+'" id="tile'+idx+'"><span class="num">'+idx+'</span>'+
+        (tileSym(type)?'<span class="sym">'+tileSym(type)+'</span>':"")+
+        (cap?'<span class="cap">'+cap+'</span>':"")+
+        '<span class="pawns">'+pawns+'</span></div>';
+    }
+  }
+  board.innerHTML=html;
+}
+function renderPlayers(){
+  var html="";
+  G.players.forEach(function(p,i){
+    var c=CHARS[p.char];
+    html+='<div class="player-card p'+(i+1)+(G.turn===i&&!G.finished?" active":"")+'">'+
+      '<span class="ava">'+charSVG(c.id)+'</span>'+
+      '<span class="info"><span class="nm">'+(p.isCPU?"CPU":p.name)+' • '+c.name+' <span class="turn-tag">sua vez</span></span>'+
+      '<span class="meta">casa '+p.pos+' de '+G.len+(p.streak>1?' • sequência ×'+p.streak:"")+(p.skip?' • perde a próxima vez':"")+'</span>'+
+      '<span class="progress" style="display:block"><i style="width:'+Math.round(100*p.pos/G.len)+'%"></i></span></span>'+
+      '<span class="score-box"><b>'+p.score+'</b><span>pts</span></span></div>';
+  });
+  $("players").innerHTML=html;
+}
+function renderRules(){
+  var secretTxt=G.secretFound?("<b>Regra secreta revelada:</b> "+G.secret.short):"<b>Regra secreta:</b> casas múltiplas de 3 fazem algo… observe!";
+  $("rulesList").innerHTML=
+    '<div class="rule-row"><span class="sw" style="background:#dbeafe">+2</span><span><b>Casa par:</b> avança +2 casas (+50 pts)</span></div>'+
+    '<div class="rule-row"><span class="sw" style="background:#fbbf24">★</span><span><b>Múltiplo de 5:</b> joga o dado de novo (+80 pts)</span></div>'+
+    '<div class="rule-row"><span class="sw" style="background:#ffe4e6">!</span><span><b>Número primo:</b> perde a próxima vez</span></div>'+
+    '<div class="rule-row"><span class="sw" style="background:#c4b5fd">?</span><span>'+secretTxt+'</span></div>'+
+    '<div class="rule-row"><span class="sw" style="background:#dcfce7">✓</span><span><b>Desafio certo:</b> +2 casas • <b>errado:</b> volta 1</span></div>';
+}
+function addLog(msg){
+  G.log.unshift(msg);G.log=G.log.slice(0,5);
+  $("log").innerHTML=G.log.map(function(m){return "<div>"+m+"</div>"}).join("");
+}
+function showBanner(msg){
+  var b=$("banner");b.textContent=msg;
+  b.classList.remove("show");void b.offsetWidth;b.classList.add("show");
+}
+function floatText(pos,text){
+  var tile=$("tile"+pos),wrap=$("boardWrap");
+  if(!tile)return;
+  var tr=tile.getBoundingClientRect(),wr=wrap.getBoundingClientRect();
+  var el=document.createElement("div");
+  el.className="float-txt";el.textContent=text;
+  el.style.left=(tr.left-wr.left+tr.width/2)+"px";
+  el.style.top=(tr.top-wr.top+tr.height/2)+"px";
+  wrap.appendChild(el);
+  setTimeout(function(){el.remove()},1300);
+}
+function confetti(){
+  var wrap=$("boardWrap"),colors=["#f59e0b","#ef4444","#3b82f6","#22c55e","#a855f7","#ec4899"];
+  for(var i=0;i<70;i++){
+    var el=document.createElement("div");
+    el.className="confetti";
+    el.style.left=Math.random()*100+"%";
+    el.style.top=(-4-Math.random()*12)+"%";
+    el.style.background=pick(colors);
+    el.style.animationDuration=(1.4+Math.random()*1.4)+"s";
+    el.style.animationDelay=(Math.random()*.5)+"s";
+    el.style.borderRadius=Math.random()<.5?"50%":"2px";
+    wrap.appendChild(el);
+    (function(e){setTimeout(function(){e.remove()},3600)})(el);
+  }
+}
+var PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+function setDice(v){
+  var html="";
+  for(var i=0;i<9;i++)html+='<span class="pip'+(PIPS[v].indexOf(i)>=0?" on":"")+'"></span>';
+  $("pips").innerHTML=html;
+  $("dice").setAttribute("aria-label","Dado mostrando "+v);
+}
+function current(){return G.players[G.turn]}
+function updateTurnUI(){
+  var p=current();
+  renderPlayers();
+  if(G.finished)return;
+  $("turnTitle").textContent=p.isCPU?"Vez do computador…":("Vez de "+p.name+" ("+CHARS[p.char].name+")");
+  $("turnHint").textContent=p.isCPU?"Ele está pensando na melhor jogada.":"Jogue o dado e fique de olho na regra da casa!";
+  var btn=$("rollBtn");
+  btn.style.display="block";
+  btn.disabled=G.busy||p.isCPU||!!G.question;
+  btn.textContent=p.isCPU?"Computador jogando…":"Jogar o dado";
+  $("guessBtn").disabled=G.busy||!!G.question||p.isCPU||G.secretFound;
+}
+async function moveSteps(player,steps,token){
+  var dir=steps>=0?1:-1,n=Math.abs(steps);
+  for(var i=0;i<n;i++){
+    if(token!==gameToken)return;
+    var next=player.pos+dir;
+    if(next<0||next>G.len)break;
+    player.pos=next;
+    renderBoard();renderPlayers();
+    var pawn=$("pawn"+G.players.indexOf(player));
+    if(pawn)pawn.classList.add("hop");
+    var tile=$("tile"+player.pos);
+    if(tile)tile.classList.add("lit");
+    snd("step");
+    await sleep(player.isCPU?190:250);
+    if(player.pos>=G.len)break;
+  }
+}
+async function applyHouse(player,token){
+  var pos=player.pos;
+  if(pos>=G.len)return;
+  var type=tileType(pos,G.len);
+  if(type==="mult5"){
+    G.extraRoll=true;player.score+=80;
+    showBanner("Múltiplo de 5! Joga de novo ★");
+    floatText(pos,"+80");addLog(player.name+" caiu no "+pos+" (múltiplo de 5): joga de novo!");
+    snd("bonus");renderPlayers();
+    await sleep(950);
+  }else if(type==="secret"){
+    G.observations++;
+    if(G.secretFound)showBanner("Regra secreta: "+G.secret.short);
+    else showBanner("Casa "+pos+" brilhou roxa… o que aconteceu?");
+    addLog("Casa múltipla de 3 ("+pos+") fez algo misterioso com "+player.name+".");
+    snd("bonus");
+    await sleep(800);
+    if(token!==gameToken)return;
+    if(G.secret.id==="plus3"){await moveSteps(player,3,token);floatText(player.pos,"+3")}
+    else if(G.secret.id==="back2"){await moveSteps(player,-2,token);floatText(player.pos,"−2")}
+    else if(G.secret.id==="points"){player.score+=150;floatText(pos,"+150 pts");renderPlayers()}
+    else{player.skip=true;floatText(pos,"perde a vez");renderPlayers()}
+    await sleep(450);
+  }else if(type==="prime"){
+    player.skip=true;
+    showBanner(pos+" é primo! Perde a próxima vez");
+    addLog(player.name+" caiu no primo "+pos+" e perde a próxima vez.");
+    snd("bad");renderPlayers();
+    await sleep(950);
+  }else if(type==="even"){
+    player.score+=50;
+    showBanner("Casa par! Avança +2");
+    floatText(pos,"+2");addLog(player.name+" caiu no par "+pos+": +2 casas e +50 pts.");
+    snd("bonus");renderPlayers();
+    await sleep(650);
+    if(token!==gameToken)return;
+    await moveSteps(player,2,token);
+  }else{
+    addLog(player.name+" parou na casa "+pos+". Agora, o desafio!");
+  }
+}
+async function rollDice(){
+  if(!G||G.busy||G.question||G.finished)return;
+  var token=gameToken,player=current();
+  G.busy=true;G.extraRoll=false;
+  $("feedback").className="";$("continueBtn").classList.remove("show");
+  updateTurnUI();
+  snd("dice");
+  $("dice").classList.add("rolling");
+  var spins=0;
+  var iv=setInterval(function(){setDice(ri(1,6));if(++spins>9)clearInterval(iv)},70);
+  await sleep(720);
+  if(token!==gameToken)return;
+  clearInterval(iv);
+  $("dice").classList.remove("rolling");
+  var value=ri(1,6);
+  setDice(value);
+  showBanner(player.name+" tirou "+value+"!");
+  addLog(player.name+" tirou "+value+" no dado.");
+  await sleep(520);
+  if(token!==gameToken)return;
+  await moveSteps(player,value,token);
+  if(token!==gameToken)return;
+  if(player.pos>=G.len){finishGame(player);return}
+  await applyHouse(player,token);
+  if(token!==gameToken)return;
+  if(player.pos>=G.len){finishGame(player);return}
+  G.busy=false;
+  askQuestion(player,token);
+}
+$("rollBtn").addEventListener("click",function(){rollDice()});
+function askQuestion(player,token){
+  var q=genQuestion(settings.diff);
+  G.question={q:q,player:player,started:Date.now(),timeLeft:settings.timer,answered:false};
+  $("rollBtn").style.display="none";
+  $("feedback").className="";$("continueBtn").classList.remove("show");
+  $("qTag").textContent="Desafio • "+q.tag;
+  $("qPrize").textContent="acerto: +2 casas";
+  $("qText").textContent=q.text;
+  var opts=$("options");opts.innerHTML="";
+  q.options.forEach(function(v){
+    var b=document.createElement("button");
+    b.className="opt";b.textContent=v;
+    b.addEventListener("click",function(){answerQuestion(v,b,token)});
+    opts.appendChild(b);
+  });
+  $("questionBox").classList.add("show");
+  $("turnTitle").textContent=player.isCPU?"O computador responde…":(player.name+", responda!");
+  $("turnHint").textContent=player.isCPU?"Será que ele acerta e avança +2?":"Acertar avança +2 casas. Errar volta 1.";
+  $("guessBtn").disabled=true;
+  clearInterval(timerInt);
+  if(settings.timer>0&&!player.isCPU){
+    $("timerWrap").classList.add("show");
+    $("timerBar").style.width="100%";
+    timerInt=setInterval(function(){
+      if(!G.question||G.question.answered){clearInterval(timerInt);return}
+      G.question.timeLeft-=.2;
+      $("timerBar").style.width=Math.max(0,100*G.question.timeLeft/settings.timer)+"%";
+      if(G.question.timeLeft<=0){clearInterval(timerInt);answerQuestion(null,null,token)}
+    },200);
+  }else{
+    $("timerWrap").classList.remove("show");
+  }
+  if(player.isCPU){
+    var acc=Math.min(.9,[.52,.63,.74,.83][settings.diff]+PHASES[G.phase].cpu);
+    setTimeout(function(){
+      if(token!==gameToken||!G.question||G.question.answered)return;
+      var right=Math.random()<acc;
+      var chosen=right?q.answer:pick(q.options.filter(function(v){return v!==q.answer}));
+      var btns=opts.querySelectorAll(".opt"),target=null;
+      btns.forEach(function(b){if(+b.textContent===chosen)target=b});
+      answerQuestion(chosen,target,token);
+    },1250+Math.random()*700);
+  }
+}
+async function answerQuestion(chosen,btn,token){
+  if(!G.question||G.question.answered)return;
+  G.question.answered=true;
+  clearInterval(timerInt);
+  var q=G.question.q,player=G.question.player;
+  var correct=chosen===q.answer;
+  player.answered++;
+  $("options").querySelectorAll(".opt").forEach(function(b){
+    b.disabled=true;
+    if(+b.textContent===q.answer)b.classList.add("correct");
+    else if(b===btn)b.classList.add("wrong");
+  });
+  var fb=$("feedback");
+  if(correct){
+    player.correct++;player.streak++;
+    var elapsed=(Date.now()-G.question.started)/1000;
+    var speed=settings.timer>0?Math.round(Math.max(0,G.question.timeLeft)*5):Math.max(0,Math.round(50-elapsed*3));
+    var streakBonus=Math.min(100,(player.streak-1)*25);
+    var pts=100+speed+streakBonus;
+    player.score+=pts;
+    fb.className="show good";
+    fb.innerHTML="<b>✓ Acertou! +"+pts+" pontos</b> (base 100"+(speed?" + rapidez "+speed:"")+(streakBonus?" + sequência "+streakBonus:"")+"). "+q.expl+" <b>Avança +2 casas!</b>";
+    addLog(player.name+" acertou o desafio ("+q.tag+") e ganhou "+pts+" pts.");
+    snd("good");floatText(player.pos,"+"+pts);
+  }else{
+    player.streak=0;
+    fb.className="show bad";
+    fb.innerHTML="<b>"+(chosen===null?"⏰ O tempo acabou!":"✗ Não foi dessa vez.")+" A resposta é "+q.answer+".</b> "+q.expl+" <b>Volta 1 casa.</b>";
+    addLog(player.name+" errou o desafio ("+q.tag+"). Resposta: "+q.answer+".");
+    snd("bad");
+  }
+  renderPlayers();
+  await sleep(player.isCPU?1500:650);
+  if(token!==gameToken)return;
+  await moveSteps(player,correct?2:-1,token);
+  if(token!==gameToken)return;
+  if(player.pos>=G.len){G.question=null;finishGame(player);return}
+  if(player.isCPU){
+    await sleep(500);
+    if(token!==gameToken)return;
+    endTurn(token);
+  }else{
+    var cb=$("continueBtn");
+    cb.textContent=G.extraRoll?"Continuar — você joga de novo!":"Continuar";
+    cb.classList.add("show");
+    cb.onclick=function(){cb.classList.remove("show");endTurn(token)};
+  }
+}
+async function endTurn(token){
+  $("questionBox").classList.remove("show");
+  $("feedback").className="";
+  G.question=null;
+  if(G.finished)return;
+  if(!G.extraRoll)G.turn=1-G.turn;
+  else addLog(current().name+" joga de novo (múltiplo de 5)!");
+  G.extraRoll=false;
+  /* quem perdeu a vez, pula */
+  var guard=0;
+  while(current().skip&&guard++<3){
+    var p=current();p.skip=false;
+    showBanner(p.name+" perdeu esta vez (casa prima/segredo)");
+    addLog(p.name+" perdeu a vez e ficou na casa "+p.pos+".");
+    renderPlayers();
+    await sleep(1150);
+    if(token!==gameToken)return;
+    G.turn=1-G.turn;
+  }
+  updateTurnUI();
+  if(current().isCPU&&!G.finished){
+    await sleep(750);
+    if(token!==gameToken)return;
+    rollDice();
+  }
+}
+function finishGame(winner){
+  G.finished=true;G.busy=false;G.question=null;
+  clearInterval(timerInt);
+  renderBoard();renderPlayers();
+  $("questionBox").classList.remove("show");
+  $("rollBtn").style.display="none";
+  showBanner(winner.name+" venceu a corrida!");
+  addLog(winner.name+" cruzou a chegada na casa "+G.len+"!");
+  confetti();snd("win");
+  /* progresso */
+  var humanWon=settings.mode==="duo"||winner===G.players[0];
+  var stars=0;
+  if(humanWon){
+    var base=650+G.len*12;
+    stars=winner.score>=base+450?3:(winner.score>=base?2:1);
+    progress.stars[G.phase]=Math.max(progress.stars[G.phase],stars);
+    if(G.phase+2>progress.unlocked&&G.phase<4)progress.unlocked=G.phase+2;
+  }
+  progress.games++;
+  if(settings.mode==="solo"&&winner===G.players[0])progress.wins++;
+  var bestHuman=Math.max(G.players[0].score,settings.mode==="duo"?G.players[1].score:0);
+  if(bestHuman>progress.best)progress.best=bestHuman;
+  G.players.forEach(function(p){if(!p.isCPU){progress.correct+=p.correct;progress.answered+=p.answered}});
+  var acc=winner.answered?Math.round(100*winner.correct/winner.answered):0;
+  setTimeout(function(){
+    $("endAva").innerHTML=charSVG(CHARS[winner.char].id);
+    $("endTitle").textContent=winner.isCPU?"O computador venceu…":(winner.name+" venceu!");
+    var st="";for(var s=0;s<3;s++)st+='<span class="'+(s<stars?"":"off")+'">★</span>';
+    $("endStars").innerHTML=humanWon?st:"";
+    $("endText").textContent=winner.isCPU
+      ?"Ele chegou primeiro desta vez. Observe a regra secreta, acerte os desafios e tente de novo — a pista é sua!"
+      :(G.phase<4?"Você desbloqueou a fase "+(G.phase+2)+": "+PHASES[G.phase+1].name+"!":"Você venceu a grande final no Castelo da Lógica. Campeão das regras!");
+    if(!G.secretFound)$("endText").textContent+=" A regra secreta era: "+G.secret.label.toLowerCase()+".";
+    $("endStats").innerHTML=
+      "<div><b>"+winner.score+"</b><span>pontos do vencedor</span></div>"+
+      "<div><b>"+acc+"%</b><span>acertos nos desafios</span></div>"+
+      "<div><b>"+progress.best+"</b><span>seu recorde</span></div>";
+    $("endNextBtn").style.display=(humanWon&&G.phase<4)?"block":"none";
+    $("endOverlay").classList.add("show");
+  },1250);
+}
+$("guessBtn").addEventListener("click",function(){
+  if(!G||G.busy||G.question||G.secretFound||current().isCPU)return;
+  var p=current();
+  $("guessInfo").innerHTML="Você observou a casa múltipla de 3 agir <b>"+G.observations+" vez(es)</b>. Acertar vale <b>+300 pontos</b> para "+p.name+"; errar custa 100 pontos e só dá para tentar uma vez por jogador.";
+  var box=$("guessOptions");box.innerHTML="";
+  shuffle(SECRETS.slice()).forEach(function(s){
+    var b=document.createElement("button");
+    b.className="guess-opt";b.textContent=s.label;
+    b.disabled=p.guessedWrong;
+    b.addEventListener("click",function(){
+      $("guessOverlay").classList.remove("show");
+      if(s.id===G.secret.id){
+        G.secretFound=true;p.score+=300;
+        showBanner("Regra secreta descoberta! +300");
+        addLog(p.name+" descobriu a regra secreta: "+G.secret.short+" (+300 pts)!");
+        floatText(p.pos,"+300");snd("win");confetti();
+      }else{
+        p.guessedWrong=true;p.score=Math.max(0,p.score-100);
+        showBanner("Não é essa… −100 pontos");
+        addLog(p.name+" chutou a regra secreta e errou (−100 pts). Continue observando!");
+        snd("bad");
+      }
+      renderPlayers();renderRules();updateTurnUI();
+    });
+    box.appendChild(b);
+  });
+  if(p.guessedWrong)$("guessInfo").innerHTML+="<br><b>"+p.name+" já tentou e errou nesta partida.</b>";
+  $("guessOverlay").classList.add("show");
+});
+function goMenu(){
+  gameToken++;clearInterval(timerInt);
+  $("endOverlay").classList.remove("show");
+  $("gameScreen").classList.remove("active");
+  $("menuScreen").classList.add("active");
+  if(settings.phase>=progress.unlocked)settings.phase=progress.unlocked-1;
+  renderMenu();
+}
+$("quitBtn").addEventListener("click",goMenu);
+$("endMenuBtn").addEventListener("click",goMenu);
+$("endAgainBtn").addEventListener("click",function(){$("endOverlay").classList.remove("show");startGame(G.phase)});
+$("endNextBtn").addEventListener("click",function(){$("endOverlay").classList.remove("show");startGame(Math.min(4,G.phase+1))});
+$("startBtn").addEventListener("click",function(){beep(659,.12,"triangle");startGame(settings.phase)});
+renderMenu();
+var resizeT=null;window.addEventListener("resize",function(){clearTimeout(resizeT);resizeT=setTimeout(function(){if(G&&$("gameScreen").classList.contains("active"))renderBoard()},180)});
+</script>
+</body>
+</html>

@@ -1,0 +1,1096 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Caçadores de Retângulos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&family=IBM+Plex+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#ece3cb; --bg2:#e2d5b4; --panel:#fffaf0; --panel2:#f7efdb;
+  --ink:#17333a; --muted:#5b6b66; --line:#17333a22; --line-strong:#17333a;
+  --teal:#0e7a6d; --teal-soft:#0e7a6d22; --orange:#e4572e; --orange-soft:#e4572e1f;
+  --amber:#e9a800; --amber-soft:#e9a80026; --red:#c93a3a; --green:#1e8a4c;
+  --grid-line:#17333a14; --shadow:0 10px 0 #17333a14,0 22px 40px #17333a1f;
+  --rect-stroke:#17333a; --dim:#b23c17; --dim2:#0b5f55;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0a2129; --bg2:#07171e; --panel:#12313b; --panel2:#0e2933;
+    --ink:#f2e9d2; --muted:#a8b8ae; --line:#f2e9d226; --line-strong:#f2e9d2;
+    --teal:#2ec4a6; --teal-soft:#2ec4a626; --orange:#ff7a45; --orange-soft:#ff7a4526;
+    --amber:#ffc21f; --amber-soft:#ffc21f26; --red:#ff6b6b; --green:#4ade80;
+    --grid-line:#f2e9d212; --shadow:0 10px 0 #00000033,0 22px 40px #00000055;
+    --rect-stroke:#f2e9d2; --dim:#ff9a70; --dim2:#5ee0c8;
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; font-family:"Archivo",system-ui,sans-serif; color:var(--ink);
+  background:
+    linear-gradient(var(--grid-line) 1px,transparent 1px),
+    linear-gradient(90deg,var(--grid-line) 1px,transparent 1px),
+    radial-gradient(1100px 600px at 85% -10%,var(--amber-soft),transparent 60%),
+    radial-gradient(900px 700px at -10% 110%,var(--teal-soft),transparent 60%),
+    linear-gradient(160deg,var(--bg),var(--bg2));
+  background-size:28px 28px,28px 28px,auto,auto,auto;
+  min-height:100dvh;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding:18px 16px 40px}
+.mono{font-family:"IBM Plex Mono",monospace}
+.hidden{display:none!important}
+
+/* ---------- HUD ---------- */
+.hud{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.hud .brand{display:flex;align-items:center;gap:10px;font-weight:900;letter-spacing:.02em;font-size:1.02rem;margin-right:auto}
+.brand .mark{width:38px;height:28px;border:3px solid var(--ink);border-radius:4px;position:relative;background:var(--teal-soft);flex:none}
+.brand .mark::after{content:"";position:absolute;inset:4px;border:2px dashed var(--orange);border-radius:2px}
+.chip{display:inline-flex;align-items:center;gap:7px;background:var(--panel);border:2px solid var(--line-strong);border-radius:999px;padding:6px 14px;font-weight:800;font-size:.92rem;box-shadow:0 3px 0 var(--line-strong)}
+.chip svg{width:17px;height:17px;flex:none}
+.chip.score{color:var(--dim)} .chip.streak{color:var(--orange)}
+.icon-btn{width:44px;height:44px;border-radius:50%;border:2px solid var(--line-strong);background:var(--panel);display:grid;place-items:center;box-shadow:0 3px 0 var(--line-strong);padding:0}
+.icon-btn svg{width:20px;height:20px}
+.icon-btn:active,.chip:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line-strong)}
+@media(max-width:560px){
+  .hud{gap:8px;flex-wrap:nowrap}
+  .brand-name{display:none}
+  .chip{padding:5px 11px}
+}
+
+/* ---------- Trail ---------- */
+.trail{background:var(--panel);border:2px solid var(--line-strong);border-radius:18px;padding:12px 16px 10px;box-shadow:var(--shadow);margin-bottom:16px}
+.trail-top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:.85rem;font-weight:800}
+.trail-top .phase{color:var(--teal);text-transform:uppercase;letter-spacing:.08em}
+.nodes{display:flex;align-items:center;margin-top:10px}
+.node{width:26px;height:26px;flex:none;border-radius:8px;border:2.5px solid var(--line-strong);background:var(--panel2);display:grid;place-items:center;font-size:.72rem;font-weight:900;position:relative;z-index:1;transition:all .35s}
+.node.done{background:var(--teal);color:#fff;border-color:var(--teal)}
+.node.missed{background:var(--red);color:#fff;border-color:var(--red)}
+.node.now{background:var(--amber);color:#17333a;border-color:var(--line-strong);transform:scale(1.22) rotate(-4deg);box-shadow:0 4px 0 var(--line-strong)}
+.link{flex:1;height:4px;background:var(--line);border-radius:2px;margin:0 2px;min-width:4px}
+.link.done{background:var(--teal)}
+@media(max-width:560px){.node{width:20px;height:20px;font-size:.62rem;border-width:2px}.trail{padding:10px 10px 8px}}
+
+/* ---------- Layout ---------- */
+.stage{display:grid;grid-template-columns:1.15fr .85fr;gap:16px;align-items:stretch}
+@media(max-width:900px){.stage{grid-template-columns:1fr}}
+.card{background:var(--panel);border:2px solid var(--line-strong);border-radius:22px;box-shadow:var(--shadow)}
+.scene-card{padding:14px 14px 10px;display:flex;flex-direction:column}
+.scene-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:2px 4px 8px}
+.scene-head h2{margin:0;font-size:1.12rem;font-weight:900}
+.scene-head .tag{margin-left:auto;font-size:.78rem;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:var(--dim);background:var(--orange-soft);border:1.5px dashed var(--orange);padding:4px 10px;border-radius:999px;text-align:center;min-width:0}
+@media(max-width:560px){.scene-head .tag{font-size:.68rem;letter-spacing:.04em;padding:4px 8px}.scene-head h2{font-size:1rem}}
+.scene{flex:1;display:grid;place-items:center;background:
+  linear-gradient(var(--grid-line) 1px,transparent 1px),
+  linear-gradient(90deg,var(--grid-line) 1px,transparent 1px),var(--panel2);
+  background-size:22px 22px;border:1.5px solid var(--line);border-radius:16px;overflow:hidden}
+.scene svg{width:100%;height:auto;max-height:460px;display:block}
+.scene-tools{display:flex;gap:8px;flex-wrap:wrap;padding-top:10px}
+.tool-btn{flex:1;min-width:120px;border:2px solid var(--line-strong);background:var(--panel);border-radius:12px;font-weight:800;font-size:.88rem;padding:8px 10px;box-shadow:0 3px 0 var(--line-strong);display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.tool-btn svg{width:16px;height:16px}
+.tool-btn[aria-pressed="true"]{background:var(--amber);color:#17333a}
+.tool-btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line-strong)}
+.tool-btn:disabled{opacity:.4;cursor:default;transform:none}
+
+.q-card{padding:20px;display:flex;flex-direction:column}
+.q-kicker{font-size:.78rem;font-weight:900;text-transform:uppercase;letter-spacing:.1em;color:var(--teal)}
+.q-story{margin:8px 0 0;color:var(--muted);line-height:1.5;font-size:.98rem}
+.q-text{margin:10px 0 4px;font-size:1.32rem;line-height:1.3;font-weight:900}
+.q-text .hl{color:var(--orange)}
+.q-sub{color:var(--muted);font-size:.9rem;margin:2px 0 0}
+.options{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+.opt{border:2.5px solid var(--line-strong);background:var(--panel2);border-radius:16px;padding:14px 12px;font-weight:900;font-size:1.14rem;box-shadow:0 4px 0 var(--line-strong);display:flex;align-items:center;gap:10px;text-align:left;transition:transform .12s,background .15s}
+.opt .letter{width:30px;height:30px;flex:none;border-radius:9px;background:var(--panel);border:2px solid var(--line-strong);display:grid;place-items:center;font-size:.85rem}
+.opt:hover:not(:disabled){transform:translateY(-2px);background:var(--amber-soft)}
+.opt:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 var(--line-strong)}
+.opt.correct{background:var(--green);color:#fff;border-color:var(--green);box-shadow:0 4px 0 #00000033}
+.opt.correct .letter{background:#ffffff33;border-color:#fff;color:#fff}
+.opt.wrong{background:var(--red);color:#fff;border-color:var(--red);animation:shake .4s}
+.opt.wrong .letter{background:#ffffff33;border-color:#fff;color:#fff}
+.opt:disabled{cursor:default;opacity:.92}
+.opt.dim{opacity:.45}
+@media(max-width:480px){.options{grid-template-columns:1fr 1fr}.opt{font-size:1.02rem;padding:12px 10px}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+
+.answer-row{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+.answer-box{flex:1;min-width:170px;display:flex;align-items:center;gap:8px;border:2.5px solid var(--line-strong);border-radius:16px;background:var(--panel2);padding:6px 16px;box-shadow:0 4px 0 var(--line-strong)}
+.answer-box input{flex:1;min-width:0;border:0;background:transparent;font-family:"IBM Plex Mono",monospace;font-size:1.5rem;font-weight:700;padding:8px 0;outline:none}
+.answer-box .unit{font-weight:900;color:var(--muted);font-size:1.05rem}
+.answer-box.bad{border-color:var(--red);animation:shake .4s}
+.answer-box.good{border-color:var(--green);background:#1e8a4c1f}
+
+.btn{border:2.5px solid var(--line-strong);border-radius:16px;font-weight:900;padding:12px 22px;box-shadow:0 5px 0 var(--line-strong);background:var(--panel);font-size:1rem;display:inline-flex;align-items:center;justify-content:center;gap:9px;transition:transform .12s}
+.btn svg{width:18px;height:18px;flex:none}
+.btn:hover{transform:translateY(-1px)}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line-strong)}
+.btn.primary{background:var(--orange);color:#fff}
+.btn.teal{background:var(--teal);color:#fff}
+.btn.amber{background:var(--amber);color:#17333a}
+.btn.big{font-size:1.12rem;padding:16px 30px;border-radius:18px}
+.btn:disabled{opacity:.45;cursor:default;transform:none}
+
+.q-actions{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;align-items:center}
+.hint-btn{border:2px dashed var(--amber);background:var(--amber-soft);border-radius:14px;font-weight:800;padding:10px 16px;display:inline-flex;gap:8px;align-items:center}
+.hint-btn svg{width:17px;height:17px;color:var(--amber)}
+.hint-btn:disabled{opacity:.5;cursor:default}
+.attempts{margin-left:auto;font-size:.85rem;font-weight:800;color:var(--muted)}
+.hint-box{margin-top:14px;background:var(--amber-soft);border:1.5px dashed var(--amber);border-radius:14px;padding:12px 16px;line-height:1.5;font-size:.95rem}
+.hint-box b{color:var(--dim)}
+.try-again{margin-top:14px;background:var(--orange-soft);border:1.5px solid var(--orange);border-radius:14px;padding:12px 16px;line-height:1.5;font-weight:600}
+
+/* feedback */
+.feedback{margin-top:18px;border-radius:18px;padding:16px 18px;border:2.5px solid;animation:pop .35s cubic-bezier(.2,1.6,.4,1)}
+.feedback.ok{background:#1e8a4c18;border-color:var(--green)}
+.feedback.no{background:#c93a3a14;border-color:var(--red)}
+.feedback h3{margin:0 0 4px;font-size:1.2rem;font-weight:900;display:flex;align-items:center;gap:9px}
+.feedback h3 svg{width:24px;height:24px;flex:none}
+.feedback.ok h3{color:var(--green)} .feedback.no h3{color:var(--red)}
+.feedback .pts{margin-left:auto;font-family:"IBM Plex Mono",monospace;font-size:1rem;background:var(--panel);border:2px solid currentColor;border-radius:999px;padding:2px 12px}
+.steps{margin:10px 0 0;padding:0;list-style:none;display:grid;gap:7px}
+.steps li{display:flex;gap:10px;align-items:flex-start;line-height:1.45;font-size:.96rem}
+.steps .n{flex:none;width:23px;height:23px;border-radius:50%;background:var(--ink);color:var(--panel);display:grid;place-items:center;font-size:.75rem;font-weight:900;margin-top:1px}
+.steps .calc{font-family:"IBM Plex Mono",monospace;font-weight:700;background:var(--panel);border:1.5px solid var(--line);border-radius:9px;padding:1px 9px;white-space:nowrap}
+.feedback .next-row{margin-top:16px;display:flex;justify-content:flex-end}
+@keyframes pop{from{transform:scale(.96);opacity:0}to{transform:scale(1);opacity:1}}
+
+/* ---------- Start / End ---------- */
+.hero{max-width:920px;margin:0 auto}
+.hero-card{padding:30px 30px 26px;position:relative;overflow:hidden}
+@media(max-width:560px){.hero-card{padding:22px 18px}}
+.hero h1{margin:0;font-size:clamp(2rem,6vw,3.4rem);line-height:1.02;font-weight:900;letter-spacing:-.01em}
+.hero h1 .o{color:var(--orange)} .hero h1 .t{color:var(--teal)}
+.hero .lead{color:var(--muted);font-size:1.05rem;line-height:1.55;margin:14px 0 0;max-width:60ch}
+.hero-art{margin:20px 0 4px}
+.hero-art svg{width:100%;height:auto;display:block}
+.formulas{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0}
+@media(max-width:560px){.formulas{grid-template-columns:1fr}}
+.formula{border:2px solid var(--line-strong);border-radius:16px;padding:14px 18px;background:var(--panel2)}
+.formula .f-name{font-size:.78rem;font-weight:900;text-transform:uppercase;letter-spacing:.09em}
+.formula.area .f-name{color:var(--teal)} .formula.per .f-name{color:var(--orange)}
+.formula .f-eq{font-family:"IBM Plex Mono",monospace;font-size:1.28rem;font-weight:700;margin:5px 0 3px}
+.formula p{margin:0;color:var(--muted);font-size:.9rem;line-height:1.45}
+.pick-label{font-weight:900;margin:20px 0 9px;font-size:.95rem}
+.pick-row{display:flex;gap:9px;flex-wrap:wrap}
+.pick{flex:1;min-width:128px;border:2.5px solid var(--line-strong);background:var(--panel);border-radius:15px;padding:11px 12px;text-align:left;box-shadow:0 4px 0 var(--line-strong)}
+.pick b{display:block;font-size:1rem}
+.pick span{font-size:.82rem;color:var(--muted);line-height:1.35;display:block;margin-top:2px}
+.pick[aria-pressed="true"]{background:var(--amber);color:#17333a}
+.pick[aria-pressed="true"] span{color:#17333ab8}
+.pick:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line-strong)}
+.how{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:22px 0 4px}
+@media(max-width:640px){.how{grid-template-columns:1fr}}
+.how div{border-top:3px solid var(--line-strong);padding-top:10px}
+.how b{display:flex;align-items:center;gap:8px}
+.how b svg{width:18px;height:18px;color:var(--orange)}
+.how p{margin:5px 0 0;color:var(--muted);font-size:.9rem;line-height:1.5}
+.start-row{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px;align-items:center}
+.start-row .note{color:var(--muted);font-size:.88rem;font-weight:600}
+
+.medal-wrap{text-align:center;padding:8px 0 2px}
+.medal{width:118px;height:118px;margin:0 auto;animation:pop .5s cubic-bezier(.2,1.6,.4,1)}
+.end-title{text-align:center;font-size:clamp(1.7rem,5vw,2.5rem);font-weight:900;margin:12px 0 4px}
+.end-sub{text-align:center;color:var(--muted);margin:0 auto;max-width:52ch;line-height:1.55}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:11px;margin:24px 0}
+@media(max-width:640px){.stats{grid-template-columns:1fr 1fr}}
+.stat{border:2px solid var(--line-strong);border-radius:16px;background:var(--panel2);padding:14px;text-align:center}
+.stat .v{font-family:"IBM Plex Mono",monospace;font-size:1.65rem;font-weight:700}
+.stat .k{font-size:.78rem;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-top:2px}
+.skill-bars{display:grid;gap:13px;margin:6px 0 4px}
+.skill .s-top{display:flex;justify-content:space-between;font-weight:800;font-size:.93rem;margin-bottom:5px}
+.skill .bar{height:15px;border:2px solid var(--line-strong);border-radius:99px;overflow:hidden;background:var(--panel2)}
+.skill .fill{height:100%;border-radius:99px;transition:width .9s cubic-bezier(.2,.9,.3,1)}
+.confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:50}
+.confetti i{position:absolute;top:-24px;border:2px solid #0003;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110dvh) rotate(680deg)}}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- HUD -->
+  <header class="hud" id="hud">
+    <div class="brand"><span class="mark" aria-hidden="true"></span><span class="brand-name">Caçadores de Retângulos</span></div>
+    <span class="chip score hidden" id="chipScore" title="Pontos">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.3 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z"/></svg>
+      <span class="mono" id="scoreVal">0</span>
+    </span>
+    <span class="chip streak hidden" id="chipStreak" title="Sequência de acertos">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c1 4-4 6-4 10a4.5 4.5 0 0 0 9 0c0-2-1-3.5-2-5-.3 1.2-1 2-2 2.5C13.5 6.5 13 4 12 2z"/><path d="M12 22a6.5 6.5 0 0 1-6.5-6.5c0-2 1-3.8 2.2-5.2C9 8.8 10 7 10.4 5"/></svg>
+      <span class="mono" id="streakVal">0</span>
+    </span>
+    <button class="icon-btn" id="soundBtn" aria-label="Ligar ou desligar o som" aria-pressed="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path class="snd-waves" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9.4 9.4 0 0 1 0 13"/></svg>
+    </button>
+  </header>
+
+  <!-- ============ START ============ -->
+  <section class="hero" id="screenStart">
+    <div class="card hero-card">
+      <h1>Caçadores de<br><span class="o">Retângulos</span> <span class="t">.</span></h1>
+      <p class="lead">Uma expedição de geometria em 12 missões: meça hortas, piscinas, quadras e terrenos, descubra medidas escondidas e use <b>área</b> e <b>perímetro</b> para resolver problemas de verdade.</p>
+
+      <div class="hero-art" aria-hidden="true">
+        <svg viewBox="0 0 860 240">
+          <defs>
+            <pattern id="hg" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0v20" fill="none" stroke="var(--teal)" stroke-width="1" opacity=".35"/></pattern>
+          </defs>
+          <rect x="70" y="55" width="330" height="150" rx="6" fill="url(#hg)" stroke="var(--rect-stroke)" stroke-width="4"/>
+          <rect x="70" y="55" width="330" height="150" rx="6" fill="var(--teal)" opacity=".14"/>
+          <line x1="70" y1="32" x2="400" y2="32" stroke="var(--dim)" stroke-width="3"/>
+          <path d="M70 32l14-6v12zM400 32l-14-6v12z" fill="var(--dim)"/>
+          <text x="235" y="24" text-anchor="middle" font-family="IBM Plex Mono" font-weight="700" font-size="21" fill="var(--dim)">base = 9 m</text>
+          <line x1="42" y1="55" x2="42" y2="205" stroke="var(--dim2)" stroke-width="3"/>
+          <path d="M42 55l-6 14h12zM42 205l-6-14h12z" fill="var(--dim2)"/>
+          <text x="24" y="130" text-anchor="middle" font-family="IBM Plex Mono" font-weight="700" font-size="21" fill="var(--dim2)" transform="rotate(-90 24 130)">altura = 5 m</text>
+          <rect x="470" y="95" width="180" height="110" rx="6" fill="var(--orange)" opacity=".18" stroke="var(--orange)" stroke-width="4" stroke-dasharray="12 8"/>
+          <text x="560" y="160" text-anchor="middle" font-family="Archivo" font-weight="900" font-size="44" fill="var(--orange)">?</text>
+          <circle cx="712" cy="105" r="52" fill="none" stroke="var(--ink)" stroke-width="7"/>
+          <circle cx="712" cy="105" r="52" fill="var(--amber)" opacity=".16"/>
+          <line x1="750" y1="143" x2="812" y2="205" stroke="var(--ink)" stroke-width="13" stroke-linecap="round"/>
+          <rect x="682" y="82" width="60" height="42" rx="4" fill="none" stroke="var(--teal)" stroke-width="5"/>
+        </svg>
+      </div>
+
+      <div class="formulas">
+        <div class="formula area">
+          <div class="f-name">Área — o espaço de dentro</div>
+          <div class="f-eq">A = base × altura</div>
+          <p>Conta quantos quadradinhos cabem dentro. O resultado vem em <b>m²</b> ou <b>cm²</b>.</p>
+        </div>
+        <div class="formula per">
+          <div class="f-name">Perímetro — a volta completa</div>
+          <div class="f-eq">P = 2 × (base + altura)</div>
+          <p>Soma os quatro lados, como andar ao redor do terreno. O resultado vem em <b>m</b> ou <b>cm</b>.</p>
+        </div>
+      </div>
+
+      <div class="pick-label">Nível da expedição</div>
+      <div class="pick-row" id="diffRow" role="group" aria-label="Nível de dificuldade">
+        <button class="pick" data-diff="facil" aria-pressed="true"><b>Explorador</b><span>Números pequenos, para aquecer</span></button>
+        <button class="pick" data-diff="medio" aria-pressed="false"><b>Caçador</b><span>Medidas maiores e contas de custo</span></button>
+        <button class="pick" data-diff="dificil" aria-pressed="false"><b>Mestre</b><span>Decimais, comparações e armadilhas</span></button>
+      </div>
+
+      <div class="pick-label">Foco do treino</div>
+      <div class="pick-row" id="focusRow" role="group" aria-label="Foco do treino">
+        <button class="pick" data-focus="misto" aria-pressed="true"><b>Expedição completa</b><span>Área, perímetro e medida escondida</span></button>
+        <button class="pick" data-focus="area" aria-pressed="false"><b>Só área</b><span>Espaço, piso e cobertura</span></button>
+        <button class="pick" data-focus="perimetro" aria-pressed="false"><b>Só perímetro</b><span>Cercas, molduras e contornos</span></button>
+        <button class="pick" data-focus="escondida" aria-pressed="false"><b>Medida escondida</b><span>Descobrir o lado que falta</span></button>
+      </div>
+
+      <div class="how">
+        <div>
+          <b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>Observe o desenho</b>
+          <p>As medidas ficam nos lados. Use os botões para destacar a base, a altura ou a grade de quadradinhos.</p>
+        </div>
+        <div>
+          <b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.4 1 2.3h6c0-.9.4-1.8 1-2.3A7 7 0 0 0 12 2z"/></svg>Duas chances</b>
+          <p>Errou? Você recebe uma pista e tenta de novo valendo metade dos pontos. A dica custa 20 pontos.</p>
+        </div>
+        <div>
+          <b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>Explicação sempre</b>
+          <p>Depois de cada missão, o passo a passo da conta aparece e o desenho mostra o cálculo acontecendo.</p>
+        </div>
+      </div>
+
+      <div class="start-row">
+        <button class="btn primary big" id="startBtn">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>
+          Começar a caçada
+        </button>
+        <span class="note">12 missões · cerca de 5 minutos</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ GAME ============ -->
+  <section id="screenGame" class="hidden">
+    <div class="trail">
+      <div class="trail-top">
+        <span class="phase" id="phaseLabel">Trilha 1 · Aquecimento</span>
+        <span id="missionLabel">Missão 1 de 12</span>
+      </div>
+      <div class="nodes" id="nodes" aria-hidden="true"></div>
+    </div>
+
+    <div class="stage">
+      <div class="card scene-card">
+        <div class="scene-head">
+          <h2 id="sceneTitle">Horta da escola</h2>
+          <span class="tag" id="sceneTag">Área</span>
+        </div>
+        <div class="scene" id="scene"></div>
+        <div class="scene-tools">
+          <button class="tool-btn" id="toolBase" aria-pressed="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3 12h18M3 12l4-4M3 12l4 4M21 12l-4-4M21 12l-4 4"/></svg>
+            Destacar a base
+          </button>
+          <button class="tool-btn" id="toolAltura" aria-pressed="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 3v18M12 3L8 7M12 3l4 4M12 21l-4-4M12 21l4-4"/></svg>
+            Destacar a altura
+          </button>
+          <button class="tool-btn" id="toolGrade" aria-pressed="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/></svg>
+            Grade de quadradinhos
+          </button>
+        </div>
+      </div>
+
+      <div class="card q-card">
+        <div class="q-kicker" id="qKicker">Missão 1</div>
+        <p class="q-story" id="qStory"></p>
+        <h2 class="q-text" id="qText"></h2>
+        <p class="q-sub" id="qSub"></p>
+
+        <div id="answerArea"></div>
+
+        <div class="q-actions" id="qActions">
+          <button class="hint-btn" id="hintBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.4 1 2.3h6c0-.9.4-1.8 1-2.3A7 7 0 0 0 12 2z"/></svg>
+            Pedir dica (−20 pts)
+          </button>
+          <span class="attempts" id="attemptsLabel">Vale 100 pontos</span>
+        </div>
+        <div id="hintSlot"></div>
+        <div id="feedbackSlot" aria-live="polite"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ END ============ -->
+  <section class="hero hidden" id="screenEnd">
+    <div class="card hero-card">
+      <div class="medal-wrap" id="medalWrap"></div>
+      <h2 class="end-title" id="endTitle">Expedição concluída!</h2>
+      <p class="end-sub" id="endSub"></p>
+      <div class="stats" id="statsRow"></div>
+      <div class="pick-label">Seu desempenho por habilidade</div>
+      <div class="skill-bars" id="skillBars"></div>
+      <div class="formulas">
+        <div class="formula area">
+          <div class="f-name">Para guardar · Área</div>
+          <div class="f-eq">A = base × altura</div>
+          <p>Se você conhece a área e um lado, o outro lado é <b>área ÷ lado conhecido</b>.</p>
+        </div>
+        <div class="formula per">
+          <div class="f-name">Para guardar · Perímetro</div>
+          <div class="f-eq">P = 2 × (base + altura)</div>
+          <p>Se você conhece o perímetro e um lado: <b>(P ÷ 2) − lado conhecido</b>.</p>
+        </div>
+      </div>
+      <div class="start-row">
+        <button class="btn primary big" id="againBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>
+          Nova expedição
+        </button>
+        <button class="btn big" id="menuBtn">Trocar nível ou foco</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+"use strict";
+/* ================= utilidades ================= */
+const $ = s => document.querySelector(s);
+const rand = (a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+const pick = arr => arr[Math.floor(Math.random()*arr.length)];
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+const fmt = n => {
+  const r = Math.round(n*100)/100;
+  return (Number.isInteger(r)? String(r) : String(r).replace(".",","));
+};
+const money = n => "R$ " + fmt(n);
+
+/* ================= som ================= */
+let soundOn = true, audioCtx = null;
+function tone(freq, t0, dur, type){
+  if(!soundOn) return;
+  try{
+    audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state==="suspended") audioCtx.resume();
+    const o=audioCtx.createOscillator(), g=audioCtx.createGain();
+    o.type=type||"sine"; o.frequency.value=freq;
+    const t=audioCtx.currentTime+t0;
+    g.gain.setValueAtTime(.0001,t);
+    g.gain.exponentialRampToValueAtTime(.16,t+.02);
+    g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    o.connect(g).connect(audioCtx.destination); o.start(t); o.stop(t+dur+.05);
+  }catch(e){}
+}
+const sfx = {
+  click:()=>tone(520,0,.08,"triangle"),
+  good:()=>{tone(659,0,.14,"triangle");tone(880,.1,.18,"triangle");tone(1175,.2,.24,"triangle");},
+  half:()=>{tone(587,0,.14,"triangle");tone(880,.11,.2,"triangle");},
+  bad:()=>{tone(220,0,.18,"sawtooth");tone(174,.13,.22,"sawtooth");},
+  fanfare:()=>{[523,659,784,1047,784,1047].forEach((f,i)=>tone(f,i*.13,.26,"triangle"));}
+};
+$("#soundBtn").addEventListener("click",()=>{
+  soundOn=!soundOn;
+  $("#soundBtn").setAttribute("aria-pressed",String(soundOn));
+  $("#soundBtn").querySelector(".snd-waves").style.opacity = soundOn? "1":".15";
+  if(soundOn) sfx.click();
+});
+
+/* ================= contextos ================= */
+const CONTEXTS = [
+  {name:"Horta da escola",      unit:"m",  fill:"#3f9e4d", kind:"grass", story:"A turma vai plantar alface e tomate neste canteiro retangular."},
+  {name:"Piscina do clube",     unit:"m",  fill:"#1b9bc4", kind:"water", story:"A piscina do clube tem formato retangular e precisa de manutenção."},
+  {name:"Quadra poliesportiva", unit:"m",  fill:"#d97b36", kind:"court", story:"A quadra da escola vai receber pintura nova nas linhas e no piso."},
+  {name:"Tapete da sala",       unit:"m",  fill:"#8e5bb5", kind:"fabric",story:"Um tapete retangular vai cobrir o centro da sala de leitura."},
+  {name:"Terreno da família",   unit:"m",  fill:"#c2a15c", kind:"sand",  story:"A família comprou um terreno retangular para construir a casa."},
+  {name:"Cartaz da feira",      unit:"cm", fill:"#e4b33c", kind:"paper", story:"O cartaz da feira de ciências é um retângulo de papelão."},
+  {name:"Mesa de estudos",      unit:"cm", fill:"#a9713f", kind:"wood",  story:"O tampo da mesa de estudos tem formato retangular."},
+  {name:"Jardim da praça",      unit:"m",  fill:"#57a773", kind:"grass", story:"O jardim da praça será cercado e receberá grama nova."},
+  {name:"Sala de aula",         unit:"m",  fill:"#5b8e7d", kind:"floor", story:"O piso da sala de aula é retangular e será trocado."},
+  {name:"Toalha de mesa",       unit:"cm", fill:"#d1607a", kind:"fabric",story:"Uma toalha retangular será costurada para a festa junina."},
+  {name:"Campo de futebol society", unit:"m", fill:"#2e8b57", kind:"court", story:"O campinho do bairro tem formato retangular."},
+  {name:"Quadro da sala",       unit:"cm", fill:"#2f6f6a", kind:"board", story:"O quadro novo da sala é um retângulo bem grande."}
+];
+
+/* ================= geração de questões ================= */
+let difficulty="facil", focus="misto";
+
+function dimsFor(i){
+  // i = índice da missão (0..11); números crescem com o progresso
+  const grow = Math.floor(i/4); // 0,1,2
+  let lo,hi;
+  if(difficulty==="facil"){ lo=3; hi=6+grow*2; }
+  else if(difficulty==="medio"){ lo=4; hi=9+grow*3; }
+  else { lo=6; hi=13+grow*5; }
+  let b,h,tries=0;
+  do{
+    b=rand(lo,hi); h=rand(lo,hi); tries++;
+    if(difficulty==="dificil" && Math.random()<.45) b+=0.5;
+    if(difficulty==="dificil" && Math.random()<.3) h+=0.5;
+  }while((b===h || b/h>2.4 || h/b>2.4) && tries<40);
+  if(b<h && Math.random()<.7){ const t=b;b=h;h=t; } // base geralmente maior
+  return {b,h};
+}
+
+function distractors(answer, candidates){
+  const set=[answer];
+  for(const c of shuffle(candidates)){
+    const v=Math.round(c*100)/100;
+    if(v>0 && !set.some(x=>Math.abs(x-v)<0.001)) set.push(v);
+    if(set.length===4) break;
+  }
+  let k=2;
+  while(set.length<4){ const v=answer+k; if(!set.includes(v)) set.push(v); k+=2; }
+  return shuffle(set);
+}
+
+function makeQuestion(type, i, usedKeys){
+  let ctx, b, h, key, tries=0;
+  const pool = (type==="piso"||type==="cerca") ? CONTEXTS.filter(c=>c.unit==="m") : CONTEXTS;
+  do{
+    ctx = pick(pool);
+    const d = dimsFor(i); b=d.b; h=d.h;
+    key = type+"|"+ctx.name+"|"+b+"x"+h;
+    tries++;
+  }while(usedKeys.has(key) && tries<60);
+  usedKeys.add(key);
+
+  const u=ctx.unit, area=b*h, per=2*(b+h);
+  const q={type,ctx,b,h,unit:u,area,per,skill:"area",input:false,unknown:null,
+           title:ctx.name, tag:"", story:ctx.story, text:"", sub:"",
+           answer:0, answerLabel:"", options:null, hint:"", steps:[], reveal:"area", price:null, other:null};
+
+  const optFor=(ans,cands,unitLabel)=>{
+    q.answer=ans; q.answerLabel=fmt(ans)+" "+unitLabel;
+    q.options=distractors(ans,cands).map(v=>({value:v,label:fmt(v)+" "+unitLabel}));
+  };
+
+  if(type==="area"){
+    q.skill="area"; q.tag="Área"; q.reveal="area";
+    q.text='Qual é a <span class="hl">área</span> desse retângulo?';
+    q.sub="Pense em quantos quadradinhos de 1 "+u+" × 1 "+u+" cabem dentro dele.";
+    optFor(area,[b+h,per,area+b,area-h,b*h/2],u+"²");
+    q.hint="Área é o espaço de dentro: <b>A = base × altura</b>. Multiplique "+fmt(b)+" por "+fmt(h)+".";
+    q.steps=["Use a fórmula da área: <span class='calc'>A = base × altura</span>",
+             "Substitua as medidas: <span class='calc'>A = "+fmt(b)+" × "+fmt(h)+"</span>",
+             "Resultado: <span class='calc'>A = "+fmt(area)+" "+u+"²</span> — cabem "+fmt(area)+" quadradinhos de 1 "+u+"² dentro do retângulo."];
+  }
+  else if(type==="perimetro"){
+    q.skill="perimetro"; q.tag="Perímetro"; q.reveal="perimetro";
+    q.text='Qual é o <span class="hl">perímetro</span> desse retângulo?';
+    q.sub="Imagine andar dando a volta completa ao redor dele.";
+    optFor(per,[b+h,area,2*b+h,per+2,2*(b+h)-2],u);
+    q.hint="Perímetro é a soma dos quatro lados: <b>P = 2 × (base + altura)</b>.";
+    q.steps=["Some um par de lados vizinhos: <span class='calc'>"+fmt(b)+" + "+fmt(h)+" = "+fmt(b+h)+" "+u+"</span>",
+             "Como os lados se repetem, dobre: <span class='calc'>P = 2 × "+fmt(b+h)+"</span>",
+             "Resultado: <span class='calc'>P = "+fmt(per)+" "+u+"</span> de volta completa."];
+  }
+  else if(type==="desconhecidoArea"){
+    q.skill="escondida"; q.tag="Medida escondida"; q.input=true; q.unknown="altura"; q.reveal="area";
+    q.story=ctx.story+" A área total já foi medida: <b>"+fmt(area)+" "+u+"²</b>. Mas a altura do retângulo sumiu do mapa!";
+    q.text='Qual é a <span class="hl">altura</span> escondida?';
+    q.sub="Você conhece a área ("+fmt(area)+" "+u+"²) e a base ("+fmt(b)+" "+u+").";
+    q.answer=h; q.answerLabel=fmt(h)+" "+u;
+    q.hint="Se <b>A = base × altura</b>, então a altura é o caminho inverso: <b>altura = área ÷ base</b>.";
+    q.steps=["A área é base × altura, então desfaça a multiplicação dividindo.",
+             "<span class='calc'>altura = "+fmt(area)+" ÷ "+fmt(b)+"</span>",
+             "Resultado: <span class='calc'>altura = "+fmt(h)+" "+u+"</span>. Conferindo: "+fmt(b)+" × "+fmt(h)+" = "+fmt(area)+" "+u+"². ✓"];
+  }
+  else if(type==="desconhecidoPerimetro"){
+    q.skill="escondida"; q.tag="Medida escondida"; q.input=true; q.unknown="base"; q.reveal="perimetro";
+    q.story=ctx.story+" Alguém mediu a volta completa: o perímetro é <b>"+fmt(per)+" "+u+"</b>. Mas a medida da base se perdeu!";
+    q.text='Qual é a <span class="hl">base</span> escondida?';
+    q.sub="Você conhece o perímetro ("+fmt(per)+" "+u+") e a altura ("+fmt(h)+" "+u+").";
+    q.answer=b; q.answerLabel=fmt(b)+" "+u;
+    q.hint="Primeiro ache metade do perímetro (<b>P ÷ 2 = base + altura</b>). Depois tire a altura conhecida.";
+    q.steps=["Metade da volta junta uma base com uma altura: <span class='calc'>"+fmt(per)+" ÷ 2 = "+fmt(per/2)+" "+u+"</span>",
+             "Tire a altura conhecida: <span class='calc'>base = "+fmt(per/2)+" − "+fmt(h)+"</span>",
+             "Resultado: <span class='calc'>base = "+fmt(b)+" "+u+"</span>. Conferindo: 2 × ("+fmt(b)+" + "+fmt(h)+") = "+fmt(per)+" "+u+". ✓"];
+  }
+  else if(type==="cerca"){
+    q.skill="perimetro"; q.tag="Missão real · cerca"; q.reveal="perimetro";
+    q.price = difficulty==="facil"? rand(4,9) : difficulty==="medio"? rand(8,18) : rand(15,35);
+    const cost=per*q.price;
+    q.story=ctx.story+" Para proteger o local, será instalada uma cerca em toda a volta, custando <b>"+money(q.price)+" por metro</b>.";
+    q.text='Quanto custará a <span class="hl">cerca completa</span>?';
+    q.sub="Primeiro descubra quantos metros tem a volta. Depois multiplique pelo preço.";
+    q.answer=cost; q.answerLabel=money(cost);
+    q.options=distractors(cost,[(b+h)*q.price, area*q.price, cost+ q.price*2, cost-q.price*2])
+      .map(v=>({value:v,label:money(v)}));
+    q.hint="Cerca vai na <b>volta</b>, então é perímetro: <b>P = 2 × (base + altura)</b>. Depois, metros × "+money(q.price)+".";
+    q.steps=["Calcule a volta (perímetro): <span class='calc'>P = 2 × ("+fmt(b)+" + "+fmt(h)+") = "+fmt(per)+" m</span>",
+             "Multiplique pelo preço do metro: <span class='calc'>"+fmt(per)+" × "+money(q.price)+"</span>",
+             "Resultado: <span class='calc'>"+money(cost)+"</span> para cercar tudo."];
+  }
+  else if(type==="piso"){
+    q.skill="area"; q.tag="Missão real · cobertura"; q.reveal="area";
+    q.price = difficulty==="facil"? rand(5,10) : difficulty==="medio"? rand(10,22) : rand(20,45);
+    const cost=area*q.price;
+    q.story=ctx.story+" O revestimento custa <b>"+money(q.price)+" por metro quadrado</b> e vai cobrir toda a superfície.";
+    q.text='Quanto custará <span class="hl">cobrir tudo</span>?';
+    q.sub="Cobertura tem a ver com o espaço de dentro, não com a volta.";
+    q.answer=cost; q.answerLabel=money(cost);
+    q.options=distractors(cost,[per*q.price,(area+b)*q.price,cost+q.price*h,cost-q.price*b])
+      .map(v=>({value:v,label:money(v)}));
+    q.hint="Cobrir a superfície é <b>área</b>: <b>A = base × altura</b>. Depois, m² × "+money(q.price)+".";
+    q.steps=["Calcule a área: <span class='calc'>A = "+fmt(b)+" × "+fmt(h)+" = "+fmt(area)+" m²</span>",
+             "Multiplique pelo preço do metro quadrado: <span class='calc'>"+fmt(area)+" × "+money(q.price)+"</span>",
+             "Resultado: <span class='calc'>"+money(cost)+"</span> de revestimento."];
+  }
+  else if(type==="moldura"){
+    q.skill="perimetro"; q.tag="Missão real · moldura"; q.reveal="perimetro";
+    q.story=ctx.story+" Ao redor de toda a borda será colocada uma moldura de madeira.";
+    q.text='Quantos '+u+' de madeira a <span class="hl">moldura</span> precisa ter?';
+    q.sub="A moldura acompanha os quatro lados, sem sobrar nem faltar.";
+    optFor(per,[b+h,area,2*b+2*h+4,per-2],u);
+    q.hint="Moldura é contorno: some os quatro lados ou use <b>P = 2 × (base + altura)</b>.";
+    q.steps=["A moldura percorre os quatro lados: <span class='calc'>"+fmt(b)+" + "+fmt(h)+" + "+fmt(b)+" + "+fmt(h)+"</span>",
+             "Atalho: <span class='calc'>P = 2 × ("+fmt(b)+" + "+fmt(h)+") = 2 × "+fmt(b+h)+"</span>",
+             "Resultado: <span class='calc'>"+fmt(per)+" "+u+"</span> de madeira."];
+  }
+  else if(type==="dobro"){
+    q.skill="area"; q.tag="Desafio · o que muda?"; q.reveal="area";
+    const nb=b*2, na=nb*h;
+    q.story=ctx.story+" O projeto mudou: a base será <b>dobrada</b> (de "+fmt(b)+" "+u+" para "+fmt(nb)+" "+u+"), mantendo a mesma altura.";
+    q.text='Qual será a <span class="hl">nova área</span>?';
+    q.sub="Cuidado: só um dos lados muda.";
+    optFor(na,[area,area*4,na+h,(b+2)*h],u+"²");
+    q.hint="Nova base = "+fmt(nb)+" "+u+". A altura continua "+fmt(h)+" "+u+". Use <b>A = base × altura</b>.";
+    q.steps=["Área original: <span class='calc'>"+fmt(b)+" × "+fmt(h)+" = "+fmt(area)+" "+u+"²</span>",
+             "Com a base dobrada: <span class='calc'>A = "+fmt(nb)+" × "+fmt(h)+"</span>",
+             "Resultado: <span class='calc'>"+fmt(na)+" "+u+"²</span> — dobrar um lado dobra a área (não quadruplica!)."];
+    q.other={b:nb,h:h,label:"Novo tamanho"};
+  }
+  else if(type==="comparar"){
+    q.skill="area"; q.tag="Desafio · comparação"; q.reveal="area";
+    // segundo retângulo: mesmo perímetro, área diferente (armadilha clássica) ou vizinho
+    let b2,h2;
+    if(difficulty!=="facil" && Number.isInteger(b) && Number.isInteger(h) && b-h>=2){
+      b2=b-1; h2=h+1; // mesmo perímetro
+    }else{
+      b2=Math.max(2,b+rand(-2,3)); h2=Math.max(2,h+rand(-2,2));
+      if(b2*h2===area) h2+=1;
+    }
+    const area2=b2*h2, per2=2*(b2+h2);
+    q.other={b:b2,h:h2,label:"Retângulo B"};
+    q.title="Dois terrenos à venda";
+    q.story="Dois terrenos retangulares estão à venda pelo mesmo preço. O <b>Retângulo A</b> mede "+fmt(b)+" "+u+" × "+fmt(h)+" "+u+" e o <b>Retângulo B</b> mede "+fmt(b2)+" "+u+" × "+fmt(h2)+" "+u+".";
+    q.text='Qual deles tem a <span class="hl">maior área</span>?';
+    q.sub= per===per2 ? "Repare: os dois têm o mesmo perímetro. Será que a área também é igual?" : "Calcule a área dos dois antes de decidir.";
+    const winner = area>area2? "A" : "B";
+    q.answer=winner; q.answerLabel="Retângulo "+winner;
+    q.options=shuffle([
+      {value:"A",label:"Retângulo A"},
+      {value:"B",label:"Retângulo B"},
+      {value:"iguais",label:"Áreas iguais"},
+      {value:"impossivel",label:"Não dá para saber"}
+    ]);
+    q.hint="Calcule <b>base × altura</b> dos dois e compare os resultados.";
+    q.steps=["Área do A: <span class='calc'>"+fmt(b)+" × "+fmt(h)+" = "+fmt(area)+" "+u+"²</span>",
+             "Área do B: <span class='calc'>"+fmt(b2)+" × "+fmt(h2)+" = "+fmt(area2)+" "+u+"²</span>",
+             "Resultado: o <span class='calc'>Retângulo "+winner+"</span> é maior"+(per===per2? " — mesmo perímetro não significa mesma área!":" por "+fmt(Math.abs(area-area2))+" "+u+"².")];
+  }
+  return q;
+}
+
+function buildExpedition(){
+  const used=new Set(); const qs=[];
+  let plan;
+  if(focus==="area")        plan=["area","area","piso","area","dobro","area","piso","comparar","area","dobro","piso","comparar"];
+  else if(focus==="perimetro") plan=["perimetro","perimetro","moldura","perimetro","cerca","perimetro","moldura","cerca","perimetro","cerca","moldura","cerca"];
+  else if(focus==="escondida") plan=["desconhecidoArea","desconhecidoPerimetro","desconhecidoArea","desconhecidoPerimetro","desconhecidoArea","desconhecidoPerimetro","desconhecidoArea","desconhecidoPerimetro","desconhecidoArea","desconhecidoPerimetro","desconhecidoArea","desconhecidoPerimetro"];
+  else plan=["area","perimetro","perimetro","area",
+             "desconhecidoArea","desconhecidoPerimetro","desconhecidoArea","desconhecidoPerimetro",
+             "cerca","comparar","piso","dobro"];
+  // embaralha dentro de cada trilha de 4 para variar sem quebrar a progressão
+  const shuffled=[];
+  for(let t=0;t<3;t++) shuffled.push(...shuffle(plan.slice(t*4,t*4+4)));
+  shuffled.forEach((type,i)=>qs.push(makeQuestion(type,i,used)));
+  return qs;
+}
+
+/* ================= desenho SVG ================= */
+let showBase=false, showAltura=false, showGrade=false, revealed=false;
+
+function patternDefs(ctx){
+  const c=ctx.fill;
+  const common='<pattern id="fillPat" width="26" height="26" patternUnits="userSpaceOnUse"><rect width="26" height="26" fill="'+c+'" opacity=".28"/></pattern>';
+  let extra="";
+  if(ctx.kind==="grass") extra='<pattern id="tex" width="34" height="34" patternUnits="userSpaceOnUse"><path d="M6 30q2-10 6-14M16 32q0-12 5-17M26 30q3-9 7-12" stroke="'+c+'" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".55"/></pattern>';
+  else if(ctx.kind==="water") extra='<pattern id="tex" width="46" height="22" patternUnits="userSpaceOnUse"><path d="M2 11q6-7 11 0t11 0 11 0 11 0" stroke="'+c+'" stroke-width="2.6" fill="none" stroke-linecap="round" opacity=".6"/></pattern>';
+  else if(ctx.kind==="court") extra='<pattern id="tex" width="60" height="60" patternUnits="userSpaceOnUse"><path d="M0 30h60M30 0v60" stroke="#ffffff" stroke-width="2" opacity=".28"/></pattern>';
+  else if(ctx.kind==="wood"||ctx.kind==="floor") extra='<pattern id="tex" width="70" height="18" patternUnits="userSpaceOnUse"><path d="M0 17h70" stroke="'+c+'" stroke-width="2.4" opacity=".55"/><path d="M35 0v17" stroke="'+c+'" stroke-width="1.6" opacity=".35"/></pattern>';
+  else if(ctx.kind==="fabric") extra='<pattern id="tex" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M0 12h24M12 0v24" stroke="'+c+'" stroke-width="5" opacity=".22"/></pattern>';
+  else if(ctx.kind==="sand") extra='<pattern id="tex" width="30" height="30" patternUnits="userSpaceOnUse"><circle cx="7" cy="9" r="2" fill="'+c+'" opacity=".6"/><circle cx="21" cy="20" r="2.4" fill="'+c+'" opacity=".5"/><circle cx="14" cy="27" r="1.6" fill="'+c+'" opacity=".6"/></pattern>';
+  else extra='<pattern id="tex" width="30" height="30" patternUnits="userSpaceOnUse"><circle cx="15" cy="15" r="2" fill="'+c+'" opacity=".4"/></pattern>';
+  return "<defs>"+common+extra+"</defs>";
+}
+
+function rectSVG(q){
+  const W=680,H=440;
+  const compare = q.type==="comparar";
+  let inner = patternDefs(q.ctx);
+
+  const drawOne=(b,h,cx,cy,maxW,maxH,opts)=>{
+    opts=opts||{};
+    const scale=Math.min(maxW/b,maxH/h);
+    const w=b*scale, hh=h*scale;
+    const x=cx-w/2, y=cy-hh/2;
+    let s="";
+    // sombra
+    s+='<rect x="'+(x+7)+'" y="'+(y+9)+'" width="'+w+'" height="'+hh+'" rx="7" fill="#000" opacity=".14"/>';
+    // corpo
+    s+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+hh+'" rx="7" fill="url(#fillPat)"/>';
+    s+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+hh+'" rx="7" fill="url(#tex)"/>';
+    // grade de quadradinhos
+    const gridOn = (showGrade|| (revealed&&q.reveal==="area")) && Number.isInteger(b)&&Number.isInteger(h)&&b<=26&&h<=26;
+    if(gridOn){
+      const cw=w/b, ch=hh/h;
+      if(revealed&&q.reveal==="area"&&!opts.plain){
+        let idx=0;
+        for(let r=0;r<h;r++)for(let cI=0;cI<b;cI++){
+          const delay=Math.min(idx*14,900);
+          s+='<rect class="sq" x="'+(x+cI*cw+1)+'" y="'+(y+r*ch+1)+'" width="'+(cw-2)+'" height="'+(ch-2)+'" rx="2" fill="var(--teal)" opacity="0"><animate attributeName="opacity" from="0" to="0.5" begin="'+delay+'ms" dur="220ms" fill="freeze"/></rect>';
+          idx++;
+        }
+      }
+      s+='<g stroke="var(--ink)" stroke-width="1.3" opacity=".45">';
+      for(let cI=1;cI<b;cI++) s+='<line x1="'+(x+cI*cw)+'" y1="'+y+'" x2="'+(x+cI*cw)+'" y2="'+(y+hh)+'"/>';
+      for(let r=1;r<h;r++) s+='<line x1="'+x+'" y1="'+(y+r*ch)+'" x2="'+(x+w)+'" y2="'+(y+r*ch)+'"/>';
+      s+='</g>';
+    }
+    // contorno
+    s+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+hh+'" rx="7" fill="none" stroke="var(--rect-stroke)" stroke-width="4"/>';
+    // destaque base / altura
+    if(showBase&&!opts.plain) s+='<line x1="'+x+'" y1="'+(y+hh)+'" x2="'+(x+w)+'" y2="'+(y+hh)+'" stroke="var(--orange)" stroke-width="11" stroke-linecap="round" opacity=".9"/>';
+    if(showAltura&&!opts.plain) s+='<line x1="'+x+'" y1="'+y+'" x2="'+x+'" y2="'+(y+hh)+'" stroke="var(--teal)" stroke-width="11" stroke-linecap="round" opacity=".9"/>';
+    // perímetro animado na revelação
+    if(revealed&&q.reveal==="perimetro"&&!opts.plain){
+      const perim=2*(w+hh);
+      s+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+hh+'" rx="7" fill="none" stroke="var(--orange)" stroke-width="7" stroke-linecap="round" stroke-dasharray="'+perim+'" stroke-dashoffset="'+perim+'"><animate attributeName="stroke-dashoffset" from="'+perim+'" to="0" dur="1400ms" fill="freeze"/></rect>';
+      s+='<circle r="9" fill="var(--amber)" stroke="var(--ink)" stroke-width="3"><animateMotion dur="1400ms" fill="freeze" path="M'+x+','+y+' h'+w+' v'+hh+' h'+(-w)+' Z"/></circle>';
+    }
+    // postes da cerca
+    if(q.type==="cerca"&&!opts.plain){
+      const step=44; let posts="";
+      for(let px=x;px<=x+w+1;px+=step){posts+='<circle cx="'+Math.min(px,x+w)+'" cy="'+y+'" r="5" fill="var(--panel)" stroke="var(--ink)" stroke-width="2.4"/><circle cx="'+Math.min(px,x+w)+'" cy="'+(y+hh)+'" r="5" fill="var(--panel)" stroke="var(--ink)" stroke-width="2.4"/>';}
+      for(let py=y+step;py<y+hh;py+=step){posts+='<circle cx="'+x+'" cy="'+py+'" r="5" fill="var(--panel)" stroke="var(--ink)" stroke-width="2.4"/><circle cx="'+(x+w)+'" cy="'+py+'" r="5" fill="var(--panel)" stroke="var(--ink)" stroke-width="2.4"/>';}
+      s+=posts;
+    }
+    // medidas
+    const u=q.unit;
+    const baseLabel = (q.unknown==="base"&&!revealed)? "? "+u : fmt(b)+" "+u;
+    const altLabel  = (q.unknown==="altura"&&!revealed)? "? "+u : fmt(h)+" "+u;
+    const dimY=y-26, dimX=x-26;
+    const baseColor = showBase? "var(--orange)":"var(--dim)";
+    const altColor  = showAltura? "var(--teal)":"var(--dim2)";
+    // linha da base (topo)
+    s+='<g stroke="'+baseColor+'" stroke-width="'+(showBase?4.5:3)+'">'
+      +'<line x1="'+x+'" y1="'+dimY+'" x2="'+(x+w)+'" y2="'+dimY+'"/>'
+      +'<line x1="'+x+'" y1="'+(dimY-7)+'" x2="'+x+'" y2="'+(dimY+7)+'"/>'
+      +'<line x1="'+(x+w)+'" y1="'+(dimY-7)+'" x2="'+(x+w)+'" y2="'+(dimY+7)+'"/></g>';
+    s+='<path d="M'+x+' '+dimY+' l13 -5.5 v11 z" fill="'+baseColor+'"/><path d="M'+(x+w)+' '+dimY+' l-13 -5.5 v11 z" fill="'+baseColor+'"/>';
+    const bw=Math.max(74,baseLabel.length*13+22);
+    s+='<rect x="'+(cx-bw/2)+'" y="'+(dimY-19)+'" width="'+bw+'" height="34" rx="10" fill="var(--panel)" stroke="'+baseColor+'" stroke-width="2.6"/>';
+    s+='<text x="'+cx+'" y="'+(dimY+5)+'" text-anchor="middle" font-family="IBM Plex Mono" font-weight="700" font-size="20" fill="'+baseColor+'">'+baseLabel+'</text>';
+    // linha da altura (esquerda)
+    s+='<g stroke="'+altColor+'" stroke-width="'+(showAltura?4.5:3)+'">'
+      +'<line x1="'+dimX+'" y1="'+y+'" x2="'+dimX+'" y2="'+(y+hh)+'"/>'
+      +'<line x1="'+(dimX-7)+'" y1="'+y+'" x2="'+(dimX+7)+'" y2="'+y+'"/>'
+      +'<line x1="'+(dimX-7)+'" y1="'+(y+hh)+'" x2="'+(dimX+7)+'" y2="'+(y+hh)+'"/></g>';
+    s+='<path d="M'+dimX+' '+y+' l-5.5 13 h11 z" fill="'+altColor+'"/><path d="M'+dimX+' '+(y+hh)+' l-5.5 -13 h11 z" fill="'+altColor+'"/>';
+    const aw=Math.max(74,altLabel.length*13+22);
+    s+='<g transform="rotate(-90 '+dimX+' '+cy+')"><rect x="'+(dimX-aw/2)+'" y="'+(cy-17)+'" width="'+aw+'" height="34" rx="10" fill="var(--panel)" stroke="'+altColor+'" stroke-width="2.6"/>'
+      +'<text x="'+dimX+'" y="'+(cy+7)+'" text-anchor="middle" font-family="IBM Plex Mono" font-weight="700" font-size="20" fill="'+altColor+'">'+altLabel+'</text></g>';
+    // incógnita pulsante
+    if(q.unknown&&!revealed&&!opts.plain){
+      s+='<text x="'+cx+'" y="'+(cy+26)+'" text-anchor="middle" font-family="Archivo" font-weight="900" font-size="72" fill="var(--orange)" opacity=".85">?<animate attributeName="opacity" values=".85;.35;.85" dur="1.6s" repeatCount="indefinite"/></text>';
+    }
+    if(opts.label){
+      s+='<text x="'+cx+'" y="'+(y+hh+40)+'" text-anchor="middle" font-family="Archivo" font-weight="900" font-size="23" fill="var(--ink)">'+opts.label+'</text>';
+    }
+    return s;
+  };
+
+  if(compare){
+    inner+=drawOne(q.b,q.h,185,215,240,250,{label:"Retângulo A",plain:false});
+    inner+=drawOne(q.other.b,q.other.h,505,215,240,250,{label:"Retângulo B",plain:true});
+  }else if(q.type==="dobro"&&revealed){
+    inner+=drawOne(q.other.b,q.other.h,340,220,470,270,{label:"Novo tamanho: "+fmt(q.other.b)+" "+q.unit+" × "+fmt(q.other.h)+" "+q.unit,plain:true});
+  }else{
+    inner+=drawOne(q.b,q.h,355,228,470,275,{});
+  }
+  const ariaLabel = q.unknown&&!revealed ? "Retângulo com uma medida escondida" : "Retângulo de "+fmt(q.b)+" por "+fmt(q.h)+" "+q.unit;
+  return '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+ariaLabel+'">'+inner+'</svg>';
+}
+
+/* ================= estado do jogo ================= */
+let questions=[], idx=0, score=0, streak=0, bestStreak=0;
+let attempts=0, hintUsed=false, answered=false, startedAt=0;
+let results=[]; // {skill, ok, firstTry}
+
+const PHASES=["Trilha 1 · Aquecimento","Trilha 2 · Medida escondida","Trilha 3 · Missões reais"];
+const PHASES_FOCUS={
+  area:["Trilha 1 · Área direta","Trilha 2 · Cobertura e custo","Trilha 3 · Comparações"],
+  perimetro:["Trilha 1 · Volta completa","Trilha 2 · Cercas e molduras","Trilha 3 · Custo do contorno"],
+  escondida:["Trilha 1 · Primeiros mistérios","Trilha 2 · Números maiores","Trilha 3 · Mestres do esconderijo"]
+};
+
+function renderTrail(){
+  const nodes=$("#nodes"); nodes.innerHTML="";
+  questions.forEach((q,i)=>{
+    if(i>0){
+      const l=document.createElement("span");
+      l.className="link"+(i<=idx?" done":"");
+      nodes.appendChild(l);
+    }
+    const n=document.createElement("span");
+    let cls="node";
+    if(results[i]) cls+=results[i].ok? " done":" missed";
+    else if(i===idx) cls+=" now";
+    n.className=cls;
+    n.textContent=results[i]? (results[i].ok?"✓":"✕") : String(i+1);
+    nodes.appendChild(n);
+  });
+  const phases=PHASES_FOCUS[focus]||PHASES;
+  $("#phaseLabel").textContent=phases[Math.floor(idx/4)];
+  $("#missionLabel").textContent="Missão "+(idx+1)+" de "+questions.length;
+}
+
+function updateHUD(){
+  $("#scoreVal").textContent=score;
+  $("#streakVal").textContent=streak;
+}
+
+function renderScene(){
+  $("#scene").innerHTML=rectSVG(questions[idx]);
+}
+
+function startGame(){
+  questions=buildExpedition();
+  idx=0; score=0; streak=0; bestStreak=0; results=[];
+  startedAt=Date.now();
+  $("#screenStart").classList.add("hidden");
+  $("#screenEnd").classList.add("hidden");
+  $("#screenGame").classList.remove("hidden");
+  $("#chipScore").classList.remove("hidden");
+  $("#chipStreak").classList.remove("hidden");
+  updateHUD();
+  showQuestion();
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function showQuestion(){
+  const q=questions[idx];
+  attempts=0; hintUsed=false; answered=false; revealed=false;
+  showBase=showAltura=showGrade=false;
+  ["toolBase","toolAltura","toolGrade"].forEach(id=>$("#"+id).setAttribute("aria-pressed","false"));
+  const gridPossible=Number.isInteger(q.b)&&Number.isInteger(q.h);
+  $("#toolGrade").disabled=!gridPossible;
+  $("#toolGrade").title=gridPossible?"":"A grade só aparece com medidas inteiras";
+
+  $("#sceneTitle").textContent=q.title;
+  $("#sceneTag").textContent=q.tag;
+  $("#qKicker").textContent="Missão "+(idx+1)+" · "+q.tag;
+  $("#qStory").innerHTML=q.story;
+  $("#qText").innerHTML=q.text;
+  $("#qSub").textContent=q.sub;
+  $("#hintSlot").innerHTML="";
+  $("#feedbackSlot").innerHTML="";
+  $("#qActions").classList.remove("hidden");
+  $("#hintBtn").disabled=false;
+  $("#attemptsLabel").textContent="Vale 100 pontos";
+  renderTrail();
+  renderScene();
+
+  const area=$("#answerArea");
+  area.innerHTML="";
+  if(q.input){
+    const row=document.createElement("div"); row.className="answer-row";
+    row.innerHTML='<label class="answer-box" id="answerBox"><input id="answerInput" inputmode="decimal" autocomplete="off" placeholder="?" aria-label="Sua resposta em '+q.unit+'"><span class="unit">'+q.unit+'</span></label>'
+      +'<button class="btn teal" id="checkBtn">Verificar</button>';
+    area.appendChild(row);
+    const input=$("#answerInput");
+    $("#checkBtn").addEventListener("click",()=>submitAnswer(parseFloat(input.value.replace(",",".")),input));
+    input.addEventListener("keydown",e=>{if(e.key==="Enter")$("#checkBtn").click();});
+    setTimeout(()=>{ if(window.matchMedia("(pointer:fine)").matches) input.focus(); },350);
+  }else{
+    const grid=document.createElement("div"); grid.className="options";
+    const letters=["A","B","C","D"];
+    q.options.forEach((opt,i)=>{
+      const btn=document.createElement("button");
+      btn.className="opt"; btn.dataset.value=String(opt.value);
+      btn.innerHTML='<span class="letter">'+letters[i]+'</span><span>'+opt.label+'</span>';
+      btn.addEventListener("click",()=>submitAnswer(opt.value,btn));
+      grid.appendChild(btn);
+    });
+    area.appendChild(grid);
+  }
+}
+
+function isCorrect(q,val){
+  if(typeof q.answer==="string") return val===q.answer;
+  return typeof val==="number" && isFinite(val) && Math.abs(val-q.answer)<0.011;
+}
+
+function submitAnswer(val,el){
+  if(answered) return;
+  const q=questions[idx];
+  if(q.input && (val===null||val===undefined||!isFinite(val))){
+    const box=$("#answerBox"); box.classList.remove("bad"); void box.offsetWidth; box.classList.add("bad");
+    $("#answerInput").focus();
+    return;
+  }
+  attempts++;
+  if(isCorrect(q,val)){
+    answered=true; revealed=true;
+    const base = attempts===1?100:50;
+    const streakBonus = attempts===1? Math.min(streak*10,50):0;
+    const pts = Math.max(10, base+streakBonus-(hintUsed?20:0));
+    score+=pts;
+    if(attempts===1){ streak++; bestStreak=Math.max(bestStreak,streak); }
+    results[idx]={skill:q.skill,ok:true,firstTry:attempts===1};
+    if(q.input){ $("#answerBox").classList.add("good"); $("#answerInput").disabled=true; $("#checkBtn").disabled=true; }
+    else{
+      document.querySelectorAll(".opt").forEach(b=>{
+        b.disabled=true;
+        if(isCorrect(q, isNaN(+b.dataset.value)? b.dataset.value : +b.dataset.value)) b.classList.add("correct");
+        else if(b!==el) b.classList.add("dim");
+      });
+    }
+    attempts===1? sfx.good() : sfx.half();
+    updateHUD(); renderTrail(); renderScene();
+    showFeedback(true,pts);
+  }else{
+    sfx.bad();
+    if(attempts===1){
+      streak=0; updateHUD();
+      if(q.input){
+        const box=$("#answerBox"); box.classList.remove("bad"); void box.offsetWidth; box.classList.add("bad");
+        $("#answerInput").select();
+      }else{
+        el.classList.add("wrong"); el.disabled=true;
+      }
+      $("#attemptsLabel").textContent="Segunda chance · vale 50 pontos";
+      $("#hintSlot").innerHTML='<div class="try-again"><b>Quase!</b> '+retryTip(q)+' Você tem mais uma tentativa.</div>';
+    }else{
+      answered=true; revealed=true; streak=0;
+      results[idx]={skill:q.skill,ok:false,firstTry:false};
+      if(q.input){ $("#answerBox").classList.add("bad"); $("#answerInput").disabled=true; $("#checkBtn").disabled=true; }
+      else{
+        document.querySelectorAll(".opt").forEach(b=>{
+          b.disabled=true;
+          const v=isNaN(+b.dataset.value)? b.dataset.value : +b.dataset.value;
+          if(isCorrect(q,v)) b.classList.add("correct");
+          else if(b===el) b.classList.add("wrong");
+          else b.classList.add("dim");
+        });
+      }
+      updateHUD(); renderTrail(); renderScene();
+      showFeedback(false,0);
+    }
+  }
+}
+
+function retryTip(q){
+  switch(q.skill){
+    case "area": return q.type==="comparar"? "Calcule base × altura dos dois retângulos e compare." : "Lembre: área é o espaço de <b>dentro</b> — multiplique base × altura.";
+    case "perimetro": return "Lembre: perímetro é a <b>volta completa</b> — some os quatro lados.";
+    case "escondida": return "Pense no caminho inverso: se a área é uma multiplicação, desfazer é dividir.";
+    default: return "Releia a missão com calma e observe as medidas no desenho.";
+  }
+}
+
+const PRAISE=["Isso aí, caçador!","Retângulo dominado!","Conta perfeita!","Olho de geômetra!","Missão cumprida!"];
+function showFeedback(ok,pts){
+  const q=questions[idx];
+  $("#qActions").classList.add("hidden");
+  $("#hintSlot").innerHTML="";
+  const last = idx===questions.length-1;
+  const iconOk='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 12.5l2.7 2.7L16.5 9"/></svg>';
+  const iconNo='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 7v6M12 16.8v.2"/></svg>';
+  $("#feedbackSlot").innerHTML=
+    '<div class="feedback '+(ok?"ok":"no")+'">'
+    +'<h3>'+(ok?iconOk:iconNo)+(ok?pick(PRAISE):"A resposta era "+q.answerLabel)
+    +(ok?'<span class="pts">+'+pts+' pts</span>':"")+'</h3>'
+    +'<ol class="steps">'+q.steps.map((s,i)=>'<li><span class="n">'+(i+1)+'</span><span>'+s+'</span></li>').join("")+'</ol>'
+    +'<div class="next-row"><button class="btn '+(ok?"teal":"primary")+'" id="nextBtn">'
+    +(last?"Ver o resultado da expedição":"Próxima missão")
+    +'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>'
+    +'</div>';
+  $("#nextBtn").addEventListener("click",()=>{
+    sfx.click();
+    if(last) endGame();
+    else{ idx++; showQuestion(); window.scrollTo({top:0,behavior:"smooth"}); }
+  });
+  $("#nextBtn").focus({preventScroll:true});
+}
+
+$("#hintBtn").addEventListener("click",()=>{
+  if(hintUsed||answered) return;
+  hintUsed=true; sfx.click();
+  $("#hintBtn").disabled=true;
+  const prev=$("#hintSlot").innerHTML;
+  $("#hintSlot").innerHTML=prev+'<div class="hint-box"><b>Dica do mapa:</b> '+questions[idx].hint+'</div>';
+});
+
+/* ferramentas do desenho */
+function bindTool(id,getter,setter){
+  $(id).addEventListener("click",()=>{
+    setter(!getter());
+    $(id).setAttribute("aria-pressed",String(getter()));
+    sfx.click(); renderScene();
+  });
+}
+bindTool("#toolBase",()=>showBase,v=>showBase=v);
+bindTool("#toolAltura",()=>showAltura,v=>showAltura=v);
+bindTool("#toolGrade",()=>showGrade,v=>showGrade=v);
+
+/* ================= fim ================= */
+function endGame(){
+  $("#screenGame").classList.add("hidden");
+  $("#screenEnd").classList.remove("hidden");
+  const total=questions.length;
+  const okCount=results.filter(r=>r&&r.ok).length;
+  const firstCount=results.filter(r=>r&&r.firstTry).length;
+  const secs=Math.round((Date.now()-startedAt)/1000);
+  const timeLabel=Math.floor(secs/60)+"min "+String(secs%60).padStart(2,"0")+"s";
+  const ratio=okCount/total;
+
+  let medal, title, sub, color;
+  if(ratio>=0.92){ medal="Ouro"; color="#e9a800"; title="Mestre dos Retângulos!"; sub="Você caçou praticamente todos os retângulos da trilha. Área, perímetro e medida escondida não têm mais segredos para você."; }
+  else if(ratio>=0.72){ medal="Prata"; color="#9fb4bd"; title="Caçador experiente!"; sub="Ótima expedição! Revise as habilidades abaixo e tente a medalha de ouro na próxima trilha."; }
+  else if(ratio>=0.45){ medal="Bronze"; color="#c47b4a"; title="Trilha concluída!"; sub="Você chegou ao fim da expedição. Refaça o treino focando na habilidade com a barra menor para subir de medalha."; }
+  else { medal="Explorador"; color="#0e7a6d"; title="Primeira expedição feita!"; sub="Todo mestre começou explorando. Use o nível Explorador, peça dicas sem medo e tente de novo — a segunda trilha é bem mais fácil."; }
+
+  $("#medalWrap").innerHTML=
+    '<svg class="medal" viewBox="0 0 120 120" role="img" aria-label="Medalha de '+medal+'">'
+    +'<path d="M42 8l18 34L78 8l14 8-20 38H48L28 16z" fill="var(--orange)"/>'
+    +'<path d="M42 8l18 34L78 8" fill="none" stroke="#00000026" stroke-width="3"/>'
+    +'<circle cx="60" cy="82" r="34" fill="'+color+'" stroke="var(--ink)" stroke-width="3.5"/>'
+    +'<circle cx="60" cy="82" r="26" fill="none" stroke="#00000030" stroke-width="2.5" stroke-dasharray="5 5"/>'
+    +'<rect x="44" y="70" width="32" height="24" rx="3" fill="none" stroke="#17333a" stroke-width="3.5"/>'
+    +'<path d="M44 82h32M60 70v24" stroke="#17333a" stroke-width="2" opacity=".55"/>'
+    +'</svg>'
+    +'<div style="font-weight:900;text-transform:uppercase;letter-spacing:.1em;font-size:.82rem;color:var(--muted);margin-top:4px">Medalha de '+medal+'</div>';
+  $("#endTitle").textContent=title;
+  $("#endSub").textContent=sub;
+
+  $("#statsRow").innerHTML=
+    [["Pontos",score],["Acertos",okCount+" de "+total],["De primeira",firstCount],["Tempo",timeLabel]]
+    .map(([k,v])=>'<div class="stat"><div class="v">'+v+'</div><div class="k">'+k+'</div></div>').join("");
+
+  const skills=[["area","Área","var(--teal)"],["perimetro","Perímetro","var(--orange)"],["escondida","Medida escondida","var(--amber)"]];
+  $("#skillBars").innerHTML=skills.map(([key,label,color])=>{
+    const list=results.filter(r=>r&&r.skill===key);
+    if(!list.length) return "";
+    const ok=list.filter(r=>r.ok).length;
+    const pct=Math.round(ok/list.length*100);
+    return '<div class="skill"><div class="s-top"><span>'+label+'</span><span class="mono">'+ok+"/"+list.length+" · "+pct+'%</span></div>'
+      +'<div class="bar"><div class="fill" style="width:0;background:'+color+'" data-w="'+pct+'"></div></div></div>';
+  }).join("");
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    document.querySelectorAll(".skill .fill").forEach(f=>f.style.width=f.dataset.w+"%");
+  }));
+
+  if(ratio>=0.45){ sfx.fanfare(); confetti(); }
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function confetti(){
+  if(window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const box=document.createElement("div"); box.className="confetti";
+  const colors=["#e4572e","#0e7a6d","#e9a800","#1b9bc4","#d1607a"];
+  for(let i=0;i<70;i++){
+    const p=document.createElement("i");
+    const w=rand(8,20), h=rand(6,14);
+    p.style.cssText="left:"+Math.random()*100+"%;width:"+w+"px;height:"+h+"px;background:"+pick(colors)
+      +";border-radius:"+(Math.random()<.4?"50%":"3px")
+      +";animation-duration:"+(2.2+Math.random()*1.8)+"s;animation-delay:"+(Math.random()*.7)+"s";
+    box.appendChild(p);
+  }
+  document.body.appendChild(box);
+  setTimeout(()=>box.remove(),5200);
+}
+
+/* ================= menu ================= */
+function bindPick(rowId,attr,setter){
+  document.querySelectorAll(rowId+" .pick").forEach(btn=>{
+    btn.addEventListener("click",()=>{
+      document.querySelectorAll(rowId+" .pick").forEach(b=>b.setAttribute("aria-pressed","false"));
+      btn.setAttribute("aria-pressed","true");
+      setter(btn.dataset[attr]); sfx.click();
+    });
+  });
+}
+bindPick("#diffRow","diff",v=>difficulty=v);
+bindPick("#focusRow","focus",v=>focus=v);
+$("#startBtn").addEventListener("click",()=>{sfx.click();startGame();});
+$("#againBtn").addEventListener("click",()=>{sfx.click();startGame();});
+$("#menuBtn").addEventListener("click",()=>{
+  sfx.click();
+  $("#screenEnd").classList.add("hidden");
+  $("#screenStart").classList.remove("hidden");
+  $("#chipScore").classList.add("hidden");
+  $("#chipStreak").classList.add("hidden");
+  window.scrollTo({top:0,behavior:"smooth"});
+});
+document.addEventListener("keydown",e=>{
+  if($("#screenGame").classList.contains("hidden")||answered) return;
+  const n=parseInt(e.key,10);
+  if(n>=1&&n<=4){
+    const opts=document.querySelectorAll(".opt:not(:disabled)");
+    if(opts[n-1]) opts[n-1].click();
+  }
+});
+</script>
+</body>
+</html>

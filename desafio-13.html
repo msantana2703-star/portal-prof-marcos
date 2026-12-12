@@ -1,0 +1,742 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Desafio 13</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#e9eef6; --card:#ffffff; --card2:#f2f5fb; --ink:#16233f; --muted:#5b6b8c;
+    --line:#d7e0ef; --player:#0aa79b; --player-dark:#07776e; --player-soft:#d9f4f1;
+    --cpu:#f2604c; --cpu-dark:#c53e2c; --cpu-soft:#ffe3de;
+    --gold:#f5b921; --gold-soft:#fff3d2; --shadow:0 14px 34px rgba(22,35,63,.13);
+    --node:#eef2f9; --node-ink:#7286a8;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0c1425; --card:#16223c; --card2:#1b2a49; --ink:#eef3ff; --muted:#a7b6d4;
+      --line:#2b3d63; --player:#17c9ba; --player-dark:#0aa79b; --player-soft:#0e3a3d;
+      --cpu:#ff7a66; --cpu-dark:#e0533f; --cpu-soft:#47241f;
+      --gold:#ffc53d; --gold-soft:#42340f; --shadow:0 16px 38px rgba(0,0,0,.42);
+      --node:#1d2c4e; --node-ink:#93a7ca;
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; background:
+      radial-gradient(700px 380px at 12% -80px, color-mix(in srgb, var(--player) 18%, transparent), transparent 65%),
+      radial-gradient(700px 380px at 92% -60px, color-mix(in srgb, var(--cpu) 16%, transparent), transparent 65%),
+      var(--bg);
+    color:var(--ink); font-family:"Nunito",system-ui,sans-serif;
+    padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+  }
+  button{font-family:inherit; cursor:pointer; min-height:2.75rem}
+  button:focus-visible, select:focus-visible{outline:3px solid var(--gold); outline-offset:2px}
+  .wrap{max-width:1020px; margin:0 auto; padding:18px 16px 44px}
+
+  /* ---------- top controls ---------- */
+  .controls{display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; margin-bottom:14px}
+  .seg{display:flex; background:var(--card); border:1.5px solid var(--line); border-radius:999px; padding:4px; box-shadow:var(--shadow)}
+  .seg button{border:0; background:transparent; color:var(--muted); font-weight:900; font-size:.92rem; padding:8px 16px; border-radius:999px; transition:.18s}
+  .seg button[aria-pressed="true"]{background:var(--ink); color:var(--bg)}
+  .ctl-right{display:flex; gap:8px; align-items:center; flex-wrap:wrap}
+  .chip-btn{background:var(--card); border:1.5px solid var(--line); color:var(--ink); font-weight:900; font-size:.9rem; padding:8px 16px; border-radius:999px; box-shadow:var(--shadow); display:inline-flex; align-items:center; gap:7px}
+  .chip-btn:active{transform:translateY(1px)}
+  .start-select{display:inline-flex; align-items:center; gap:8px; background:var(--card); border:1.5px solid var(--line); border-radius:999px; padding:5px 6px 5px 16px; box-shadow:var(--shadow); font-weight:900; font-size:.9rem; color:var(--muted)}
+  .start-select select{border:0; background:var(--card2); color:var(--ink); font:inherit; font-weight:900; border-radius:999px; padding:7px 10px; min-height:2.2rem}
+
+  /* ---------- scoreboard ---------- */
+  .score{display:grid; grid-template-columns:1fr auto 1fr; gap:12px; align-items:stretch; margin-bottom:14px}
+  .fighter{background:var(--card); border:2px solid var(--line); border-radius:22px; padding:14px 18px; display:flex; align-items:center; gap:14px; box-shadow:var(--shadow); transition:border-color .25s, transform .25s; position:relative; overflow:hidden}
+  .fighter.turn-player{border-color:var(--player); transform:translateY(-2px)}
+  .fighter.turn-cpu{border-color:var(--cpu); transform:translateY(-2px)}
+  .fighter .avatar{width:58px; height:58px; flex:0 0 auto; border-radius:18px; display:grid; place-items:center}
+  .fighter.p .avatar{background:var(--player-soft)}
+  .fighter.c .avatar{background:var(--cpu-soft)}
+  .fighter.c{flex-direction:row-reverse; text-align:right}
+  .fighter h2{margin:0; font-family:"Baloo 2",sans-serif; font-size:1.25rem; line-height:1.05}
+  .fighter .sub{color:var(--muted); font-weight:800; font-size:.83rem; margin-top:2px}
+  .pips{display:flex; gap:6px; margin-top:8px}
+  .fighter.c .pips{justify-content:flex-end}
+  .pip{width:22px; height:10px; border-radius:99px; background:var(--node); border:1.5px solid var(--line)}
+  .fighter.p .pip.on{background:var(--player); border-color:var(--player)}
+  .fighter.c .pip.on{background:var(--cpu); border-color:var(--cpu)}
+  .turn-tag{position:absolute; top:10px; right:12px; font-size:.68rem; font-weight:900; letter-spacing:.06em; text-transform:uppercase; padding:3px 9px; border-radius:99px; opacity:0; transition:.2s}
+  .fighter.c .turn-tag{right:auto; left:12px}
+  .fighter.p .turn-tag{background:var(--player); color:#fff}
+  .fighter.c .turn-tag{background:var(--cpu); color:#fff}
+  .fighter.turn-player .turn-tag,.fighter.turn-cpu .turn-tag{opacity:1}
+  .vs{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; padding:0 2px}
+  .vs .round{font-family:"Baloo 2",sans-serif; font-weight:800; font-size:1.05rem; white-space:nowrap}
+  .vs .series{color:var(--muted); font-weight:800; font-size:.78rem; text-align:center; line-height:1.25}
+
+  /* ---------- board ---------- */
+  .board{background:var(--card); border:2px solid var(--line); border-radius:28px; box-shadow:var(--shadow); padding:22px 22px 24px; position:relative; overflow:hidden}
+  .board-top{display:flex; align-items:flex-end; justify-content:space-between; gap:14px; flex-wrap:wrap}
+  .total-box{display:flex; align-items:baseline; gap:12px}
+  .total-label{font-weight:900; color:var(--muted); font-size:.85rem; text-transform:uppercase; letter-spacing:.07em}
+  .total{font-family:"Baloo 2",sans-serif; font-weight:800; font-size:4.6rem; line-height:.95; min-width:1.6ch; text-align:center; transition:color .2s}
+  .total.pop{animation:pop .35s ease}
+  @keyframes pop{40%{transform:scale(1.18)}}
+  .goal-note{font-weight:800; color:var(--muted); font-size:.95rem; padding-bottom:8px}
+  .goal-note b{color:var(--ink); font-family:"Baloo 2",sans-serif; font-size:1.15rem}
+  .progress{height:14px; background:var(--node); border:1.5px solid var(--line); border-radius:99px; overflow:hidden; margin:10px 0 18px}
+  .progress-fill{height:100%; width:0%; border-radius:99px; background:linear-gradient(90deg,var(--player),var(--gold)); transition:width .45s cubic-bezier(.3,1.4,.5,1)}
+
+  .track{display:grid; grid-template-columns:repeat(14,1fr); gap:7px; margin-bottom:6px}
+  .node{aspect-ratio:1; border-radius:50%; background:var(--node); border:2px solid var(--line); display:grid; place-items:center;
+    font-family:"Baloo 2",sans-serif; font-weight:800; font-size:clamp(.85rem,2.4vw,1.2rem); color:var(--node-ink); position:relative; transition:.25s}
+  .node.goal{background:var(--gold-soft); border-color:var(--gold); color:var(--ink); box-shadow:0 0 0 4px color-mix(in srgb,var(--gold) 25%,transparent)}
+  .node.landed-player{background:var(--player); border-color:var(--player-dark); color:#fff}
+  .node.landed-cpu{background:var(--cpu); border-color:var(--cpu-dark); color:#fff}
+  .node.passed-player{background:var(--player-soft); border-color:var(--player); color:var(--player-dark)}
+  .node.passed-cpu{background:var(--cpu-soft); border-color:var(--cpu); color:var(--cpu-dark)}
+  .node.current{box-shadow:0 0 0 4px color-mix(in srgb,var(--gold) 55%,transparent); transform:scale(1.14); z-index:1}
+  .node .star{position:absolute; top:-9px; right:-4px; font-size:.8rem; color:var(--gold); display:none; text-shadow:0 1px 0 rgba(0,0,0,.25)}
+  .show-keys .node.key .star{display:block}
+  .node.hop{animation:hop .3s ease}
+  @keyframes hop{45%{transform:translateY(-9px) scale(1.18)}}
+  .track-legend{display:flex; gap:16px; flex-wrap:wrap; color:var(--muted); font-weight:800; font-size:.8rem; margin:8px 2px 0}
+  .track-legend span{display:inline-flex; align-items:center; gap:6px}
+  .dot{width:12px; height:12px; border-radius:50%; display:inline-block}
+  .dot.p{background:var(--player)} .dot.c{background:var(--cpu)} .dot.g{background:var(--gold)}
+
+  .status{margin:18px 0 4px; background:var(--card2); border:1.5px solid var(--line); border-radius:18px; padding:14px 18px; font-weight:800; font-size:1.02rem; line-height:1.45; min-height:58px; display:flex; align-items:center; gap:12px}
+  .status .who{flex:0 0 auto; width:38px; height:38px; border-radius:12px; display:grid; place-items:center; background:var(--player-soft)}
+  .status.cpu .who{background:var(--cpu-soft)}
+  .status .dots i{display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--cpu); margin-left:4px; animation:blink 1s infinite}
+  .status .dots i:nth-child(2){animation-delay:.18s}.status .dots i:nth-child(3){animation-delay:.36s}
+  @keyframes blink{0%,100%{opacity:.25; transform:translateY(0)}50%{opacity:1; transform:translateY(-3px)}}
+
+  .moves{display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-top:16px}
+  .move{border:0; border-radius:20px; padding:16px 8px 13px; background:linear-gradient(180deg,var(--player),var(--player-dark)); color:#fff;
+    font-family:"Baloo 2",sans-serif; box-shadow:0 8px 0 color-mix(in srgb,var(--player-dark) 72%,#000 12%), var(--shadow); transition:.15s}
+  .move .n{font-size:2.3rem; font-weight:800; line-height:1; display:block}
+  .move .to{font-family:"Nunito",sans-serif; font-weight:900; font-size:.85rem; opacity:.92}
+  .move:hover:not(:disabled){transform:translateY(-2px)}
+  .move:active:not(:disabled){transform:translateY(4px); box-shadow:0 3px 0 color-mix(in srgb,var(--player-dark) 72%,#000 12%)}
+  .move:disabled{opacity:.32; cursor:not-allowed; box-shadow:none}
+  .move.suggested{outline:4px solid var(--gold); outline-offset:2px}
+
+  .board-actions{display:flex; gap:10px; flex-wrap:wrap; margin-top:18px}
+  .btn{border:1.5px solid var(--line); background:var(--card2); color:var(--ink); font-weight:900; font-size:.95rem; padding:10px 20px; border-radius:999px; display:inline-flex; align-items:center; gap:8px}
+  .btn:active{transform:translateY(1px)}
+  .btn:disabled{opacity:.4; cursor:not-allowed}
+  .btn.primary{background:var(--ink); color:var(--bg); border-color:var(--ink)}
+
+  /* ---------- below board ---------- */
+  .below{display:grid; grid-template-columns:1.25fr 1fr; gap:14px; margin-top:14px}
+  .panel{background:var(--card); border:2px solid var(--line); border-radius:24px; box-shadow:var(--shadow); padding:18px 20px}
+  .panel h3{margin:0 0 4px; font-family:"Baloo 2",sans-serif; font-size:1.15rem}
+  .panel p{margin:0; color:var(--muted); font-weight:700; line-height:1.5; font-size:.94rem}
+  .history{list-style:none; margin:12px 0 0; padding:0; display:flex; flex-direction:column; gap:7px; max-height:238px; overflow:auto}
+  .history li{display:flex; align-items:center; gap:10px; font-weight:800; font-size:.93rem; background:var(--card2); border:1.5px solid var(--line); border-radius:14px; padding:8px 13px; animation:slideIn .3s ease}
+  @keyframes slideIn{from{opacity:0; transform:translateX(-8px)}}
+  .history .tag{flex:0 0 auto; font-size:.7rem; font-weight:900; text-transform:uppercase; letter-spacing:.05em; padding:3px 9px; border-radius:99px; color:#fff}
+  .history .tag.p{background:var(--player)} .history .tag.c{background:var(--cpu)}
+  .history .key-mark{margin-left:auto; color:var(--gold); font-size:1rem}
+  .history-empty{color:var(--muted); font-weight:800; font-size:.93rem; padding:10px 2px}
+  .keys-row{display:flex; gap:8px; margin:14px 0 10px; flex-wrap:wrap}
+  .key-chip{font-family:"Baloo 2",sans-serif; font-weight:800; font-size:1.25rem; background:var(--gold-soft); border:2px solid var(--gold); border-radius:14px; padding:5px 16px}
+  .secret-blur{filter:blur(7px); user-select:none; pointer-events:none}
+  .rules-list{margin:10px 0 0; padding-left:20px; color:var(--muted); font-weight:700; line-height:1.65; font-size:.95rem}
+  .rules-list b{color:var(--ink)}
+
+  /* ---------- overlays ---------- */
+  .overlay{position:absolute; inset:0; background:color-mix(in srgb,var(--card) 88%,transparent); backdrop-filter:blur(5px);
+    display:none; place-items:center; padding:20px; z-index:5; text-align:center}
+  .overlay.show{display:grid; animation:fadeIn .3s ease}
+  @keyframes fadeIn{from{opacity:0}}
+  .overlay .box{max-width:460px; animation:rise .45s cubic-bezier(.2,1.4,.4,1)}
+  @keyframes rise{from{opacity:0; transform:translateY(26px) scale(.94)}}
+  .overlay .trophy{width:92px; height:92px; margin:0 auto 8px; border-radius:28px; display:grid; place-items:center}
+  .overlay.win .trophy{background:var(--gold-soft)}
+  .overlay.lose .trophy{background:var(--cpu-soft)}
+  .overlay h2{font-family:"Baloo 2",sans-serif; font-size:2.1rem; margin:4px 0 6px; line-height:1.1}
+  .overlay p{color:var(--muted); font-weight:800; line-height:1.55; margin:0 0 18px}
+  .overlay .row{display:flex; gap:10px; justify-content:center; flex-wrap:wrap}
+  .big-btn{border:0; border-radius:999px; padding:13px 28px; font-weight:900; font-size:1rem; background:linear-gradient(180deg,var(--player),var(--player-dark)); color:#fff; box-shadow:0 6px 0 color-mix(in srgb,var(--player-dark) 72%,#000 12%)}
+  .big-btn:active{transform:translateY(3px); box-shadow:0 2px 0 color-mix(in srgb,var(--player-dark) 72%,#000 12%)}
+  .big-btn.ghost{background:var(--card2); color:var(--ink); border:1.5px solid var(--line); box-shadow:none}
+
+  .modal{position:fixed; inset:0; background:rgba(10,16,32,.55); backdrop-filter:blur(4px); display:none; place-items:center; padding:18px; z-index:50}
+  .modal.show{display:grid}
+  .modal .sheet{background:var(--card); color:var(--ink); border-radius:26px; max-width:520px; width:100%; padding:26px 28px; box-shadow:var(--shadow); animation:rise .35s cubic-bezier(.2,1.4,.4,1); max-height:88vh; overflow:auto}
+  .modal h2{font-family:"Baloo 2",sans-serif; margin:0 0 6px; font-size:1.6rem}
+  .modal .close-row{margin-top:20px; text-align:right}
+  #confetti{position:fixed; inset:0; pointer-events:none; z-index:60}
+
+  @media (max-width:680px){
+    .wrap{padding:12px 10px 40px}
+    .score{grid-template-columns:1fr 1fr; }
+    .vs{grid-column:1/-1; order:3; flex-direction:row; gap:10px; justify-content:center}
+    .fighter{padding:36px 14px 12px; gap:10px}
+    .fighter .avatar{width:46px; height:46px; border-radius:14px}
+    .fighter h2{font-size:1.05rem}
+    .board{padding:16px 14px 18px; border-radius:22px}
+    .total{font-size:3.6rem}
+    .track{grid-template-columns:repeat(7,1fr); gap:8px}
+    .below{grid-template-columns:1fr}
+    .seg button{padding:8px 11px; font-size:.85rem}
+    .move .n{font-size:2rem}
+  }
+  @media (prefers-reduced-motion: reduce){
+    *{animation-duration:.01ms !important; transition-duration:.01ms !important}
+  }
+</style>
+</head>
+<body>
+<canvas id="confetti" aria-hidden="true"></canvas>
+<main class="wrap">
+
+  <div class="controls">
+    <div class="seg" role="group" aria-label="Nível de dificuldade">
+      <button type="button" data-diff="facil" aria-pressed="false">Aprendiz</button>
+      <button type="button" data-diff="medio" aria-pressed="true">Estrategista</button>
+      <button type="button" data-diff="dificil" aria-pressed="false">Mestre</button>
+    </div>
+    <div class="ctl-right">
+      <label class="start-select">Começa a série
+        <select id="starterSel" aria-label="Quem começa a primeira rodada">
+          <option value="player" selected>Você</option>
+          <option value="cpu">Computador</option>
+        </select>
+      </label>
+      <button type="button" class="chip-btn" id="soundBtn" aria-pressed="true">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path id="soundWaves" d="M16 9c1.2 1.6 1.2 4.4 0 6M18.5 6.5c2.4 3.2 2.4 7.8 0 11" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <span id="soundLabel">Som ligado</span>
+      </button>
+      <button type="button" class="chip-btn" id="rulesBtn">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2.2"/><path d="M12 11v5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="8" r="1.5" fill="currentColor"/></svg>
+        Como jogar
+      </button>
+    </div>
+  </div>
+
+  <section class="score" aria-label="Placar da série">
+    <div class="fighter p" id="fighterPlayer">
+      <span class="turn-tag">Sua vez</span>
+      <div class="avatar" aria-hidden="true">
+        <svg width="40" height="40" viewBox="0 0 48 48"><circle cx="24" cy="17" r="9" fill="#f2b183"/><path d="M13 15c1-7 6-11 11-11s10 4 11 11l-4-1c-1-4-4-6-7-6s-6 2-7 6z" fill="#31456e"/><rect x="12" y="11.5" width="24" height="3.6" rx="1.8" fill="#0aa79b"/><path d="M8 44c1-9 7-14 16-14s15 5 16 14z" fill="#0aa79b"/><circle cx="20.5" cy="17.5" r="1.6" fill="#26324d"/><circle cx="27.5" cy="17" r="1.6" fill="#26324d"/><path d="M20 22c1.2 1.6 6.8 1.6 8 0" stroke="#26324d" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+      </div>
+      <div>
+        <h2>Você</h2>
+        <div class="sub" id="playerSub">Pense antes de somar</div>
+        <div class="pips" id="pipsPlayer" aria-label="Rodadas vencidas por você"></div>
+      </div>
+    </div>
+
+    <div class="vs">
+      <div class="round" id="roundLabel">Rodada 1</div>
+      <div class="series">melhor de 5<br>quem fizer 3 vence</div>
+    </div>
+
+    <div class="fighter c" id="fighterCpu">
+      <span class="turn-tag">Vez dele</span>
+      <div class="avatar" aria-hidden="true">
+        <svg width="40" height="40" viewBox="0 0 48 48"><rect x="10" y="14" width="28" height="24" rx="7" fill="#5b6b8c"/><rect x="14" y="19" width="20" height="13" rx="5" fill="#16233f"/><circle cx="20" cy="25.5" r="2.6" fill="#ffc53d"/><circle cx="28" cy="25.5" r="2.6" fill="#ffc53d"/><path d="M24 14V7" stroke="#5b6b8c" stroke-width="3" stroke-linecap="round"/><circle cx="24" cy="6" r="3" fill="#f2604c"/><rect x="6" y="22" width="4" height="9" rx="2" fill="#f2604c"/><rect x="38" y="22" width="4" height="9" rx="2" fill="#f2604c"/><path d="M19 41h10" stroke="#f2604c" stroke-width="3" stroke-linecap="round"/></svg>
+      </div>
+      <div>
+        <h2>Computador</h2>
+        <div class="sub" id="cpuSub">Ele planeja cada jogada</div>
+        <div class="pips" id="pipsCpu" aria-label="Rodadas vencidas pelo computador"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="board" id="board" aria-label="Tabuleiro do Desafio 13">
+    <div class="board-top">
+      <div class="total-box">
+        <span class="total-label">Total<br>agora</span>
+        <span class="total" id="totalNum">0</span>
+      </div>
+      <div class="goal-note">faltam <b id="missingNum">13</b> para chegar ao <b>13</b> e vencer a rodada</div>
+    </div>
+    <div class="progress" role="progressbar" aria-label="Progresso até 13" aria-valuemin="0" aria-valuemax="13" aria-valuenow="0" id="progressBar">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+
+    <div class="track" id="track" aria-hidden="true"></div>
+    <div class="track-legend">
+      <span><i class="dot p"></i> suas paradas</span>
+      <span><i class="dot c"></i> paradas do computador</span>
+      <span><i class="dot g"></i> meta: 13</span>
+    </div>
+
+    <div class="status" id="statusBox">
+      <span class="who" id="statusIcon" aria-hidden="true"></span>
+      <span id="statusText" role="status" aria-live="polite"></span>
+    </div>
+
+    <div class="moves" role="group" aria-label="Escolha quanto somar">
+      <button type="button" class="move" data-add="1"><span class="n">+1</span><span class="to"></span></button>
+      <button type="button" class="move" data-add="2"><span class="n">+2</span><span class="to"></span></button>
+      <button type="button" class="move" data-add="3"><span class="n">+3</span><span class="to"></span></button>
+    </div>
+
+    <div class="board-actions">
+      <button type="button" class="btn" id="hintBtn">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 18h6M10 21h4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M12 3a6 6 0 0 1 3.5 10.9c-.7.5-1 1.2-1 2.1h-5c0-.9-.3-1.6-1-2.1A6 6 0 0 1 12 3z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>
+        <span id="hintLabel">Pedir dica (2)</span>
+      </button>
+      <button type="button" class="btn" id="restartRoundBtn">Reiniciar rodada</button>
+      <button type="button" class="btn primary" id="newSeriesBtn">Nova série</button>
+    </div>
+
+    <div class="overlay" id="endOverlay">
+      <div class="box">
+        <div class="trophy" id="endIcon" aria-hidden="true"></div>
+        <h2 id="endTitle"></h2>
+        <p id="endText"></p>
+        <div class="row">
+          <button type="button" class="big-btn" id="nextBtn">Próxima rodada</button>
+          <button type="button" class="big-btn ghost" id="againBtn">Nova série</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="below">
+    <div class="panel">
+      <h3>Histórico da rodada</h3>
+      <p>Cada parada fica marcada no tabuleiro. Repare em quais números cada um tenta alcançar…</p>
+      <ul class="history" id="history"></ul>
+      <div class="history-empty" id="historyEmpty">Nenhuma jogada ainda. A contagem começa no 0.</div>
+    </div>
+
+    <div class="panel">
+      <h3>O segredo da estratégia</h3>
+      <p>Existem números que dão controle total da partida: quem para neles força o adversário a entregar o próximo. Descubra jogando — ou revele aqui.</p>
+      <div id="secretBox" class="secret-blur" aria-hidden="true">
+        <div class="keys-row">
+          <span class="key-chip">1</span><span class="key-chip">5</span><span class="key-chip">9</span><span class="key-chip">13</span>
+        </div>
+        <p>Some sempre até o próximo número-chave. Como o adversário só pode somar 1, 2 ou 3, você completa o que falta para avançar 4 de cada vez: 1 → 5 → 9 → 13.</p>
+      </div>
+      <div class="board-actions">
+        <button type="button" class="btn" id="revealBtn">Revelar os números-chave</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="modal" id="rulesModal" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
+  <div class="sheet">
+    <h2 id="rulesTitle">Como jogar</h2>
+    <p style="color:var(--muted);font-weight:700;line-height:1.55;margin:0">Um duelo de estratégia: você contra o computador, somando até o 13.</p>
+    <ul class="rules-list">
+      <li>A contagem começa no <b>0</b>. Vocês jogam alternadamente.</li>
+      <li>Na sua vez, some <b>+1</b>, <b>+2</b> ou <b>+3</b> ao total.</li>
+      <li>Quem fizer o total chegar <b>exatamente a 13</b> vence a rodada. Não dá para passar de 13.</li>
+      <li>O computador <b>planeja as jogadas</b>: ele tenta controlar os números que levam à vitória. No nível Mestre, ele nunca erra.</li>
+      <li>Quem vencer <b>3 rodadas</b> ganha a série. Quem começa alterna a cada rodada.</li>
+      <li>Você tem <b>2 dicas</b> por rodada. Teclas <b>1</b>, <b>2</b> e <b>3</b> também somam.</li>
+    </ul>
+    <p style="color:var(--muted);font-weight:700;line-height:1.55">Dica de estrategista: não pense só nesta jogada. Pense em onde o adversário vai parar depois da sua.</p>
+    <div class="close-row"><button type="button" class="big-btn" id="rulesClose">Entendi, vamos jogar</button></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var TARGET = 13, KEYS = [1,5,9,13], SERIES_WINS = 3;
+  var $ = function(id){ return document.getElementById(id); };
+
+  var state = {
+    total:0, turn:"player", round:1, wins:{player:0,cpu:0},
+    difficulty:"medio", starter:"player", hints:2,
+    busy:false, over:false, seriesOver:false, sound:true, revealed:false,
+    landed:{} // pos -> "player"|"cpu" (parada final da jogada)
+  };
+
+  /* ---------- estratégia (minimax) ---------- */
+  // posicaoVencedora(p): quem joga a partir de p consegue forcar a vitoria?
+  var memo = {};
+  function winning(pos){
+    if(pos >= TARGET) return false; // quem chegou ao 13 ja venceu; o proximo perde
+    if(pos in memo) return memo[pos];
+    var w = false;
+    for(var m=1;m<=3;m++){
+      if(pos+m <= TARGET && !winning(pos+m)){ w = true; break; }
+    }
+    memo[pos] = w; return w;
+  }
+  function optimalMoves(pos){
+    var out = [];
+    for(var m=1;m<=3;m++){
+      if(pos+m <= TARGET && !winning(pos+m)) out.push(m);
+    }
+    return out;
+  }
+  function legalMoves(pos){
+    var out=[]; for(var m=1;m<=3;m++) if(pos+m<=TARGET) out.push(m); return out;
+  }
+  function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+
+  function cpuChoose(pos){
+    var legal = legalMoves(pos), opt = optimalMoves(pos);
+    var canWinNow = legal.indexOf(TARGET-pos) !== -1;
+    if(state.difficulty === "dificil"){
+      // Mestre: jogada perfeita sempre que ela existe.
+      return opt.length ? pick(opt) : pick(legal);
+    }
+    if(state.difficulty === "medio"){
+      // Estrategista: quase sempre a melhor jogada; as vezes escorrega.
+      if(canWinNow) return TARGET-pos;
+      if(opt.length && Math.random() < 0.78) return pick(opt);
+      var others = legal.filter(function(m){ return opt.indexOf(m)===-1; });
+      return others.length ? pick(others) : pick(legal);
+    }
+    // Aprendiz: conhece a ideia, mas ainda erra bastante. Prefere saltos maiores.
+    if(canWinNow && Math.random() < 0.85) return TARGET-pos;
+    if(opt.length && Math.random() < 0.38) return pick(opt);
+    var weighted = [];
+    legal.forEach(function(m){ for(var i=0;i<m;i++) weighted.push(m); });
+    return pick(weighted);
+  }
+
+  /* ---------- som ---------- */
+  var audioCtx = null;
+  function beep(freq, dur, delay, type){
+    if(!state.sound) return;
+    try{
+      if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+      if(audioCtx.state === "suspended") audioCtx.resume();
+      var t = audioCtx.currentTime + (delay||0);
+      var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = type||"sine"; o.frequency.value = freq;
+      g.gain.setValueAtTime(0.14, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + (dur||0.16));
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(t); o.stop(t + (dur||0.16) + 0.02);
+    }catch(e){}
+  }
+  function soundMove(who, step){ beep(who==="player" ? 520+step*90 : 300+step*60, 0.14, 0, "triangle"); }
+  function soundWin(){ [523,659,784,1047].forEach(function(f,i){ beep(f,0.28,i*0.13,"triangle"); }); }
+  function soundLose(){ [392,330,262].forEach(function(f,i){ beep(f,0.3,i*0.16,"sine"); }); }
+
+  /* ---------- tabuleiro ---------- */
+  var track = $("track"), nodes = [];
+  for(var i=0;i<=TARGET;i++){
+    var d = document.createElement("div");
+    d.className = "node" + (i===TARGET ? " goal" : "") + (KEYS.indexOf(i)!==-1 ? " key" : "");
+    d.innerHTML = i + '<span class="star">★</span>';
+    track.appendChild(d); nodes.push(d);
+  }
+  var passed = {}; // pos -> quem passou por ela na ultima jogada
+
+  function renderTrack(){
+    nodes.forEach(function(node, pos){
+      node.classList.remove("landed-player","landed-cpu","passed-player","passed-cpu","current");
+      if(passed[pos] && !state.landed[pos]) node.classList.add("passed-"+passed[pos]);
+      if(state.landed[pos]) node.classList.add("landed-"+state.landed[pos]);
+      if(pos === state.total && pos !== 0) node.classList.add("current");
+      if(pos === 0 && state.total === 0) node.classList.add("current");
+    });
+    $("board").classList.toggle("show-keys", state.revealed);
+  }
+  function renderScore(){
+    ["player","cpu"].forEach(function(who){
+      var box = $(who==="player" ? "pipsPlayer" : "pipsCpu");
+      box.innerHTML = "";
+      for(var i=0;i<SERIES_WINS;i++){
+        var p = document.createElement("span");
+        p.className = "pip" + (i < state.wins[who] ? " on" : "");
+        box.appendChild(p);
+      }
+    });
+    $("roundLabel").textContent = "Rodada " + state.round;
+    $("fighterPlayer").className = "fighter p" + (!state.over && state.turn==="player" ? " turn-player" : "");
+    $("fighterCpu").className = "fighter c" + (!state.over && state.turn==="cpu" ? " turn-cpu" : "");
+  }
+  function renderTotal(){
+    var el = $("totalNum");
+    el.textContent = state.total;
+    el.style.color = state.total===TARGET ? "var(--gold)" : "";
+    $("missingNum").textContent = TARGET - state.total;
+    $("progressFill").style.width = (state.total/TARGET*100) + "%";
+    $("progressBar").setAttribute("aria-valuenow", state.total);
+  }
+  function renderMoves(){
+    document.querySelectorAll(".move").forEach(function(btn){
+      var add = parseInt(btn.getAttribute("data-add"),10);
+      var dest = state.total + add;
+      btn.querySelector(".to").textContent = dest <= TARGET ? "vai para " + dest : "passa de 13";
+      btn.disabled = state.busy || state.over || state.turn!=="player" || dest > TARGET;
+      btn.classList.remove("suggested");
+    });
+    $("hintBtn").disabled = state.busy || state.over || state.turn!=="player" || state.hints<=0;
+    $("hintLabel").textContent = "Pedir dica (" + state.hints + ")";
+  }
+  var ICON_PLAYER = '<svg width="22" height="22" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="17" r="9" fill="#f2b183"/><rect x="12" y="14" width="24" height="4" rx="2" fill="#0aa79b"/><path d="M8 44c1-9 7-14 16-14s15 5 16 14z" fill="#0aa79b"/></svg>';
+  var ICON_CPU = '<svg width="22" height="22" viewBox="0 0 48 48" aria-hidden="true"><rect x="10" y="14" width="28" height="24" rx="7" fill="#5b6b8c"/><rect x="14" y="19" width="20" height="13" rx="5" fill="#16233f"/><circle cx="20" cy="25.5" r="2.6" fill="#ffc53d"/><circle cx="28" cy="25.5" r="2.6" fill="#ffc53d"/><circle cx="24" cy="6" r="3" fill="#f2604c"/></svg>';
+  function setStatus(who, html){
+    $("statusBox").className = "status" + (who==="cpu" ? " cpu" : "");
+    $("statusIcon").innerHTML = who==="cpu" ? ICON_CPU : ICON_PLAYER;
+    $("statusText").innerHTML = html;
+  }
+  function renderAll(){ renderTrack(); renderScore(); renderTotal(); renderMoves(); }
+
+  /* ---------- historico ---------- */
+  function addHistory(who, from, add, to){
+    $("historyEmpty").style.display = "none";
+    var li = document.createElement("li");
+    var isKey = KEYS.indexOf(to) !== -1;
+    li.innerHTML = '<span class="tag '+(who==="player"?"p":"c")+'">'+(who==="player"?"Você":"CPU")+'</span>' +
+      '<span>'+from+' + '+add+' = <b>'+to+'</b></span>' +
+      (isKey && state.revealed ? '<span class="key-mark" title="Número-chave">★</span>' : '');
+    $("history").appendChild(li);
+    li.scrollIntoView({block:"nearest", behavior:"smooth"});
+  }
+
+  /* ---------- fluxo da partida ---------- */
+  function animateMove(who, add, done){
+    var from = state.total, step = 0;
+    state.busy = true; renderMoves();
+    (function tick(){
+      step++;
+      state.total = from + step;
+      if(step < add) passed[state.total] = who;
+      renderTrack(); renderTotal();
+      var node = nodes[state.total];
+      node.classList.remove("hop"); void node.offsetWidth; node.classList.add("hop");
+      var totalEl = $("totalNum");
+      totalEl.classList.remove("pop"); void totalEl.offsetWidth; totalEl.classList.add("pop");
+      soundMove(who, step);
+      if(step < add){ setTimeout(tick, 300); }
+      else {
+        state.landed[state.total] = who;
+        addHistory(who, from, add, state.total);
+        renderTrack();
+        setTimeout(function(){ state.busy = false; done(from); }, 260);
+      }
+    })();
+  }
+
+  function feedbackPlayer(from, add){
+    var to = state.total;
+    if(KEYS.indexOf(to) !== -1 && to !== TARGET)
+      return "Excelente! Você parou no <b>"+to+"</b>, um número de controle. Se mantiver o ritmo, o 13 é seu.";
+    var opt = optimalMoves(from);
+    if(opt.length && opt.indexOf(add) === -1)
+      return "Você foi para <b>"+to+"</b>. Atenção: havia uma jogada mais forte nessa posição… o computador pode aproveitar.";
+    if(!opt.length)
+      return "Você foi para <b>"+to+"</b>. Posição difícil: o computador está no controle. Torça para ele escorregar!";
+    return "Você foi para <b>"+to+"</b>. Boa jogada, continue planejando.";
+  }
+  function feedbackCpu(from, add){
+    var to = state.total;
+    if(KEYS.indexOf(to) !== -1 && to !== TARGET)
+      return "O computador somou <b>+"+add+"</b> e parou no <b>"+to+"</b>. Ele está tentando controlar a partida — sua vez de reagir.";
+    var opt = optimalMoves(from);
+    if(opt.length && opt.indexOf(add) === -1)
+      return "O computador somou <b>+"+add+"</b> e foi para <b>"+to+"</b>. Ele escorregou! Existe um caminho para você assumir o controle.";
+    return "O computador somou <b>+"+add+"</b> e foi para <b>"+to+"</b>. Sua vez: quanto você soma?";
+  }
+
+  function afterMove(who, from, add){
+    if(state.total === TARGET){ endRound(who); return; }
+    state.turn = who === "player" ? "cpu" : "player";
+    renderScore(); renderMoves();
+    if(who === "player"){
+      setStatus("player", feedbackPlayer(from, add));
+      setTimeout(cpuTurn, 950);
+    } else {
+      setStatus("cpu", feedbackCpu(from, add));
+    }
+  }
+
+  function playerMove(add){
+    if(state.busy || state.over || state.turn !== "player") return;
+    if(state.total + add > TARGET) return;
+    animateMove("player", add, function(from){ afterMove("player", from, add); });
+  }
+
+  function cpuTurn(){
+    if(state.over) return;
+    state.busy = true; renderMoves(); renderScore();
+    setStatus("cpu", "O computador está calculando a melhor jogada<span class=\"dots\"><i></i><i></i><i></i></span>");
+    setTimeout(function(){
+      var add = cpuChoose(state.total);
+      animateMove("cpu", add, function(from){ afterMove("cpu", from, add); });
+    }, 850 + Math.random()*450);
+  }
+
+  var TROPHY = '<svg width="56" height="56" viewBox="0 0 48 48" aria-hidden="true"><path d="M14 6h20v6c0 8-4 13-10 13S14 20 14 12z" fill="#f5b921"/><path d="M14 9H8c0 7 3 11 8 12M34 9h6c0 7-3 11-8 12" stroke="#f5b921" stroke-width="3.4" fill="none" stroke-linecap="round"/><rect x="21" y="25" width="6" height="7" fill="#d99a10"/><rect x="15" y="32" width="18" height="5" rx="2" fill="#b97f0a"/><path d="M24 10l1.8 3.7 4 .6-2.9 2.8.7 4-3.6-1.9-3.6 1.9.7-4-2.9-2.8 4-.6z" fill="#fff3d2"/></svg>';
+  var ROBOT_WIN = '<svg width="56" height="56" viewBox="0 0 48 48" aria-hidden="true"><rect x="10" y="14" width="28" height="24" rx="7" fill="#5b6b8c"/><rect x="14" y="19" width="20" height="13" rx="5" fill="#16233f"/><circle cx="20" cy="25.5" r="2.6" fill="#ffc53d"/><circle cx="28" cy="25.5" r="2.6" fill="#ffc53d"/><path d="M24 14V7" stroke="#5b6b8c" stroke-width="3" stroke-linecap="round"/><circle cx="24" cy="6" r="3" fill="#f2604c"/><path d="M19 41h10" stroke="#f2604c" stroke-width="3" stroke-linecap="round"/></svg>';
+
+  function endRound(winner){
+    state.over = true;
+    state.wins[winner]++;
+    state.seriesOver = state.wins[winner] >= SERIES_WINS;
+    renderAll();
+    var playerWon = winner === "player";
+    if(playerWon){ soundWin(); confetti(); } else { soundLose(); }
+    setStatus(winner, playerWon
+      ? "Você chegou exatamente ao <b>13</b> e venceu a rodada " + state.round + "!"
+      : "O computador chegou ao <b>13</b> e venceu a rodada " + state.round + ".");
+
+    var overlay = $("endOverlay");
+    overlay.className = "overlay show " + (playerWon ? "win" : "lose");
+    $("endIcon").innerHTML = playerWon ? TROPHY : ROBOT_WIN;
+    var scoreTxt = "Placar da série: você " + state.wins.player + " × " + state.wins.cpu + " computador.";
+    if(state.seriesOver){
+      $("endTitle").textContent = playerWon ? "Você é o campeão da série!" : "O computador venceu a série";
+      $("endText").innerHTML = scoreTxt + (playerWon
+        ? (state.difficulty === "dificil"
+            ? " Vitória sobre o Mestre: estratégia perfeita, do início ao fim."
+            : " Que tal subir o nível de dificuldade e tentar de novo?")
+        : " Observe em quais números ele para a cada jogada — ali mora o segredo. Revele os números-chave no painel abaixo e tente outra vez.");
+      $("nextBtn").textContent = "Jogar outra série";
+    } else {
+      $("endTitle").textContent = playerWon ? "Você venceu a rodada!" : "Rodada do computador";
+      $("endText").innerHTML = scoreTxt + (playerWon
+        ? " Continue assim: quem controla os números certos controla o jogo."
+        : " Não desanime: uma única jogada bem pensada muda o rumo da contagem.");
+      $("nextBtn").textContent = "Próxima rodada";
+    }
+    $("nextBtn").focus();
+  }
+
+  function startRound(){
+    state.total = 0; state.hints = 2; state.over = false; state.busy = false;
+    state.landed = {}; passed = {};
+    state.turn = (state.round % 2 === 1) ? state.starter : (state.starter === "player" ? "cpu" : "player");
+    $("history").innerHTML = "";
+    $("historyEmpty").style.display = "";
+    $("endOverlay").className = "overlay";
+    renderAll();
+    if(state.turn === "player"){
+      setStatus("player", "Rodada " + state.round + ": você começa. Some <b>+1</b>, <b>+2</b> ou <b>+3</b> — quem chegar exatamente ao <b>13</b> vence.");
+    } else {
+      setStatus("cpu", "Rodada " + state.round + ": o computador começa. Observe onde ele para…");
+      setTimeout(cpuTurn, 800);
+    }
+  }
+  function newSeries(){
+    state.wins = {player:0, cpu:0};
+    state.round = 1; state.seriesOver = false;
+    state.starter = $("starterSel").value;
+    startRound();
+  }
+
+  /* ---------- confete ---------- */
+  function confetti(){
+    var canvas = $("confetti"), ctx = canvas.getContext("2d");
+    canvas.width = innerWidth; canvas.height = innerHeight;
+    var colors = ["#0aa79b","#f2604c","#f5b921","#4a7dd4","#8b5cf6"];
+    var parts = [];
+    for(var i=0;i<130;i++){
+      parts.push({x:Math.random()*canvas.width, y:-20-Math.random()*canvas.height*0.35,
+        w:6+Math.random()*7, h:8+Math.random()*8, vy:2.2+Math.random()*3.2,
+        vx:-1.6+Math.random()*3.2, rot:Math.random()*Math.PI, vr:-0.12+Math.random()*0.24,
+        color:colors[i%colors.length]});
+    }
+    var start = performance.now();
+    (function frame(now){
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      parts.forEach(function(p){
+        p.y += p.vy; p.x += p.vx; p.rot += p.vr;
+        ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot);
+        ctx.fillStyle = p.color; ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h);
+        ctx.restore();
+      });
+      if(now - start < 2600) requestAnimationFrame(frame);
+      else ctx.clearRect(0,0,canvas.width,canvas.height);
+    })(start);
+  }
+
+  /* ---------- controles ---------- */
+  document.querySelectorAll(".move").forEach(function(btn){
+    btn.addEventListener("click", function(){ playerMove(parseInt(btn.getAttribute("data-add"),10)); });
+  });
+  document.addEventListener("keydown", function(e){
+    if($("rulesModal").classList.contains("show")){ if(e.key==="Escape") $("rulesModal").classList.remove("show"); return; }
+    if(["1","2","3"].indexOf(e.key) !== -1) playerMove(parseInt(e.key,10));
+  });
+
+  var diffSubs = {
+    facil:"Ele ainda está aprendendo",
+    medio:"Ele planeja cada jogada",
+    dificil:"Ele nunca erra. Boa sorte!"
+  };
+  document.querySelectorAll("[data-diff]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      state.difficulty = btn.getAttribute("data-diff");
+      document.querySelectorAll("[data-diff]").forEach(function(b){
+        b.setAttribute("aria-pressed", b===btn ? "true" : "false");
+      });
+      $("cpuSub").textContent = diffSubs[state.difficulty];
+      beep(660,0.1,0,"triangle");
+      if(!state.over && !state.busy)
+        setStatus(state.turn, "Nível alterado para <b>"+btn.textContent+"</b>. " +
+          (state.turn==="player" ? "Sua vez de somar." : "O computador joga em seguida."));
+    });
+  });
+
+  $("hintBtn").addEventListener("click", function(){
+    if(state.busy || state.over || state.turn!=="player" || state.hints<=0) return;
+    state.hints--;
+    var opt = optimalMoves(state.total);
+    document.querySelectorAll(".move").forEach(function(b){ b.classList.remove("suggested"); });
+    if(opt.length){
+      var m = opt[0], dest = state.total + m;
+      var btn = document.querySelector('.move[data-add="'+m+'"]');
+      if(btn) btn.classList.add("suggested");
+      setStatus("player", dest === TARGET
+        ? "Dica: some <b>+"+m+"</b> e feche o <b>13</b> agora!"
+        : "Dica: some <b>+"+m+"</b> e pare no <b>"+dest+"</b>. Esse é um número de controle: depois dele, o computador não escapa.");
+    } else {
+      setStatus("player", "Dica honesta: o computador está no controle agora e, se ele não errar, vence. Some <b>+1</b> e fique de olho — qualquer escorregada dele abre o caminho de volta.");
+      var b1 = document.querySelector('.move[data-add="1"]');
+      if(b1) b1.classList.add("suggested");
+    }
+    beep(880,0.14,0,"sine");
+    renderMoves();
+    // renderMoves limpa o destaque; reaplica
+    var keep = opt.length ? opt[0] : 1;
+    var kb = document.querySelector('.move[data-add="'+keep+'"]');
+    if(kb && !kb.disabled) kb.classList.add("suggested");
+  });
+
+  $("restartRoundBtn").addEventListener("click", function(){ if(!state.busy) startRound(); });
+  $("newSeriesBtn").addEventListener("click", function(){ if(!state.busy) newSeries(); });
+  $("againBtn").addEventListener("click", newSeries);
+  $("nextBtn").addEventListener("click", function(){
+    if(state.seriesOver){ newSeries(); }
+    else { state.round++; startRound(); }
+  });
+  $("starterSel").addEventListener("change", function(){ if(!state.busy) newSeries(); });
+
+  $("revealBtn").addEventListener("click", function(){
+    state.revealed = !state.revealed;
+    $("secretBox").classList.toggle("secret-blur", !state.revealed);
+    $("secretBox").setAttribute("aria-hidden", state.revealed ? "false" : "true");
+    this.textContent = state.revealed ? "Ocultar os números-chave" : "Revelar os números-chave";
+    renderTrack();
+  });
+
+  $("soundBtn").addEventListener("click", function(){
+    state.sound = !state.sound;
+    this.setAttribute("aria-pressed", state.sound ? "true" : "false");
+    $("soundLabel").textContent = state.sound ? "Som ligado" : "Som desligado";
+    $("soundWaves").style.opacity = state.sound ? "1" : "0.25";
+    if(state.sound) beep(660,0.12,0,"triangle");
+  });
+
+  $("rulesBtn").addEventListener("click", function(){ $("rulesModal").classList.add("show"); $("rulesClose").focus(); });
+  $("rulesClose").addEventListener("click", function(){ $("rulesModal").classList.remove("show"); });
+  $("rulesModal").addEventListener("click", function(e){ if(e.target===this) this.classList.remove("show"); });
+
+  newSeries();
+})();
+</script>
+</body>
+</html>

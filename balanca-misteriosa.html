@@ -1,0 +1,974 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Balança Misteriosa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    color-scheme: light dark;
+    --bg:#e9f1ee; --bg2:#d7e6df; --card:#ffffff; --card2:#f3f8f5;
+    --ink:#17352f; --muted:#55706a; --line:#c9dcd4;
+    --teal:#0e7c6b; --teal-dark:#0a5c50; --gold:#e8a51c; --gold-soft:#fdf0d3;
+    --red:#d64545; --red-soft:#fde8e8; --green:#1d9e62; --green-soft:#e0f5e9;
+    --shadow:0 14px 34px rgba(16,55,47,.14);
+    --stage1:#123f3a; --stage2:#0b2c2e;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0a1f1d; --bg2:#071614; --card:#12302c; --card2:#0e2824;
+      --ink:#eaf6f1; --muted:#9fc2b8; --line:#21504a;
+      --teal:#2bb79b; --teal-dark:#1d9e82; --gold:#f2b63c; --gold-soft:#3a2f14;
+      --red:#ff7b7b; --red-soft:#3d1d1d; --green:#3fd68c; --green-soft:#14352a;
+      --shadow:0 14px 34px rgba(0,0,0,.45);
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; font-family:"Nunito",system-ui,sans-serif; color:var(--ink);
+    background:
+      radial-gradient(900px 480px at 85% -10%, rgba(232,165,28,.16), transparent 60%),
+      radial-gradient(800px 520px at -10% 110%, rgba(14,124,107,.18), transparent 60%),
+      linear-gradient(180deg,var(--bg),var(--bg2));
+    min-height:100dvh;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  button{font-family:inherit; cursor:pointer; min-height:44px}
+  button:focus-visible{outline:3px solid var(--gold); outline-offset:2px}
+  .wrap{max-width:1180px;margin:0 auto;padding:14px 16px 34px}
+
+  /* ---------- top bar ---------- */
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 2px 12px}
+  .brand{display:flex;align-items:center;gap:9px;font-weight:900;font-size:.92rem;letter-spacing:.02em;color:var(--muted)}
+  .brand .dot{width:30px;height:30px;border-radius:9px;background:linear-gradient(145deg,var(--teal),var(--teal-dark));display:grid;place-items:center;color:#fff;font-family:"Baloo 2","Nunito",system-ui,sans-serif;font-size:1rem;box-shadow:var(--shadow)}
+  .top-actions{display:flex;gap:8px}
+  .pill-btn{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 14px;font-weight:800;font-size:.85rem;min-height:38px}
+  .pill-btn:hover{border-color:var(--teal)}
+
+  /* ---------- start screen ---------- */
+  .hero{background:var(--card);border:1px solid var(--line);border-radius:26px;box-shadow:var(--shadow);padding:30px 28px 26px;display:grid;grid-template-columns:1.15fr .85fr;gap:26px;align-items:center}
+  .kicker{display:inline-block;background:var(--gold-soft);color:#9a6a08;border-radius:999px;padding:4px 12px;font-weight:900;font-size:.78rem;letter-spacing:.06em;text-transform:uppercase}
+  @media (prefers-color-scheme:dark){.kicker{color:var(--gold)}}
+  h1{font-family:"Baloo 2","Nunito",system-ui,sans-serif;font-size:clamp(2.1rem,5.4vw,3.4rem);line-height:1.02;margin:12px 0 10px}
+  h1 .accent{color:var(--teal)}
+  .hero p.lead{font-size:1.06rem;line-height:1.55;color:var(--muted);margin:0 0 18px;font-weight:700}
+  .how{display:grid;gap:10px;margin:0 0 22px;padding:0;list-style:none}
+  .how li{display:flex;gap:12px;align-items:flex-start;background:var(--card2);border:1px solid var(--line);border-radius:16px;padding:11px 14px;font-weight:700;line-height:1.4}
+  .how .n{flex:0 0 auto;width:28px;height:28px;border-radius:50%;background:var(--teal);color:#fff;display:grid;place-items:center;font-weight:900;font-size:.9rem;margin-top:1px}
+  .how b{color:var(--teal)}
+  .btn-primary{border:none;border-radius:16px;background:linear-gradient(160deg,var(--teal),var(--teal-dark));color:#fff;font-family:"Baloo 2","Nunito",system-ui,sans-serif;font-size:1.18rem;font-weight:800;padding:14px 30px;box-shadow:0 10px 22px rgba(14,124,107,.35);transition:transform .15s}
+  .btn-primary:hover{transform:translateY(-2px)}
+  .btn-primary:active{transform:translateY(0)}
+  .hero-art{background:linear-gradient(180deg,var(--stage1),var(--stage2));border-radius:22px;padding:18px 10px 8px;text-align:center;overflow:hidden}
+  .hero-art svg{width:100%;height:auto;display:block}
+  .hero-art .caption{color:#bfe3d8;font-weight:800;font-size:.86rem;padding:6px 10px 12px;line-height:1.45}
+  .sway{transform-origin:200px 62px;animation:sway 3.6s ease-in-out infinite}
+  @keyframes sway{0%,100%{transform:rotate(-2.4deg)}50%{transform:rotate(2.4deg)}}
+  .phases{margin-top:18px;background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);padding:18px 22px}
+  .phases h2{font-family:"Baloo 2","Nunito",system-ui,sans-serif;margin:0 0 12px;font-size:1.25rem}
+  .phase-chips{display:flex;flex-wrap:wrap;gap:8px}
+  .phase-chips span{background:var(--card2);border:1.5px solid var(--line);border-radius:999px;padding:7px 13px;font-weight:800;font-size:.86rem}
+  .phase-chips span b{color:var(--teal)}
+
+  /* ---------- HUD ---------- */
+  .hud{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch;margin-bottom:14px}
+  .hud .stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:8px 16px;min-width:104px;box-shadow:var(--shadow)}
+  .hud .stat small{display:block;font-size:.7rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  .hud .stat strong{font-family:"Baloo 2","Nunito",system-ui,sans-serif;font-size:1.32rem;line-height:1.15}
+  .hud .progress-wrap{flex:1 1 180px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 16px;box-shadow:var(--shadow);display:flex;flex-direction:column;justify-content:center;gap:7px}
+  .hud .progress-wrap small{font-size:.7rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  .bar{height:12px;border-radius:999px;background:var(--card2);border:1px solid var(--line);overflow:hidden}
+  .bar i{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,var(--teal),var(--gold));transition:width .6s ease}
+  .dots{display:flex;gap:5px}
+  .dots i{width:11px;height:11px;border-radius:50%;background:var(--line);display:block}
+  .dots i.done{background:var(--gold)}
+  .dots i.now{background:var(--teal);box-shadow:0 0 0 3px rgba(14,124,107,.25)}
+
+  /* ---------- game layout ---------- */
+  .game-grid{display:grid;grid-template-columns:1.55fr 1fr;gap:16px;align-items:start}
+  .stage-card{background:linear-gradient(180deg,var(--stage1),var(--stage2));border-radius:26px;box-shadow:var(--shadow);padding:16px 16px 12px;position:relative;overflow:hidden;color:#eaf6f1}
+  .stage-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:2px}
+  .concept{background:rgba(242,182,60,.18);border:1px solid rgba(242,182,60,.55);color:#ffd97a;border-radius:999px;padding:5px 13px;font-weight:900;font-size:.82rem}
+  .balance-status{border-radius:999px;padding:5px 13px;font-weight:900;font-size:.82rem;background:rgba(63,214,140,.16);border:1px solid rgba(63,214,140,.6);color:#8ff0bb;transition:all .3s}
+  .balance-status.tilted{background:rgba(255,123,123,.16);border-color:rgba(255,123,123,.65);color:#ffb3b3}
+  .equation{text-align:center;font-family:"Baloo 2","Nunito",system-ui,sans-serif;font-size:clamp(2rem,6vw,3.1rem);font-weight:800;letter-spacing:.01em;margin:4px 0 0;line-height:1.15}
+  .equation .xvar{color:#ffd97a}
+  .equation .eqsign{color:#8ff0bb;padding:0 .12em}
+  .equation.pop{animation:eqpop .45s ease}
+  @keyframes eqpop{0%{transform:scale(.94)}55%{transform:scale(1.05)}100%{transform:scale(1)}}
+  .stage-svg{width:100%;height:auto;display:block}
+  .compare-strip{text-align:center;font-weight:800;font-size:.95rem;color:#bfe3d8;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:9px 12px;margin-top:2px;min-height:42px;line-height:1.4}
+  .compare-strip b{color:#ffd97a}
+  #confetti{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+  #confetti i{position:absolute;width:9px;height:13px;border-radius:2px;top:-16px;animation:fall linear forwards}
+  @keyframes fall{to{transform:translateY(560px) rotate(720deg);opacity:.15}}
+  .float-label{font-family:"Baloo 2","Nunito",system-ui,sans-serif;font-weight:800;animation:floatUp 1.25s ease forwards}
+  @keyframes floatUp{0%{opacity:0;transform:translateY(8px)}18%{opacity:1}100%{opacity:0;transform:translateY(-52px)}}
+  .item-pop{animation:itemPop .5s ease both;transform-box:fill-box;transform-origin:center bottom}
+  @keyframes itemPop{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}
+  .shake{animation:shake .45s ease}
+  @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}45%{transform:translateX(6px)}70%{transform:translateX(-4px)}}
+
+  /* ---------- control panel ---------- */
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:26px;box-shadow:var(--shadow);padding:20px}
+  .panel .objective{font-size:.82rem;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:var(--teal);margin:0 0 6px}
+  .panel h2{font-family:"Baloo 2","Nunito",system-ui,sans-serif;font-size:1.42rem;line-height:1.2;margin:0 0 6px}
+  .panel .intro{color:var(--muted);font-weight:700;line-height:1.5;margin:0 0 14px}
+  .options{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  .opt{border:2px solid var(--line);background:var(--card2);color:var(--ink);border-radius:16px;padding:13px 12px;font-weight:800;font-size:.98rem;line-height:1.35;text-align:center;transition:border-color .15s,transform .15s,background .15s}
+  .opt:hover{border-color:var(--teal);transform:translateY(-2px)}
+  .opt.right{border-color:var(--green);background:var(--green-soft)}
+  .opt.wrong{border-color:var(--red);background:var(--red-soft)}
+  .opt:disabled{opacity:.75;cursor:default;transform:none}
+  .feedback{border-radius:16px;padding:12px 15px;font-weight:800;line-height:1.5;margin-top:14px;display:none}
+  .feedback.show{display:block;animation:eqpop .35s ease}
+  .feedback.ok{background:var(--green-soft);border:1.5px solid var(--green)}
+  .feedback.err{background:var(--red-soft);border:1.5px solid var(--red)}
+  .feedback.info{background:var(--gold-soft);border:1.5px solid var(--gold)}
+  .panel-actions{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+  .btn-ghost{border:2px solid var(--line);background:transparent;color:var(--ink);border-radius:14px;padding:10px 16px;font-weight:900}
+  .btn-ghost:hover{border-color:var(--gold)}
+  .btn-ghost:disabled{opacity:.45;cursor:default}
+  .btn-next{flex:1;border:none;border-radius:14px;background:linear-gradient(160deg,var(--teal),var(--teal-dark));color:#fff;font-family:"Baloo 2","Nunito",system-ui,sans-serif;font-size:1.12rem;font-weight:800;padding:12px 18px;box-shadow:0 8px 18px rgba(14,124,107,.32)}
+  .btn-next:hover{filter:brightness(1.07)}
+
+  /* keypad */
+  .guess-display{display:flex;align-items:center;justify-content:center;gap:10px;background:var(--card2);border:2px dashed var(--line);border-radius:16px;padding:10px;margin:12px 0;font-family:"Baloo 2","Nunito",system-ui,sans-serif;font-size:1.7rem;font-weight:800;min-height:66px}
+  .guess-display .xvar{color:var(--gold)}
+  .guess-display .val{min-width:64px;text-align:center;background:var(--card);border:2px solid var(--teal);border-radius:12px;padding:2px 10px}
+  .guess-display .val.empty{color:var(--muted)}
+  .keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+  .key{border:2px solid var(--line);background:var(--card2);color:var(--ink);border-radius:14px;font-family:"Baloo 2","Nunito",system-ui,sans-serif;font-size:1.3rem;font-weight:800;padding:11px 0;transition:all .12s}
+  .key:hover{border-color:var(--teal)}
+  .key:active{transform:scale(.96);background:var(--gold-soft)}
+  .key.wide{grid-column:span 1;font-size:1rem;font-family:"Nunito",sans-serif;font-weight:900}
+  .btn-test{width:100%;margin-top:11px;border:none;border-radius:14px;background:linear-gradient(160deg,var(--gold),#d18f0e);color:#3a2803;font-family:"Baloo 2","Nunito",system-ui,sans-serif;font-size:1.15rem;font-weight:800;padding:13px;box-shadow:0 8px 18px rgba(232,165,28,.35)}
+  .btn-test:hover{filter:brightness(1.06)}
+
+  .stars{font-size:2rem;letter-spacing:.18em;text-align:center;margin:6px 0 2px;color:var(--gold)}
+  .stars .off{color:var(--line)}
+  .score-line{text-align:center;font-weight:900;color:var(--muted);line-height:1.55}
+  .score-line b{color:var(--teal);font-size:1.15rem}
+
+  /* ---------- final ---------- */
+  .final{background:var(--card);border:1px solid var(--line);border-radius:26px;box-shadow:var(--shadow);padding:30px 26px;text-align:center}
+  .medal{width:104px;height:104px;margin:0 auto 8px;border-radius:50%;display:grid;place-items:center;font-family:"Baloo 2","Nunito",system-ui,sans-serif;font-size:2.5rem;font-weight:800;color:#5a3d02;background:radial-gradient(circle at 35% 30%,#ffe9a8,#f2b63c 60%,#d18f0e);box-shadow:0 14px 28px rgba(232,165,28,.4);border:5px solid rgba(255,255,255,.55)}
+  .medal.prata{background:radial-gradient(circle at 35% 30%,#ffffff,#cfd8dc 60%,#90a4ae);color:#37474f}
+  .medal.bronze{background:radial-gradient(circle at 35% 30%,#ffd9b3,#d08a4e 60%,#a05a2c);color:#4a2a10}
+  .final h2{font-family:"Baloo 2","Nunito",system-ui,sans-serif;font-size:clamp(1.8rem,4.5vw,2.6rem);margin:6px 0 4px}
+  .final .sub{color:var(--muted);font-weight:800;margin:0 0 20px;line-height:1.5}
+  .final-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:20px}
+  .final-stats div{background:var(--card2);border:1px solid var(--line);border-radius:16px;padding:12px 6px}
+  .final-stats small{display:block;font-size:.68rem;font-weight:900;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+  .final-stats strong{font-family:"Baloo 2","Nunito",system-ui,sans-serif;font-size:1.45rem}
+  .results{text-align:left;max-width:620px;margin:0 auto 22px;display:grid;gap:8px}
+  .results .row{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:10px 15px;font-weight:800;flex-wrap:wrap}
+  .results .row .eq{color:var(--muted);font-size:.9rem}
+  .results .row .st{color:var(--gold);letter-spacing:.12em}
+  .results .row .st .off{color:var(--line)}
+  .recap{max-width:680px;margin:0 auto 24px;text-align:left;background:var(--gold-soft);border:1.5px solid var(--gold);border-radius:18px;padding:16px 20px}
+  .recap h3{font-family:"Baloo 2","Nunito",system-ui,sans-serif;margin:0 0 8px;font-size:1.15rem}
+  .recap ul{margin:0;padding-left:20px;font-weight:700;line-height:1.65}
+
+  [hidden]{display:none !important}
+
+  @media (max-width:880px){
+    .hero{grid-template-columns:1fr;padding:24px 20px}
+    .game-grid{grid-template-columns:1fr}
+    .final-stats{grid-template-columns:repeat(2,1fr)}
+  }
+  @media (max-width:520px){
+    .wrap{padding:10px 10px 30px}
+    .options{grid-template-columns:1fr}
+    .hud{display:grid;grid-template-columns:repeat(3,1fr)}
+    .hud .stat{min-width:0;padding:7px 12px}
+    .hud .progress-wrap{grid-column:1/-1}
+    .hud .stat strong{font-size:1.12rem}
+    .panel{padding:16px}
+    .stage-card{padding:12px 8px 10px;border-radius:20px}
+    .brand span.txt{display:none}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .sway,.equation.pop,.feedback.show,.item-pop,.shake{animation:none}
+    #confetti{display:none}
+    *{transition:none !important}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="topbar">
+    <div class="brand"><span class="dot">x</span><span class="txt">Portal do Prof. Marcos · Álgebra e equações</span></div>
+    <div class="top-actions">
+      <button class="pill-btn" id="soundBtn" type="button" aria-pressed="true">Som: ligado</button>
+      <button class="pill-btn" id="homeBtn" type="button" hidden>Início</button>
+    </div>
+  </header>
+
+  <!-- ============ START ============ -->
+  <section id="startScreen">
+    <div class="hero">
+      <div>
+        <span class="kicker">Descubra o valor da caixa</span>
+        <h1>Balança <span class="accent">Misteriosa</span></h1>
+        <p class="lead">Cada caixa misteriosa guarda o mesmo peso: o valor de <b>x</b>. A balança está em equilíbrio — sua missão é isolar a caixa sem desequilibrar nada e revelar quanto ela pesa.</p>
+        <ul class="how">
+          <li><span class="n">1</span><span><b>Observe os dois lados.</b> Caixas valem <b>x</b>, pesos mostram os quilos e o balão <b>−kg</b> puxa para cima, tirando peso.</span></li>
+          <li><span class="n">2</span><span><b>Faça a mesma operação nos dois lados.</b> Retirar ou adicionar só de um lado desequilibra a balança!</span></li>
+          <li><span class="n">3</span><span><b>Teste um valor para x.</b> A balança inclina para o lado mais pesado e mostra se você precisa de um valor maior ou menor.</span></li>
+        </ul>
+        <button class="btn-primary" id="startBtn" type="button">Começar a trilha →</button>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <svg viewBox="0 0 400 250">
+          <rect x="188" y="52" width="24" height="150" rx="8" fill="#c98f2d"/>
+          <path d="M140 232 L260 232 L238 202 L162 202 Z" fill="#8a5f1a"/>
+          <rect x="118" y="230" width="164" height="12" rx="6" fill="#6e4c14"/>
+          <g class="sway">
+            <rect x="52" y="54" width="296" height="13" rx="6.5" fill="#e8a51c"/>
+            <circle cx="200" cy="60" r="15" fill="#ffd97a" stroke="#8a5f1a" stroke-width="4"/>
+            <g stroke="#d9c9a3" stroke-width="3">
+              <line x1="66" y1="64" x2="30" y2="138"/><line x1="66" y1="64" x2="102" y2="138"/>
+              <line x1="334" y1="64" x2="298" y2="138"/><line x1="334" y1="64" x2="370" y2="138"/>
+            </g>
+            <g>
+              <rect x="38" y="88" width="56" height="52" rx="8" fill="#0e7c6b" stroke="#083f36" stroke-width="3"/>
+              <line x1="38" y1="104" x2="94" y2="104" stroke="#083f36" stroke-width="3"/>
+              <text x="66" y="132" text-anchor="middle" font-family="Baloo 2, Nunito, sans-serif" font-size="30" font-weight="800" fill="#ffd97a">?</text>
+              <path d="M18 140 L114 140 L100 158 L32 158 Z" fill="#c98f2d"/>
+            </g>
+            <g>
+              <path d="M312 140 L318 106 Q334 96 350 106 L356 140 Z" fill="#455a64" stroke="#263238" stroke-width="3"/>
+              <path d="M322 104 Q334 88 346 104" fill="none" stroke="#263238" stroke-width="5"/>
+              <text x="334" y="132" text-anchor="middle" font-family="Baloo 2, Nunito, sans-serif" font-size="17" font-weight="800" fill="#fff">9 kg</text>
+              <path d="M286 140 L382 140 L368 158 L300 158 Z" fill="#c98f2d"/>
+            </g>
+          </g>
+        </svg>
+        <div class="caption">Se a balança está em equilíbrio, os dois lados têm o mesmo peso: <b>x = 9</b>. Nas fases, você vai precisar isolar a caixa primeiro!</div>
+      </div>
+    </div>
+
+    <div class="phases">
+      <h2>A trilha tem 9 fases</h2>
+      <div class="phase-chips" id="phaseChips"></div>
+    </div>
+  </section>
+
+  <!-- ============ GAME ============ -->
+  <main id="gameScreen" hidden>
+    <div class="hud">
+      <div class="stat"><small>Fase</small><strong id="hudLevel">1 de 9</strong></div>
+      <div class="stat"><small>Pontos</small><strong id="hudScore">0</strong></div>
+      <div class="stat"><small>Sequência</small><strong id="hudStreak">—</strong></div>
+      <div class="progress-wrap">
+        <small>Progresso da trilha</small>
+        <div class="bar"><i id="progressBar"></i></div>
+        <div class="dots" id="progressDots"></div>
+      </div>
+    </div>
+
+    <div class="game-grid">
+      <section class="stage-card" id="stageCard" aria-label="Balança">
+        <div id="confetti"></div>
+        <div class="stage-head">
+          <span class="concept" id="conceptTag">x + a = b</span>
+          <span class="balance-status" id="balanceStatus">Em equilíbrio</span>
+        </div>
+        <div class="equation" id="equation" aria-live="polite"></div>
+
+        <svg class="stage-svg" id="scaleSvg" viewBox="0 0 800 500" role="img" aria-label="Balança com caixas misteriosas e pesos nos dois pratos">
+          <defs>
+            <linearGradient id="brass" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#f6c453"/><stop offset=".55" stop-color="#d99a26"/><stop offset="1" stop-color="#a96f14"/>
+            </linearGradient>
+            <linearGradient id="pillarG" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="#8a5f1a"/><stop offset=".5" stop-color="#e0aa3e"/><stop offset="1" stop-color="#8a5f1a"/>
+            </linearGradient>
+            <radialGradient id="glow" cx=".5" cy=".32" r=".75">
+              <stop offset="0" stop-color="#ffffff" stop-opacity=".16"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <ellipse cx="400" cy="240" rx="390" ry="235" fill="url(#glow)"/>
+          <!-- backdrop arches -->
+          <g fill="none" stroke="#ffffff" stroke-opacity=".07" stroke-width="26">
+            <circle cx="400" cy="250" r="215"/><circle cx="400" cy="250" r="150"/>
+          </g>
+          <!-- table -->
+          <rect x="40" y="448" width="720" height="20" rx="8" fill="#5d3f16"/>
+          <rect x="40" y="448" width="720" height="7" rx="3.5" fill="#7d571f"/>
+          <!-- pillar -->
+          <path d="M382 448 L392 168 L408 168 L418 448 Z" fill="url(#pillarG)"/>
+          <path d="M318 448 L482 448 L452 402 L348 402 Z" fill="#8a5f1a"/>
+          <rect x="300" y="440" width="200" height="14" rx="7" fill="#6e4c14"/>
+          <circle cx="400" cy="300" r="17" fill="#0e7c6b" stroke="#ffd97a" stroke-width="4"/>
+          <text x="400" y="309" text-anchor="middle" font-family="Baloo 2, Nunito, sans-serif" font-size="19" font-weight="800" fill="#ffd97a">x</text>
+          <!-- pointer -->
+          <g id="pointer">
+            <path d="M400 118 L391 152 L409 152 Z" fill="#ffd97a"/>
+          </g>
+          <path d="M352 112 A56 56 0 0 1 448 112" fill="none" stroke="#ffffff" stroke-opacity=".35" stroke-width="3" stroke-dasharray="3 7"/>
+          <!-- beam -->
+          <g id="beam">
+            <rect x="156" y="141" width="488" height="18" rx="9" fill="url(#brass)"/>
+            <circle cx="168" cy="150" r="13" fill="#f6c453" stroke="#8a5f1a" stroke-width="3"/>
+            <circle cx="632" cy="150" r="13" fill="#f6c453" stroke="#8a5f1a" stroke-width="3"/>
+            <circle cx="400" cy="150" r="21" fill="#ffd97a" stroke="#8a5f1a" stroke-width="5"/>
+            <circle cx="400" cy="150" r="7" fill="#8a5f1a"/>
+          </g>
+          <!-- pans (positioned by JS) -->
+          <g id="leftPan"></g>
+          <g id="rightPan"></g>
+        </svg>
+
+        <div class="compare-strip" id="compareStrip">Os dois lados têm o mesmo peso.</div>
+      </section>
+
+      <section class="panel" aria-label="Painel de ações">
+        <p class="objective" id="objective">Isole a caixa misteriosa</p>
+        <h2 id="promptTitle">Qual operação mantém o equilíbrio?</h2>
+        <p class="intro" id="promptIntro"></p>
+
+        <div id="opArea">
+          <div class="options" id="options"></div>
+        </div>
+
+        <div id="guessArea" hidden>
+          <div class="guess-display" id="guessDisplay">
+            <span class="xvar">x</span><span>=</span>
+            <span class="val empty" id="guessVal">?</span><span>kg</span>
+          </div>
+          <div class="keypad" id="keypad"></div>
+          <button class="btn-test" id="testBtn" type="button">Testar valor na balança</button>
+        </div>
+
+        <div id="doneArea" hidden>
+          <div class="stars" id="doneStars"></div>
+          <p class="score-line" id="doneText"></p>
+        </div>
+
+        <div class="feedback" id="feedback" aria-live="polite"></div>
+
+        <div class="panel-actions">
+          <button class="btn-ghost" id="hintBtn" type="button">Dica (−20 pts)</button>
+          <button class="btn-next" id="nextBtn" type="button" hidden>Próxima fase →</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- ============ FINAL ============ -->
+  <section id="finalScreen" hidden>
+    <div class="final">
+      <div class="medal" id="medalBadge">★</div>
+      <h2 id="finalTitle">Trilha concluída!</h2>
+      <p class="sub" id="finalSub"></p>
+      <div class="final-stats">
+        <div><small>Pontos</small><strong id="finScore">0</strong></div>
+        <div><small>Estrelas</small><strong id="finStars">0/27</strong></div>
+        <div><small>Erros</small><strong id="finErrors">0</strong></div>
+        <div><small>Dicas usadas</small><strong id="finHints">0</strong></div>
+      </div>
+      <div class="results" id="resultsList"></div>
+      <div class="recap">
+        <h3>O segredo da balança</h3>
+        <ul>
+          <li>Uma equação é uma balança em equilíbrio: os dois lados valem o mesmo.</li>
+          <li>Tudo o que você faz de um lado, precisa fazer do outro também.</li>
+          <li>Para isolar o <b>x</b>, desfaça as operações: quem soma, sai subtraindo; quem multiplica, sai dividindo.</li>
+          <li>Confira substituindo o valor encontrado: os dois lados têm que dar o mesmo total.</li>
+        </ul>
+      </div>
+      <button class="btn-primary" id="againBtn" type="button">Jogar novamente (novos desafios)</button>
+    </div>
+  </section>
+</div>
+
+<script>
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id)};
+var rand=function(a,b){return a+Math.floor(Math.random()*(b-a+1))};
+var shuffle=function(arr){var a=arr.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a};
+var reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ================= levels =================
+   eq: lx*x + lc  =  rx*x + rc   (lc negative = balloon) */
+var LEVEL_SPECS=[
+ {name:"Primeiros pesos", concept:"x + a = b",
+  intro:"Uma caixa e alguns pesos de um lado, só pesos do outro. Tire os pesos que acompanham a caixa — dos dois lados!",
+  gen:function(){var x=rand(4,9),a=rand(2,6);return{x:x,eq:{lx:1,lc:a,rx:0,rc:x+a}}}},
+ {name:"O balão levanta", concept:"x − a = b",
+  intro:"O balão puxa a caixa para cima, tirando peso dela. Para cancelar o balão, adicione peso aos dois lados.",
+  gen:function(){var x=rand(7,13),a=rand(2,6);return{x:x,eq:{lx:1,lc:-a,rx:0,rc:x-a}}}},
+ {name:"Caixas gêmeas", concept:"a · x = b",
+  intro:"Várias caixas iguais equilibrando os pesos. Se juntas pesam isso, quanto pesa cada uma?",
+  gen:function(){var x=rand(4,9),a=rand(2,3);return{x:x,eq:{lx:a,lc:0,rx:0,rc:a*x}}}},
+ {name:"Caixas com companhia", concept:"a · x + b = c",
+  intro:"Primeiro livre-se dos pesos que acompanham as caixas. Depois, divida o restante entre elas.",
+  gen:function(){var x=rand(4,9),b=rand(3,7);return{x:x,eq:{lx:2,lc:b,rx:0,rc:2*x+b}}}},
+ {name:"Peso pesado", concept:"a · x + b = c",
+  intro:"Mais caixas, mais pesos. A estratégia é a mesma: isole as caixas e depois reparta.",
+  gen:function(){var x=rand(3,8),a=rand(3,4),b=rand(4,9);return{x:x,eq:{lx:a,lc:b,rx:0,rc:a*x+b}}}},
+ {name:"Balão e caixas", concept:"a · x − b = c",
+  intro:"O balão está aliviando o lado das caixas. Cancele o balão adicionando o mesmo peso dos dois lados.",
+  gen:function(){var x=rand(5,9),a=rand(2,3),b=rand(3,7);return{x:x,eq:{lx:a,lc:-b,rx:0,rc:a*x-b}}}},
+ {name:"Caixas dos dois lados", concept:"a · x = x + c",
+  intro:"Agora tem caixa dos dois lados! Retire a mesma quantidade de caixas de cada prato e o equilíbrio continua.",
+  gen:function(){var x=rand(4,9);return{x:x,eq:{lx:3,lc:0,rx:1,rc:2*x}}}},
+ {name:"Tudo misturado", concept:"a · x + b = x + c",
+  intro:"Caixas e pesos dos dois lados. Retire as caixas repetidas, depois os pesos — sempre dos dois lados.",
+  gen:function(){var x=rand(4,9),a=rand(2,3),b=rand(3,8);return{x:x,eq:{lx:a,lc:b,rx:1,rc:(a-1)*x+b}}}},
+ {name:"Desafio final", concept:"a · x + b = d · x + c",
+  intro:"O grande desafio da balança: muitas caixas e pesos dos dois lados. Você já sabe o caminho!",
+  gen:function(){var x=rand(5,9),b=rand(3,8);return{x:x,eq:{lx:4,lc:b,rx:2,rc:2*x+b}}}}
+];
+
+/* ================= state ================= */
+var S=null;
+function newState(){
+  var levels=[],used={};
+  LEVEL_SPECS.forEach(function(spec){
+    var g,tries=0;
+    do{g=spec.gen();tries++}while(used[JSON.stringify(g.eq)]&&tries<20);
+    used[JSON.stringify(g.eq)]=1;
+    levels.push({spec:spec,x:g.x,eq0:g.eq});
+  });
+  return{levels:levels,idx:0,score:0,streak:0,eq:null,xTrue:0,phase:"op",
+         mistakes:0,hints:0,hintUsed:false,guess:"",results:[],totalErrors:0,totalHints:0,
+         initialEqText:"",busy:false};
+}
+
+/* ================= sound ================= */
+var audioCtx=null,soundOn=true;
+function beep(freq,dur,delay,type){
+  if(!soundOn)return;
+  try{
+    if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state==="suspended")audioCtx.resume();
+    var t=audioCtx.currentTime+(delay||0);
+    var o=audioCtx.createOscillator(),g=audioCtx.createGain();
+    o.type=type||"sine";o.frequency.value=freq;
+    g.gain.setValueAtTime(.0001,t);
+    g.gain.exponentialRampToValueAtTime(.16,t+.02);
+    g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    o.connect(g);g.connect(audioCtx.destination);
+    o.start(t);o.stop(t+dur+.05);
+  }catch(e){}
+}
+function sndOk(){beep(660,.16,0);beep(880,.22,.1)}
+function sndWin(){[523,659,784,1046].forEach(function(f,i){beep(f,.24,i*.11,"triangle")})}
+function sndErr(){beep(196,.28,0,"sawtooth");beep(165,.3,.08,"sawtooth")}
+$("soundBtn").addEventListener("click",function(){
+  soundOn=!soundOn;
+  this.textContent="Som: "+(soundOn?"ligado":"desligado");
+  this.setAttribute("aria-pressed",soundOn?"true":"false");
+  if(soundOn)sndOk();
+});
+
+/* ================= formatting ================= */
+function sideHTML(coef,cons){
+  var parts=[];
+  if(coef!==0)parts.push((coef===1?"":coef)+'<span class="xvar">x</span>');
+  if(cons>0)parts.push(parts.length?"+ "+cons:""+cons);
+  else if(cons<0)parts.push(parts.length?"− "+Math.abs(cons):"−"+Math.abs(cons));
+  if(!parts.length)parts.push("0");
+  return parts.join(" ");
+}
+function sideText(coef,cons){
+  var parts=[];
+  if(coef!==0)parts.push((coef===1?"":coef)+"x");
+  if(cons>0)parts.push(parts.length?"+ "+cons:""+cons);
+  else if(cons<0)parts.push(parts.length?"− "+Math.abs(cons):"−"+Math.abs(cons));
+  if(!parts.length)parts.push("0");
+  return parts.join(" ");
+}
+function eqHTML(eq){return sideHTML(eq.lx,eq.lc)+'<span class="eqsign">=</span>'+sideHTML(eq.rx,eq.rc)}
+function eqText(eq){return sideText(eq.lx,eq.lc)+" = "+sideText(eq.rx,eq.rc)}
+
+/* ================= balance rendering ================= */
+var PIVOT={x:400,y:150},HALF=232;
+var angle=0,targetAngle=0,vel=0,tiltHoldUntil=0;
+function renderAngle(a){
+  $("beam").setAttribute("transform","rotate("+a+" "+PIVOT.x+" "+PIVOT.y+")");
+  $("pointer").setAttribute("transform","rotate("+a+" "+PIVOT.x+" "+PIVOT.y+")");
+  var rad=a*Math.PI/180,dx=HALF*Math.cos(rad),dy=HALF*Math.sin(rad);
+  $("leftPan").setAttribute("transform","translate("+(PIVOT.x-dx)+" "+(PIVOT.y-dy)+") scale(1.35)");
+  $("rightPan").setAttribute("transform","translate("+(PIVOT.x+dx)+" "+(PIVOT.y+dy)+") scale(1.35)");
+}
+function tick(now){
+  var sway=reduced?0:Math.sin(now/1400)*0.55;
+  var goal=(now<tiltHoldUntil)?targetAngle:targetAngle;
+  var force=(goal-angle)*0.055;
+  vel=(vel+force)*0.84;
+  angle+=vel;
+  renderAngle(angle+(Math.abs(targetAngle)<0.1?sway:0));
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+function setTilt(deg,holdMs){
+  targetAngle=deg;
+  tiltHoldUntil=Date.now()+(holdMs||0);
+  var st=$("balanceStatus");
+  if(Math.abs(deg)>0.6){st.textContent="Desequilibrada!";st.classList.add("tilted")}
+  else{st.textContent="Em equilíbrio";st.classList.remove("tilted")}
+}
+function restoreBalance(delay){
+  setTimeout(function(){if(S&&S.phase!=="guessWrong")setTilt(0)},delay||1400);
+}
+
+function boxSVG(cx,bottom,revealed,val,delay){
+  var s='<g transform="translate('+cx+' '+bottom+')"><g class="item-pop" style="animation-delay:'+delay+'ms">';
+  s+='<rect x="-34" y="-70" width="68" height="70" rx="10" fill="'+(revealed?"#1d9e62":"#0e7c6b")+'" stroke="#06332b" stroke-width="3.5"/>';
+  s+='<line x1="-34" y1="-50" x2="34" y2="-50" stroke="#06332b" stroke-width="3.5"/>';
+  s+='<rect x="-8" y="-70" width="16" height="20" rx="3" fill="#ffd97a" stroke="#8a5f1a" stroke-width="2"/>';
+  if(revealed){
+    s+='<text x="0" y="-10" text-anchor="middle" font-family="Baloo 2, Nunito, sans-serif" font-size="34" font-weight="800" fill="#ffffff">'+val+'</text>';
+  }else{
+    s+='<text x="0" y="-11" text-anchor="middle" font-family="Baloo 2, Nunito, sans-serif" font-size="38" font-weight="800" fill="#ffd97a">?</text>';
+  }
+  s+='<text x="24" y="-56" text-anchor="middle" font-family="Baloo 2, Nunito, sans-serif" font-size="17" font-weight="800" fill="#bfe3d8">x</text>';
+  return s+"</g></g>";
+}
+function weightSVG(cx,bottom,v,delay){
+  var s='<g transform="translate('+cx+' '+bottom+')"><g class="item-pop" style="animation-delay:'+delay+'ms">';
+  s+='<path d="M-16 -54 Q0 -76 16 -54" fill="none" stroke="#263238" stroke-width="7"/>';
+  s+='<path d="M-31 0 L-24 -52 Q0 -62 24 -52 L31 0 Z" fill="#546e7a" stroke="#263238" stroke-width="3.5"/>';
+  s+='<text x="0" y="-17" text-anchor="middle" font-family="Baloo 2, Nunito, sans-serif" font-size="'+(v>=10?21:24)+'" font-weight="800" fill="#ffffff">'+v+'</text>';
+  s+='<text x="0" y="-3" text-anchor="middle" font-family="Nunito, sans-serif" font-size="11.5" font-weight="900" fill="#cfd8dc">kg</text>';
+  return s+"</g></g>";
+}
+function balloonSVG(cx,bottom,v,delay){
+  var s='<g transform="translate('+cx+' '+bottom+')"><g class="item-pop" style="animation-delay:'+delay+'ms">';
+  s+='<path d="M0 -6 Q8 -30 0 -52" fill="none" stroke="#ffd9d9" stroke-width="3"/>';
+  s+='<ellipse cx="0" cy="-88" rx="33" ry="38" fill="#d64545" stroke="#8e2323" stroke-width="3.5"/>';
+  s+='<ellipse cx="-11" cy="-102" rx="10" ry="16" fill="#ffffff" opacity=".35"/>';
+  s+='<path d="M-6 -52 L6 -52 L0 -42 Z" fill="#8e2323"/>';
+  s+='<text x="0" y="-82" text-anchor="middle" font-family="Baloo 2, Nunito, sans-serif" font-size="21" font-weight="800" fill="#ffffff">−'+v+'</text>';
+  s+='<text x="0" y="-64" text-anchor="middle" font-family="Nunito, sans-serif" font-size="11.5" font-weight="900" fill="#ffd9d9">kg</text>';
+  return s+"</g></g>";
+}
+function panSVG(coef,cons,revealed,val){
+  var items=[],i;
+  for(i=0;i<coef;i++)items.push({k:"box"});
+  if(cons>0)items.push({k:"weight",v:cons});
+  if(cons<0)items.push({k:"balloon",v:-cons});
+  if(!items.length)items.push({k:"empty"});
+  var s="";
+  s+='<g stroke="#d9c9a3" stroke-width="3.5"><line x1="0" y1="0" x2="-100" y2="150"/><line x1="0" y1="0" x2="100" y2="150"/><line x1="0" y1="0" x2="0" y2="150" stroke-opacity=".45"/></g>';
+  s+='<circle cx="0" cy="0" r="7" fill="#f6c453" stroke="#8a5f1a" stroke-width="3"/>';
+  var n=items.length;
+  var rows=n<=3?[items]:[items.slice(3),items.slice(0,3)]; /* top row first */
+  var bottoms=n<=3?[150]:[92,150];
+  var delay=0;
+  rows.forEach(function(row,ri){
+    var spacing=74,startX=-(row.length-1)*spacing/2;
+    row.forEach(function(it,i){
+      var cx=startX+i*spacing,b=bottoms[ri];
+      if(it.k==="box")s+=boxSVG(cx,b,revealed,val,delay);
+      else if(it.k==="weight")s+=weightSVG(cx,b,it.v,delay);
+      else if(it.k==="balloon")s+=balloonSVG(cx,b,it.v,delay);
+      else s+='<text x="0" y="142" text-anchor="middle" font-family="Nunito, sans-serif" font-size="15" font-weight="800" fill="#9fc2b8">prato vazio</text>';
+      delay+=70;
+    });
+  });
+  s+='<path d="M-114 150 L114 150 L92 178 L-92 178 Z" fill="url(#brass)" stroke="#8a5f1a" stroke-width="3"/>';
+  s+='<rect x="-114" y="144" width="228" height="10" rx="5" fill="#f6c453" stroke="#8a5f1a" stroke-width="2.5"/>';
+  return s;
+}
+function renderPans(revealed){
+  $("leftPan").innerHTML=panSVG(S.eq.lx,S.eq.lc,revealed,S.xTrue);
+  $("rightPan").innerHTML=panSVG(S.eq.rx,S.eq.rc,revealed,S.xTrue);
+  renderAngle(angle);
+}
+function floatLabel(side,text,color){
+  var pan=$(side==="left"?"leftPan":"rightPan");
+  var t=document.createElementNS("http://www.w3.org/2000/svg","text");
+  t.setAttribute("x","0");t.setAttribute("y","62");
+  t.setAttribute("text-anchor","middle");
+  t.setAttribute("font-size","27");t.setAttribute("fill",color);
+  t.setAttribute("class","float-label");
+  t.textContent=text;
+  pan.appendChild(t);
+  setTimeout(function(){if(t.parentNode)t.parentNode.removeChild(t)},1300);
+}
+function confetti(){
+  if(reduced)return;
+  var box=$("confetti"),colors=["#f2b63c","#2bb79b","#ffd97a","#ff8a8a","#8ff0bb"];
+  for(var i=0;i<46;i++){
+    var p=document.createElement("i");
+    p.style.left=(Math.random()*100)+"%";
+    p.style.background=colors[i%colors.length];
+    p.style.animationDuration=(1.1+Math.random()*1.1)+"s";
+    p.style.animationDelay=(Math.random()*.35)+"s";
+    p.style.transform="rotate("+(Math.random()*360)+"deg)";
+    box.appendChild(p);
+    (function(el){setTimeout(function(){if(el.parentNode)el.parentNode.removeChild(el)},2800)})(p);
+  }
+}
+
+/* ================= HUD / feedback ================= */
+function renderHUD(){
+  $("hudLevel").textContent=(S.idx+1)+" de "+S.levels.length;
+  $("hudScore").textContent=S.score;
+  $("hudStreak").textContent=S.streak>0?("★ "+S.streak):"—";
+  $("progressBar").style.width=((S.idx)/S.levels.length*100)+"%";
+  var dots="";
+  for(var i=0;i<S.levels.length;i++)
+    dots+='<i class="'+(i<S.idx?"done":i===S.idx?"now":"")+'"></i>';
+  $("progressDots").innerHTML=dots;
+}
+function feedback(kind,html){
+  var f=$("feedback");
+  f.className="feedback show "+kind;
+  f.innerHTML=html;
+}
+function clearFeedback(){
+  var f=$("feedback");f.className="feedback";f.innerHTML="";
+}
+function setCompare(html){$("compareStrip").innerHTML=html}
+function renderEquation(pop){
+  var e=$("equation");
+  e.innerHTML=eqHTML(S.eq);
+  if(pop){e.classList.remove("pop");void e.offsetWidth;e.classList.add("pop")}
+}
+
+/* ================= steps ================= */
+function currentStep(){
+  var eq=S.eq;
+  if(eq.rx>0)return{kind:"removeX",amount:eq.rx};
+  if(eq.lc>0)return{kind:"removeConst",amount:eq.lc};
+  if(eq.lc<0)return{kind:"addConst",amount:-eq.lc};
+  return null; /* guess phase */
+}
+function caixa(n){return n===1?"1 caixa":n+" caixas"}
+function stepLabel(step,side){
+  var suffix=side?(" só do lado "+side):" dos dois lados";
+  if(step.kind==="removeX")return "Retirar "+caixa(step.amount)+suffix;
+  if(step.kind==="removeConst")return "Retirar "+step.amount+" kg"+suffix;
+  return "Adicionar "+step.amount+" kg"+suffix;
+}
+function buildOptions(step){
+  var opts=[{type:"correct",text:stepLabel(step)}];
+  opts.push({type:"oneSide",text:stepLabel(step,Math.random()<.5?"esquerdo":"direito")});
+  if(step.kind==="removeX"){
+    opts.push({type:"opposite",text:"Adicionar "+caixa(step.amount)+" dos dois lados"});
+    opts.push({type:"wrongAmount",text:"Retirar "+caixa(step.amount+1)+" dos dois lados"});
+  }else if(step.kind==="removeConst"){
+    opts.push({type:"opposite",text:"Adicionar "+step.amount+" kg dos dois lados"});
+    opts.push({type:"wrongAmount",text:"Retirar "+(step.amount+2)+" kg dos dois lados"});
+  }else{
+    opts.push({type:"opposite",text:"Retirar "+step.amount+" kg dos dois lados"});
+    opts.push({type:"wrongAmount",text:"Adicionar "+(step.amount+3)+" kg dos dois lados"});
+  }
+  return shuffle(opts);
+}
+function applyStep(step){
+  var eq=S.eq;
+  if(step.kind==="removeX"){eq.lx-=step.amount;eq.rx-=step.amount}
+  else if(step.kind==="removeConst"){eq.lc-=step.amount;eq.rc-=step.amount}
+  else{eq.lc+=step.amount;eq.rc+=step.amount}
+}
+function stepExplain(step){
+  if(step.kind==="removeX")
+    return "Isso! Retiramos <b>"+caixa(step.amount)+"</b> de cada prato e o equilíbrio se manteve.";
+  if(step.kind==="removeConst")
+    return "Isso! Retiramos <b>"+step.amount+" kg</b> dos dois lados — o equilíbrio se manteve e as caixas ficaram mais isoladas.";
+  return "Isso! Adicionamos <b>"+step.amount+" kg</b> aos dois lados: o balão foi cancelado e o equilíbrio se manteve.";
+}
+function wrongExplain(type,step){
+  if(type==="oneSide")
+    return "<b>Desequilibrou!</b> Mexer em um lado só quebra a igualdade. Na equação, tudo o que fazemos de um lado precisa ser feito do outro também.";
+  if(type==="opposite"){
+    if(step.kind==="removeX")return "A balança continua em equilíbrio, mas adicionar caixas <b>afasta</b> você de isolar o x. Pense na operação contrária.";
+    if(step.kind==="removeConst")return "A balança continua em equilíbrio, mas adicionar peso <b>afasta</b> você de isolar as caixas. Para desfazer uma soma, subtraímos.";
+    return "Retirar peso não cancela o balão — ele puxa para cima. Para desfazer o <b>−"+step.amount+"</b>, somamos <b>+"+step.amount+"</b> dos dois lados.";
+  }
+  /* wrongAmount */
+  if(step.kind==="removeX")return "Não dá: um dos pratos não tem <b>"+caixa(step.amount+1)+"</b> para retirar. Retire exatamente a quantidade que se repete dos dois lados.";
+  if(step.kind==="removeConst")return "Não dá: o lado das caixas só tem <b>"+step.amount+" kg</b> acompanhando. Retire exatamente esse peso dos dois lados.";
+  return "Adicionar peso mantém o equilíbrio, mas só cancela o balão quem adiciona exatamente <b>"+step.amount+" kg</b> — nem mais, nem menos.";
+}
+function hintText(){
+  var step=currentStep();
+  if(S.phase==="guess"||S.phase==="guessWrong"){
+    if(S.eq.lx===1)return "A caixa já está sozinha de um lado: o valor de <b>x</b> é o peso do outro prato.";
+    return "As caixas juntas pesam <b>"+S.eq.rc+" kg</b>. Divida esse peso pela quantidade de caixas: <b>"+S.eq.rc+" ÷ "+S.eq.lx+"</b>.";
+  }
+  if(!step)return "";
+  if(step.kind==="removeX")return "Tem caixa dos dois lados. Retire <b>"+caixa(step.amount)+"</b> de cada prato: o que sai dos dois lados não desequilibra nada.";
+  if(step.kind==="removeConst")return "Para desfazer o <b>+ "+step.amount+"</b> que acompanha as caixas, faça a operação inversa: retire <b>"+step.amount+" kg</b> dos dois lados.";
+  return "O balão representa <b>− "+step.amount+"</b>. A operação inversa é somar: adicione <b>"+step.amount+" kg</b> aos dois lados.";
+}
+
+/* ================= flow ================= */
+function loadLevel(i){
+  S.idx=i;
+  var lv=S.levels[i];
+  S.eq={lx:lv.eq0.lx,lc:lv.eq0.lc,rx:lv.eq0.rx,rc:lv.eq0.rc};
+  S.xTrue=lv.x;
+  S.mistakes=0;S.hints=0;S.hintUsed=false;S.guess="";S.busy=false;
+  S.initialEqText=eqText(S.eq);
+  $("conceptTag").textContent=lv.spec.name+" · "+lv.spec.concept;
+  $("objective").textContent="Fase "+(i+1)+" — "+lv.spec.name;
+  $("promptIntro").textContent=lv.spec.intro;
+  $("nextBtn").hidden=true;
+  $("hintBtn").disabled=false;
+  $("hintBtn").textContent="Dica (−20 pts)";
+  setTilt(0);
+  renderHUD();renderEquation(false);renderPans(false);
+  setCompare("Em equilíbrio: <b>"+sideText(S.eq.lx,S.eq.lc)+"</b> pesa o mesmo que <b>"+sideText(S.eq.rx,S.eq.rc)+"</b>.");
+  clearFeedback();
+  showStep();
+}
+function showStep(){
+  var step=currentStep();
+  $("doneArea").hidden=true;
+  if(step){
+    S.phase="op";
+    $("opArea").hidden=false;$("guessArea").hidden=true;
+    $("promptTitle").textContent="Qual operação mantém o equilíbrio e isola as caixas?";
+    var box=$("options");box.innerHTML="";
+    buildOptions(step).forEach(function(opt){
+      var b=document.createElement("button");
+      b.type="button";b.className="opt";b.textContent=opt.text;
+      b.addEventListener("click",function(){chooseOption(b,opt,step)});
+      box.appendChild(b);
+    });
+  }else{
+    S.phase="guess";
+    $("opArea").hidden=true;$("guessArea").hidden=false;
+    $("promptTitle").textContent=S.eq.lx===1
+      ?"A caixa ficou sozinha! Quanto ela pesa?"
+      :"As caixas ficaram sozinhas. Quanto pesa cada uma?";
+    $("promptIntro").textContent=S.eq.lx===1
+      ?"Digite o valor de x e teste na balança para confirmar."
+      :S.eq.lx+" caixas iguais pesam "+S.eq.rc+" kg juntas. Digite quanto vale cada caixa (x) e teste na balança.";
+    S.guess="";renderGuess();
+  }
+}
+function chooseOption(btn,opt,step){
+  if(S.busy||S.phase!=="op")return;
+  if(opt.type==="correct"){
+    S.busy=true;
+    btn.classList.add("right");
+    Array.prototype.forEach.call($("options").children,function(b){b.disabled=true});
+    var label=step.kind==="removeX"?("−"+step.amount+" caixa"+(step.amount>1?"s":""))
+             :step.kind==="removeConst"?("−"+step.amount+" kg"):("+"+step.amount+" kg");
+    floatLabel("left",label,"#8ff0bb");floatLabel("right",label,"#8ff0bb");
+    sndOk();
+    setTimeout(function(){
+      applyStep(step);
+      renderEquation(true);renderPans(false);
+      setCompare("Em equilíbrio: <b>"+sideText(S.eq.lx,S.eq.lc)+"</b> pesa o mesmo que <b>"+sideText(S.eq.rx,S.eq.rc)+"</b>.");
+      feedback("ok",stepExplain(step)+" Agora temos <b>"+eqText(S.eq)+"</b>.");
+      S.busy=false;
+      showStep();
+    },reduced?60:650);
+  }else{
+    S.mistakes++;S.totalErrors++;S.streak=0;renderHUD();
+    btn.classList.add("wrong");btn.disabled=true;
+    sndErr();
+    feedback("err",wrongExplain(opt.type,step));
+    if(opt.type==="oneSide"){
+      var removing=step.kind!=="addConst";
+      var leftOnly=opt.text.indexOf("esquerdo")>-1;
+      /* removing from left (or adding to right) -> right heavier -> tilt right (positive) */
+      var rightHeavier=removing?leftOnly:!leftOnly;
+      setTilt(rightHeavier?7.5:-7.5,1500);
+      setCompare("Um lado ficou mais pesado que o outro — a igualdade quebrou!");
+      restoreBalance(1600);
+    }else{
+      var card=$("stageCard");
+      card.classList.remove("shake");void card.offsetWidth;card.classList.add("shake");
+    }
+  }
+}
+
+/* keypad */
+(function buildKeypad(){
+  var pad=$("keypad");
+  ["1","2","3","4","5","6","7","8","9","⌫","0","C"].forEach(function(k){
+    var b=document.createElement("button");
+    b.type="button";b.className="key"+(k==="⌫"||k==="C"?" wide":"");
+    b.textContent=k==="⌫"?"Apagar":k==="C"?"Limpar":k;
+    b.setAttribute("aria-label",k==="⌫"?"Apagar último dígito":k==="C"?"Limpar valor":"Número "+k);
+    b.addEventListener("click",function(){pressKey(k)});
+    pad.appendChild(b);
+  });
+})();
+function renderGuess(){
+  var v=$("guessVal");
+  v.textContent=S.guess===""?"?":S.guess;
+  v.classList.toggle("empty",S.guess==="");
+}
+function pressKey(k){
+  if(!S||S.phase!=="guess"&&S.phase!=="guessWrong")return;
+  if(k==="⌫")S.guess=S.guess.slice(0,-1);
+  else if(k==="C")S.guess="";
+  else if(S.guess.length<3)S.guess+=k;
+  renderGuess();
+}
+document.addEventListener("keydown",function(e){
+  if(!S||($("gameScreen").hidden))return;
+  if(S.phase!=="guess"&&S.phase!=="guessWrong")return;
+  if(/^[0-9]$/.test(e.key))pressKey(e.key);
+  else if(e.key==="Backspace")pressKey("⌫");
+  else if(e.key==="Enter")testGuess();
+});
+$("testBtn").addEventListener("click",testGuess);
+function testGuess(){
+  if(!S||(S.phase!=="guess"&&S.phase!=="guessWrong")||S.busy)return;
+  if(S.guess===""){
+    var d=$("guessDisplay");
+    d.classList.remove("shake");void d.offsetWidth;d.classList.add("shake");
+    feedback("info","Digite um valor para <b>x</b> no teclado e depois teste na balança.");
+    return;
+  }
+  var g=parseInt(S.guess,10);
+  var left=S.eq.lx*g+S.eq.lc,right=S.eq.rx*g+S.eq.rc;
+  if(g===S.xTrue){
+    S.phase="done";S.busy=true;
+    setTilt(0);
+    renderPans(true);
+    setCompare("Conferindo com <b>x = "+g+"</b>: <b>"+left+" kg</b> de um lado, <b>"+right+" kg</b> do outro. Equilíbrio perfeito!");
+    sndWin();confetti();
+    finishLevel();
+  }else{
+    S.mistakes++;S.totalErrors++;S.streak=0;renderHUD();
+    S.phase="guessWrong";
+    sndErr();
+    var diff=right-left;
+    setTilt(Math.max(-9,Math.min(9,diff*1.1)),0);
+    setCompare("Testando <b>x = "+g+"</b>: lado esquerdo <b>"+left+" kg</b> × lado direito <b>"+right+" kg</b>.");
+    feedback("err",
+      (diff>0
+        ?"O lado direito ficou mais pesado: com <b>x = "+g+"</b> as caixas pesam pouco demais. A caixa vale <b>mais</b> que "+g+"."
+        :"O lado esquerdo ficou mais pesado: com <b>x = "+g+"</b> as caixas pesam demais. A caixa vale <b>menos</b> que "+g+".")
+      +" Ajuste o valor e teste de novo.");
+    S.guess="";renderGuess();
+  }
+}
+function finishLevel(){
+  var base=Math.max(40,100-15*S.mistakes-(S.hintUsed?20:0));
+  var clean=S.mistakes===0;
+  if(clean)S.streak++;else S.streak=0;
+  var bonus=clean?Math.min(S.streak,3)*10:0;
+  var points=base+bonus;
+  S.score+=points;
+  var stars=S.mistakes===0?3:S.mistakes<=2?2:1;
+  S.results.push({name:S.levels[S.idx].spec.name,eq:S.initialEqText,x:S.xTrue,stars:stars,points:points});
+  renderHUD();
+  $("progressBar").style.width=((S.idx+1)/S.levels.length*100)+"%";
+  $("guessArea").hidden=true;$("opArea").hidden=true;
+  $("doneArea").hidden=false;
+  $("promptTitle").textContent="Caixa revelada: x = "+S.xTrue+" kg!";
+  $("promptIntro").textContent="Na equação "+S.initialEqText+", o valor que mantém a balança em equilíbrio é x = "+S.xTrue+".";
+  var st="";
+  for(var i=0;i<3;i++)st+='<span class="'+(i<stars?"":"off")+'">★</span>';
+  $("doneStars").innerHTML=st;
+  $("doneText").innerHTML="Você ganhou <b>+"+points+" pontos</b>"
+    +(bonus?" (inclui bônus de sequência +"+bonus+")":"")
+    +(S.mistakes?" · "+S.mistakes+(S.mistakes===1?" erro":" erros"):" · sem erros!");
+  feedback("ok","<b>Equilíbrio perfeito!</b> Substituindo x = "+S.xTrue+" na equação original, os dois lados dão o mesmo total.");
+  $("hintBtn").disabled=true;
+  var nb=$("nextBtn");
+  nb.hidden=false;
+  nb.textContent=S.idx===S.levels.length-1?"Ver resultado final ★":"Próxima fase →";
+  nb.focus();
+  S.busy=false;
+}
+$("nextBtn").addEventListener("click",function(){
+  if(S.idx<S.levels.length-1)loadLevel(S.idx+1);
+  else showFinal();
+});
+$("hintBtn").addEventListener("click",function(){
+  if(!S||S.hintUsed||S.phase==="done")return;
+  S.hintUsed=true;S.hints++;S.totalHints++;
+  this.disabled=true;this.textContent="Dica usada";
+  feedback("info","<b>Dica:</b> "+hintText());
+});
+
+/* ================= screens ================= */
+function starRow(n){
+  var s="";
+  for(var i=0;i<3;i++)s+='<span class="'+(i<n?"":"off")+'">★</span>';
+  return s;
+}
+function showFinal(){
+  $("gameScreen").hidden=true;
+  $("finalScreen").hidden=false;
+  var totalStars=S.results.reduce(function(a,r){return a+r.stars},0);
+  var maxStars=S.levels.length*3;
+  var medal=totalStars>=maxStars*0.85?"ouro":totalStars>=maxStars*0.6?"prata":"bronze";
+  var badge=$("medalBadge");
+  badge.className="medal"+(medal==="ouro"?"":" "+medal);
+  badge.textContent="★";
+  $("finalTitle").textContent="Medalha de "+medal+"!";
+  $("finalSub").textContent=
+    medal==="ouro"?"Você dominou a balança: isolou o x com precisão em quase todas as fases."
+    :medal==="prata"?"Ótimo trabalho! Você já sabe manter o equilíbrio e isolar a incógnita."
+    :"Você completou a trilha! Jogue de novo para tentar a medalha de ouro — lembre: o que faz de um lado, faz do outro.";
+  $("finScore").textContent=S.score;
+  $("finStars").textContent=totalStars+"/"+maxStars;
+  $("finErrors").textContent=S.totalErrors;
+  $("finHints").textContent=S.totalHints;
+  $("resultsList").innerHTML=S.results.map(function(r,i){
+    return '<div class="row"><span>'+(i+1)+'. '+r.name+' <span class="eq">('+r.eq+' → x = '+r.x+')</span></span>'
+      +'<span class="st">'+starRow(r.stars)+'</span><span>+'+r.points+' pts</span></div>';
+  }).join("");
+  sndWin();confettiFinal();
+  window.scrollTo({top:0,behavior:reduced?"auto":"smooth"});
+}
+function confettiFinal(){
+  /* reuse stage confetti container trick on final screen */
+  if(reduced)return;
+  var host=$("finalScreen");
+  host.style.position="relative";
+  var box=document.createElement("div");
+  box.id="confetti";host.appendChild(box);
+  var colors=["#f2b63c","#2bb79b","#ffd97a","#ff8a8a","#8ff0bb"];
+  for(var i=0;i<60;i++){
+    var p=document.createElement("i");
+    p.style.left=(Math.random()*100)+"%";
+    p.style.background=colors[i%colors.length];
+    p.style.animationDuration=(1.2+Math.random()*1.2)+"s";
+    p.style.animationDelay=(Math.random()*.4)+"s";
+    box.appendChild(p);
+  }
+  setTimeout(function(){if(box.parentNode)box.parentNode.removeChild(box)},3400);
+}
+function startGame(){
+  S=newState();
+  $("startScreen").hidden=true;
+  $("finalScreen").hidden=true;
+  $("gameScreen").hidden=false;
+  $("homeBtn").hidden=false;
+  loadLevel(0);
+  window.scrollTo({top:0,behavior:reduced?"auto":"smooth"});
+}
+$("startBtn").addEventListener("click",function(){sndOk();startGame()});
+$("againBtn").addEventListener("click",function(){sndOk();startGame()});
+$("homeBtn").addEventListener("click",function(){
+  $("gameScreen").hidden=true;
+  $("finalScreen").hidden=true;
+  $("startScreen").hidden=false;
+  this.hidden=true;
+  setTilt(0);
+});
+
+/* phase chips on start screen */
+$("phaseChips").innerHTML=LEVEL_SPECS.map(function(s,i){
+  return "<span><b>"+(i+1)+".</b> "+s.name+" · "+s.concept+"</span>";
+}).join("");
+})();
+</script>
+</body>
+</html>

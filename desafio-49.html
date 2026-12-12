@@ -1,0 +1,1187 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Desafio 49 — Quadrado Mágico</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    color-scheme: light dark;
+    --bg:#e7efec; --bg2:#d9e8e2;
+    --card:#ffffff; --card2:#f2f7f5;
+    --ink:#14312f; --muted:#5d7672; --line:#cbded7;
+    --teal:#0e7c72; --teal-dark:#0a5c55;
+    --amber:#ffb703; --amber-dark:#e08e00; --amber-ink:#4a2f00;
+    --coral:#e4572e; --violet:#7c5cbf;
+    --good:#159a67; --bad:#d64550; --warn:#e07b00;
+    --board1:#11463f; --board2:#0b332f;
+    --board-ink:#eaf6f2; --board-muted:#a9cbc2;
+    --cell-empty:rgba(255,255,255,.07);
+    --cell-empty-line:rgba(255,255,255,.35);
+    --tile:#fffdf4; --tile-ink:#173b37;
+    --fixed:#0a5c55; --fixed-ink:#ffe9b0;
+    --shadow:0 10px 30px rgba(10,50,45,.14);
+    --radius:20px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0a1a1d; --bg2:#0e2327;
+      --card:#12282c; --card2:#163136;
+      --ink:#e9f4f1; --muted:#9db8b3; --line:#24464d;
+      --teal:#2bb3a3; --teal-dark:#1d8a7d;
+      --board1:#0e3a36; --board2:#082522;
+      --shadow:0 10px 30px rgba(0,0,0,.45);
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; font-family:"Nunito",system-ui,sans-serif; color:var(--ink);
+    background:
+      radial-gradient(circle at 88% -6%, rgba(255,183,3,.20), transparent 340px),
+      radial-gradient(circle at -8% 30%, rgba(14,124,114,.16), transparent 380px),
+      linear-gradient(180deg,var(--bg),var(--bg2));
+    min-height:100vh;
+    padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+  }
+  button{font-family:inherit; cursor:pointer; min-height:2.25rem}
+  button:focus-visible{outline:3px solid var(--amber); outline-offset:2px}
+  .wrap{max-width:1180px; margin:0 auto; padding:18px 16px 40px; position:relative}
+  .bg-decor{position:fixed; inset:0; pointer-events:none; opacity:.5; z-index:0}
+  .wrap{z-index:1}
+
+  /* ---------- topo ---------- */
+  .topbar{display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end; justify-content:space-between; margin-bottom:14px}
+  .mission h1{font-family:"Baloo 2",cursive; font-size:clamp(1.55rem,4.5vw,2.3rem); line-height:1.05; margin:0}
+  .mission h1 .n49{color:var(--coral)}
+  .mission p{margin:5px 0 0; color:var(--muted); font-weight:700; font-size:.98rem; max-width:560px}
+  .top-actions{display:flex; gap:8px; flex-wrap:wrap}
+  .btn{
+    border:2px solid var(--line); background:var(--card); color:var(--ink);
+    border-radius:999px; padding:8px 16px; font-weight:900; font-size:.92rem;
+    display:inline-flex; align-items:center; gap:7px; transition:transform .12s, background .15s, border-color .15s;
+  }
+  .btn:hover{transform:translateY(-1px); border-color:var(--teal)}
+  .btn svg{width:17px; height:17px; flex:none}
+  .btn[aria-pressed="true"]{background:var(--teal); border-color:var(--teal); color:#fff}
+
+  /* ---------- mapa de fases ---------- */
+  .map-head{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin:6px 2px 8px}
+  .map-head h2{font-family:"Baloo 2",cursive; font-size:1.08rem; margin:0}
+  .teacher{font-size:.85rem; padding:6px 13px}
+  .phase-map{display:grid; grid-template-columns:repeat(6,1fr); gap:9px; margin-bottom:16px}
+  .phase-btn{
+    text-align:left; border:2px solid var(--line); background:var(--card); color:var(--ink);
+    border-radius:16px; padding:10px 12px 9px; position:relative; transition:transform .12s,border-color .15s;
+    box-shadow:0 3px 10px rgba(10,50,45,.06);
+  }
+  .phase-btn:hover:not(:disabled){transform:translateY(-2px); border-color:var(--teal)}
+  .phase-btn .pnum{font-family:"Baloo 2",cursive; font-size:1.25rem; line-height:1; color:var(--teal)}
+  .phase-btn .pname{display:block; font-weight:900; font-size:.82rem; line-height:1.15; margin-top:3px}
+  .phase-btn .psum{display:block; color:var(--muted); font-weight:800; font-size:.74rem; margin-top:2px}
+  .phase-btn .pstars{display:block; margin-top:5px; font-size:.8rem; letter-spacing:2px; color:var(--amber-dark); min-height:1em}
+  .phase-btn .pstars .off{color:var(--line)}
+  .phase-btn.current{border-color:var(--amber); background:linear-gradient(180deg,var(--card),var(--card2)); box-shadow:0 0 0 3px rgba(255,183,3,.35)}
+  .phase-btn.done .pnum{color:var(--good)}
+  .phase-btn:disabled{opacity:.55; cursor:not-allowed}
+  .phase-btn .lock{position:absolute; top:9px; right:10px; width:15px; height:15px; color:var(--muted)}
+  .phase-btn .check{position:absolute; top:8px; right:10px; width:17px; height:17px; color:var(--good)}
+
+  /* ---------- layout ---------- */
+  .layout{display:grid; grid-template-columns:minmax(0,1.55fr) minmax(280px,1fr); gap:16px; align-items:start}
+  .board-card{
+    background:linear-gradient(160deg,var(--board1),var(--board2));
+    border-radius:26px; padding:18px; color:var(--board-ink); box-shadow:var(--shadow);
+    position:relative; overflow:hidden;
+  }
+  .board-card::before{
+    content:""; position:absolute; width:420px; height:420px; border:2px solid rgba(255,255,255,.06);
+    border-radius:50%; right:-170px; top:-190px; pointer-events:none;
+    box-shadow:0 0 0 46px rgba(255,255,255,.025), 0 0 0 96px rgba(255,255,255,.018);
+  }
+  .board-card > *{position:relative}
+  .hud{display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; margin-bottom:12px}
+  .hud .phase-title{font-family:"Baloo 2",cursive; font-size:1.28rem; line-height:1.1}
+  .hud .phase-sub{color:var(--board-muted); font-weight:800; font-size:.84rem}
+  .hud-chips{display:flex; gap:7px; flex-wrap:wrap}
+  .chip{
+    background:rgba(255,255,255,.10); border:1.5px solid rgba(255,255,255,.18);
+    border-radius:999px; padding:5px 12px; font-weight:900; font-size:.86rem; white-space:nowrap;
+    display:inline-flex; align-items:center; gap:6px;
+  }
+  .chip svg{width:15px;height:15px}
+  .chip.target{background:var(--amber); border-color:var(--amber); color:var(--amber-ink); font-family:"Baloo 2",cursive; font-size:1rem; padding:4px 14px}
+
+  .diag-row{display:flex; gap:8px; justify-content:center; margin-bottom:10px; flex-wrap:wrap}
+  .sum-chip{
+    border-radius:999px; padding:4px 13px; font-weight:900; font-size:.9rem;
+    background:rgba(255,255,255,.10); border:1.5px solid rgba(255,255,255,.20); color:var(--board-ink);
+    transition:background .2s,border-color .2s,transform .2s; white-space:nowrap;
+  }
+  .sum-chip small{opacity:.75; font-weight:800}
+  .sum-chip.ok{background:var(--good); border-color:#2fce8f; color:#fff; transform:scale(1.05)}
+  .sum-chip.bad{background:var(--bad); border-color:#ff8a94; color:#fff}
+  .sum-chip.over{border-color:var(--warn); color:#ffc98a}
+
+  .board-zone{display:flex; justify-content:center}
+  .board-grid{display:grid; gap:7px; width:min(100%,520px)}
+  .cell{
+    aspect-ratio:1/1; border-radius:16px; border:2px dashed var(--cell-empty-line);
+    background:var(--cell-empty); color:var(--board-ink);
+    font-family:"Baloo 2",cursive; font-weight:800; line-height:1;
+    display:flex; align-items:center; justify-content:center; position:relative;
+    transition:transform .13s, box-shadow .15s, background .15s, border-color .15s;
+    padding:0; min-height:0;
+  }
+  .board-grid.n3 .cell{font-size:clamp(1.9rem,9vw,3.1rem)}
+  .board-grid.n4 .cell{font-size:clamp(1.45rem,7vw,2.35rem)}
+  .cell:hover{border-color:rgba(255,183,3,.8)}
+  .cell.filled{
+    background:linear-gradient(180deg,#ffffff,var(--tile)); color:var(--tile-ink);
+    border:2px solid rgba(0,0,0,.08); box-shadow:0 4px 0 rgba(0,0,0,.28);
+  }
+  .cell.fixed{background:linear-gradient(180deg,#0e6e64,var(--fixed)); color:var(--fixed-ink); border-color:rgba(255,233,176,.35)}
+  .cell.fixed::after{content:""; position:absolute; top:7px; right:7px; width:8px; height:8px; border-radius:50%; background:var(--amber)}
+  .cell.hintcell{background:linear-gradient(180deg,#8f6fd6,var(--violet)); color:#fff; border-color:rgba(255,255,255,.4)}
+  .cell.hintcell::after{content:""; position:absolute; top:7px; right:7px; width:8px; height:8px; border-radius:50%; background:#fff}
+  .cell.selected{outline:3px solid var(--amber); outline-offset:2px; transform:translateY(-3px) scale(1.04); z-index:2}
+  .cell.in-ok-line{box-shadow:0 0 0 3px rgba(47,206,143,.85), 0 4px 0 rgba(0,0,0,.28)}
+  .cell.in-bad-line{box-shadow:0 0 0 3px rgba(255,110,122,.9), 0 4px 0 rgba(0,0,0,.28)}
+  .cell.hint-target{animation:hintPulse .55s ease-in-out 4}
+  .cell.pop{animation:pop .32s cubic-bezier(.2,1.6,.4,1)}
+  .cell.shake{animation:shake .35s ease}
+  @keyframes pop{0%{transform:scale(.55)}60%{transform:scale(1.14)}100%{transform:scale(1)}}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+  @keyframes hintPulse{0%,100%{outline:3px solid rgba(255,183,3,0); outline-offset:2px}50%{outline:3px solid var(--amber); outline-offset:3px}}
+  .row-sum,.col-sum{display:flex; align-items:center; justify-content:center}
+  .row-sum .sum-chip,.col-sum .sum-chip{padding:3px 9px; font-size:.85rem; min-width:2.7rem; text-align:center}
+
+  .feedback{
+    margin-top:14px; background:rgba(255,255,255,.08); border:1.5px solid rgba(255,255,255,.14);
+    border-radius:14px; padding:10px 14px; font-weight:800; font-size:.95rem; min-height:2.9em;
+    display:flex; align-items:center;
+  }
+  .feedback.good{border-color:rgba(47,206,143,.7); background:rgba(21,154,103,.20)}
+  .feedback.bad{border-color:rgba(255,110,122,.7); background:rgba(214,69,80,.18)}
+
+  .tray-label{margin:16px 2px 8px; font-weight:900; color:var(--board-muted); font-size:.86rem; letter-spacing:.02em}
+  .tray{display:flex; flex-wrap:wrap; gap:8px; min-height:3.4rem; align-items:center}
+  .tray-tile{
+    font-family:"Baloo 2",cursive; font-weight:800; font-size:1.35rem; line-height:1;
+    min-width:3.3rem; height:3.3rem; padding:0 10px; border-radius:15px;
+    background:linear-gradient(180deg,#ffd35c,var(--amber)); color:var(--amber-ink);
+    border:2px solid rgba(0,0,0,.10); box-shadow:0 4px 0 var(--amber-dark);
+    transition:transform .12s, box-shadow .12s, outline-color .12s;
+  }
+  .tray-tile:hover{transform:translateY(-2px)}
+  .tray-tile.selected{transform:translateY(-5px) scale(1.08); outline:3px solid #fff; outline-offset:2px; box-shadow:0 8px 0 var(--amber-dark)}
+  .tray-empty{color:var(--board-muted); font-weight:800}
+
+  .controls{display:flex; flex-wrap:wrap; gap:8px; margin-top:18px}
+  .ctl{
+    border-radius:999px; padding:9px 16px; font-weight:900; font-size:.92rem;
+    border:2px solid rgba(255,255,255,.28); background:transparent; color:var(--board-ink);
+    display:inline-flex; align-items:center; gap:7px; transition:transform .12s,background .15s;
+  }
+  .ctl svg{width:16px;height:16px}
+  .ctl:hover:not(:disabled){transform:translateY(-1px); background:rgba(255,255,255,.12)}
+  .ctl:disabled{opacity:.45; cursor:not-allowed}
+  .ctl.primary{background:var(--amber); border-color:var(--amber); color:var(--amber-ink); box-shadow:0 4px 0 var(--amber-dark)}
+  .ctl.primary:hover:not(:disabled){background:#ffc53d}
+  .ctl.danger-confirm{background:var(--bad); border-color:var(--bad); color:#fff}
+
+  /* ---------- lateral ---------- */
+  .side{display:grid; gap:14px}
+  .card{background:var(--card); border:2px solid var(--line); border-radius:var(--radius); padding:16px 18px; box-shadow:0 4px 16px rgba(10,50,45,.06)}
+  .card h2{font-family:"Baloo 2",cursive; font-size:1.12rem; margin:0 0 8px}
+  .card p{margin:0; color:var(--muted); font-weight:700; line-height:1.45; font-size:.94rem}
+  .progress-track{height:12px; border-radius:999px; background:var(--card2); border:1.5px solid var(--line); overflow:hidden; margin-top:10px}
+  .progress-fill{height:100%; width:0; border-radius:999px; background:linear-gradient(90deg,var(--teal),#2fce8f); transition:width .45s ease}
+  .progress-text{margin-top:7px; font-weight:900; font-size:.9rem}
+  .score-big{font-family:"Baloo 2",cursive; font-size:2.1rem; line-height:1; color:var(--teal)}
+  .score-row{display:flex; align-items:baseline; gap:10px; flex-wrap:wrap}
+  .score-row .lbl{font-weight:900; color:var(--muted); font-size:.85rem}
+  .mini-stats{display:flex; gap:14px; flex-wrap:wrap; margin-top:10px; font-weight:900; font-size:.9rem}
+  .mini-stats span{color:var(--muted)} .mini-stats b{color:var(--ink)}
+  details.card summary{font-family:"Baloo 2",cursive; font-size:1.12rem; cursor:pointer; list-style:none; display:flex; justify-content:space-between; align-items:center; min-height:2rem}
+  details.card summary::-webkit-details-marker{display:none}
+  details.card summary .chev{transition:transform .2s; color:var(--teal); font-family:"Nunito"; font-weight:900}
+  details.card[open ] summary .chev{transform:rotate(180deg)}
+  .howto{margin:10px 0 0; padding-left:1.15rem; color:var(--muted); font-weight:700; line-height:1.5; font-size:.94rem}
+  .howto li{margin-bottom:5px}
+  .howto b{color:var(--ink)}
+  .example{display:grid; grid-template-columns:repeat(3,2.5rem) auto; gap:5px; align-items:center; margin-top:12px; justify-content:start}
+  .example .ex{
+    width:2.5rem; height:2.5rem; border-radius:10px; display:flex; align-items:center; justify-content:center;
+    background:var(--card2); border:2px solid var(--line); font-family:"Baloo 2",cursive; font-weight:800; font-size:1.15rem;
+  }
+  .example .ex.center{background:var(--amber); border-color:var(--amber-dark); color:var(--amber-ink)}
+  .example .exsum{font-weight:900; color:var(--good); padding-left:4px}
+  .example .excol{font-weight:900; color:var(--good); text-align:center}
+  .tip-box{border-left:none; background:linear-gradient(135deg,var(--card2),var(--card))}
+  .tip-box h2{color:var(--coral)}
+
+  /* ---------- modal ---------- */
+  .overlay{
+    position:fixed; inset:0; background:rgba(6,26,24,.62); backdrop-filter:blur(3px);
+    display:none; align-items:center; justify-content:center; padding:18px; z-index:50;
+  }
+  .overlay.open{display:flex}
+  .modal{
+    background:var(--card); color:var(--ink); border-radius:26px; max-width:480px; width:100%;
+    padding:26px 26px 22px; text-align:center; box-shadow:0 24px 60px rgba(0,0,0,.35);
+    animation:modalIn .35s cubic-bezier(.2,1.4,.4,1); max-height:92vh; overflow:auto;
+  }
+  @keyframes modalIn{from{transform:scale(.85) translateY(16px); opacity:0}to{transform:none; opacity:1}}
+  .modal .medal{width:74px; height:74px; margin:0 auto 6px}
+  .modal h2{font-family:"Baloo 2",cursive; font-size:1.7rem; margin:4px 0 2px; line-height:1.1}
+  .modal .sub{color:var(--muted); font-weight:800; margin:0 0 12px}
+  .modal .stars-big{font-size:2rem; letter-spacing:6px; color:var(--amber-dark); line-height:1.1}
+  .modal .stars-big .off{color:var(--line)}
+  .breakdown{text-align:left; background:var(--card2); border:2px solid var(--line); border-radius:16px; padding:12px 16px; margin:14px 0; font-weight:800; font-size:.95rem}
+  .breakdown .row{display:flex; justify-content:space-between; padding:3px 0; color:var(--muted)}
+  .breakdown .row b{color:var(--ink)}
+  .breakdown .row.total{border-top:2px dashed var(--line); margin-top:6px; padding-top:8px; color:var(--ink); font-size:1.05rem}
+  .breakdown .row.total b{color:var(--teal); font-family:"Baloo 2",cursive; font-size:1.25rem}
+  .modal-actions{display:flex; flex-wrap:wrap; gap:9px; justify-content:center; margin-top:6px}
+  .modal-actions .btn{padding:11px 20px; font-size:.98rem}
+  .btn.solid{background:var(--teal); border-color:var(--teal); color:#fff; box-shadow:0 4px 0 var(--teal-dark)}
+  .btn.solid:hover{background:var(--teal-dark)}
+  #confetti{position:fixed; inset:0; pointer-events:none; z-index:60; display:none}
+
+  @media (max-width:900px){
+    .layout{grid-template-columns:1fr}
+    .phase-map{grid-template-columns:repeat(3,1fr)}
+  }
+  @media (max-width:520px){
+    .wrap{padding:14px 10px 34px}
+    .board-card{padding:14px 12px; border-radius:22px}
+    .board-grid{gap:5px}
+    .cell{border-radius:12px}
+    .row-sum .sum-chip,.col-sum .sum-chip{min-width:2.25rem; font-size:.78rem; padding:3px 6px}
+    .tray-tile{min-width:3rem; height:3rem; font-size:1.2rem}
+    .phase-btn .pname{font-size:.76rem}
+    .controls .ctl{padding:9px 13px; font-size:.88rem}
+  }
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important}
+    html{scroll-behavior:auto}
+  }
+</style>
+</head>
+<body>
+<svg class="bg-decor" aria-hidden="true" width="100%" height="100%">
+  <defs>
+    <pattern id="dots" width="34" height="34" patternUnits="userSpaceOnUse">
+      <circle cx="3" cy="3" r="2" fill="rgba(14,124,114,.14)"/>
+    </pattern>
+  </defs>
+  <rect width="100%" height="100%" fill="url(#dots)"/>
+</svg>
+
+<main class="wrap">
+  <header class="topbar">
+    <div class="mission">
+      <h1>Complete o quadrado mágico até fechar em <span class="n49">49</span></h1>
+      <p>Organize os números para que toda linha, coluna e diagonal tenha a mesma soma. São 6 fases — a última fecha em 49.</p>
+    </div>
+    <div class="top-actions">
+      <button class="btn" id="soundBtn" aria-pressed="true" aria-label="Ligar ou desligar o som">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path class="snd-waves" d="M15.5 8.5a5 5 0 0 1 0 7M18.4 5.6a9 9 0 0 1 0 12.8"/></svg>
+        <span id="soundLbl">Som ligado</span>
+      </button>
+      <button class="btn" id="howBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.3A2.6 2.6 0 1 1 12 12.6V14"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/></svg>
+        Como jogar
+      </button>
+    </div>
+  </header>
+
+  <div class="map-head">
+    <h2>Fases do desafio</h2>
+    <button class="btn teacher" id="teacherBtn" aria-pressed="false">Professor: liberar todas as fases</button>
+  </div>
+  <nav class="phase-map" id="phaseMap" aria-label="Escolher fase"></nav>
+
+  <div class="layout">
+    <section class="board-card" aria-label="Tabuleiro do quadrado mágico">
+      <div class="hud">
+        <div>
+          <div class="phase-title" id="phaseTitle">Fase 1 · Primeiro quadrado</div>
+          <div class="phase-sub" id="phaseSub">Números de 1 a 9</div>
+        </div>
+        <div class="hud-chips">
+          <span class="chip target" id="targetChip">Soma alvo: 15</span>
+          <span class="chip" aria-label="Tempo da fase">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2.5h6"/></svg>
+            <span id="timer">0:00</span>
+          </span>
+          <span class="chip" aria-label="Movimentos">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h13M13 6l6 6-6 6"/></svg>
+            <span id="moves">0 jogadas</span>
+          </span>
+        </div>
+      </div>
+
+      <div class="diag-row" id="diagRow"></div>
+      <div class="board-zone"><div class="board-grid n3" id="boardGrid" role="grid" aria-label="Casas do quadrado mágico"></div></div>
+
+      <div class="feedback" id="feedback" aria-live="polite">Toque num número da bandeja e depois numa casa vazia.</div>
+
+      <div class="tray-label">BANDEJA DE NÚMEROS — toque para selecionar</div>
+      <div class="tray" id="tray"></div>
+
+      <div class="controls">
+        <button class="ctl primary" id="hintBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 1 3.5 10.9c-.7.5-1 1.2-1 2.1h-5c0-.9-.3-1.6-1-2.1A6 6 0 0 1 12 3z"/></svg>
+          Dica <span id="hintCount"></span>
+        </button>
+        <button class="ctl" id="checkBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 12.5 5 5 10-11"/></svg>
+          Conferir
+        </button>
+        <button class="ctl" id="undoBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 5 4 9.5 8.5 14"/><path d="M4 9.5h9a7 7 0 0 1 0 14h-3"/></svg>
+          Desfazer
+        </button>
+        <button class="ctl" id="clearBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 20-4.5-4.5a2 2 0 0 1 0-2.8L12 3.2a2 2 0 0 1 2.8 0l5 5a2 2 0 0 1 0 2.8L13 18"/><path d="M7 20h13"/></svg>
+          Limpar
+        </button>
+        <button class="ctl" id="restartBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 3v4.5h-4.5"/></svg>
+          <span id="restartLbl">Reiniciar fase</span>
+        </button>
+      </div>
+    </section>
+
+    <aside class="side">
+      <section class="card" aria-label="Progresso da fase">
+        <h2>Objetivo da fase</h2>
+        <p id="goalText">Faça todas as linhas, colunas e diagonais somarem <b>15</b>.</p>
+        <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+        <div class="progress-text" id="progressText">0 de 8 somas fechadas</div>
+      </section>
+
+      <section class="card" aria-label="Placar">
+        <h2>Seu placar</h2>
+        <div class="score-row"><span class="score-big" id="totalScore">0</span><span class="lbl">pontos no total<br>(melhor resultado de cada fase)</span></div>
+        <div class="mini-stats">
+          <span>Fases vencidas: <b id="statPhases">0 de 6</b></span>
+          <span>Estrelas: <b id="statStars">0 de 18</b></span>
+        </div>
+      </section>
+
+      <section class="card tip-box" aria-label="Dica de estratégia">
+        <h2>Estratégia</h2>
+        <p id="tipText"></p>
+      </section>
+
+      <details class="card" id="howCard" open>
+        <summary>Como jogar <span class="chev" aria-hidden="true">▾</span></summary>
+        <ul class="howto">
+          <li><b>Toque num número</b> da bandeja e depois <b>numa casa vazia</b> para colocar.</li>
+          <li>Para trocar, toque num número do tabuleiro e depois em outra casa. Tocando nele de novo, ele volta para a bandeja.</li>
+          <li>As casas com <b>ponto amarelo</b> são pistas fixas: não dá para mover.</li>
+          <li>Os balões mostram a <b>soma de cada linha, coluna e diagonal</b>. Verde = fechou no alvo. Vermelho = passou ou não fechou.</li>
+          <li>Você vence quando <b>todas as somas</b> forem iguais ao alvo. Vale qualquer organização que funcione!</li>
+        </ul>
+        <div class="example" aria-label="Exemplo de quadrado mágico 3 por 3 com soma 15">
+          <span class="ex">8</span><span class="ex">1</span><span class="ex">6</span><span class="exsum">= 15</span>
+          <span class="ex">3</span><span class="ex center">5</span><span class="ex">7</span><span class="exsum">= 15</span>
+          <span class="ex">4</span><span class="ex">9</span><span class="ex">2</span><span class="exsum">= 15</span>
+          <span class="excol">15</span><span class="excol">15</span><span class="excol">15</span><span class="exsum">↘ 15</span>
+        </div>
+        <p style="margin-top:10px">No exemplo, até as diagonais somam 15. Repare: o centro (5) é um terço da soma.</p>
+      </details>
+    </aside>
+  </div>
+</main>
+
+<canvas id="confetti" aria-hidden="true"></canvas>
+
+<div class="overlay" id="overlay">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div id="modalBody"></div>
+    <div class="modal-actions" id="modalActions"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+var $ = function(id){ return document.getElementById(id); };
+
+/* ================= dados das fases =================
+   Soluções-base (quadrados mágicos clássicos). A cada partida aplicamos
+   uma rotação/espelhamento sorteado, então a organização muda. */
+function seq(start, step, count){
+  var a=[]; for(var i=0;i<count;i++) a.push(start+i*step); return a;
+}
+function scaled(base, start, step){
+  return base.map(function(v){ return start + (v-1)*step; });
+}
+var BASE3 = [8,1,6, 3,5,7, 4,9,2];                       // Lo Shu, soma 15
+var BASE4 = [16,3,2,13, 5,10,11,8, 9,6,7,12, 4,15,14,1]; // Dürer, soma 34
+var FINAL49 = [17,1,22,9, 7,14,4,24, 5,16,15,13, 20,18,8,3]; // soma 49
+
+var LEVELS = [
+  { name:"Primeiro quadrado", sub:"Números de 1 a 9", n:3, target:15,
+    solution:scaled(BASE3,1,1), clues:[0,4,5,7], par:120, base:300,
+    tip:"Comece por uma linha com só uma casa vazia: soma alvo menos a soma dos números que já estão lá é o número que falta." },
+  { name:"Subindo a soma", sub:"Números de 4 a 12", n:3, target:24,
+    solution:scaled(BASE3,4,1), clues:[2,4,7], par:150, base:350,
+    tip:"No quadrado 3×3, o número do centro vale exatamente um terço da soma alvo. Confira: 24 ÷ 3 = 8." },
+  { name:"Só números pares", sub:"2, 4, 6, … até 18", n:3, target:30,
+    solution:scaled(BASE3,2,2), clues:[0,4], par:180, base:400,
+    tip:"Números opostos em relação ao centro somam o dobro do centro. Achou um canto? O canto oposto é 2 × centro − canto." },
+  { name:"Tabuleiro 4×4", sub:"Números de 1 a 16", n:4, target:34,
+    solution:scaled(BASE4,1,1), clues:[0,1,3,4,6,9,11,14], par:300, base:500,
+    tip:"No 4×4, avance em cascata: feche primeiro as linhas, colunas e diagonais que têm só uma casa vazia." },
+  { name:"Quase lá", sub:"Números de 3 a 18", n:4, target:42,
+    solution:scaled(BASE4,3,1), clues:[0,1,6,9,12,15], par:360, base:600,
+    tip:"Se uma linha completa passar do alvo, troque um número grande dela por um menor da bandeja — e observe o efeito na coluna." },
+  { name:"O Desafio 49", sub:"Conjunto especial de números", n:4, target:49,
+    solution:FINAL49.slice(), clues:[0,1,3,6,9,14], par:420, base:800,
+    tip:"Na fase final os números não são seguidos — não tente adivinhar pela ordem. Confie nas somas: cada linha, coluna e diagonal precisa fechar em 49." }
+];
+
+/* ================= estado ================= */
+var levelIndex = 0;
+var board = [];          // valores ou null
+var fixedSet = {};       // pistas fixas
+var hintSet = {};        // revelados por dica (fixos)
+var allNumbers = [];
+var selected = null;     // {kind:'tray',value} | {kind:'cell',index}
+var moves = 0, hintsUsed = 0, reveals = 0, hintPenalty = 0;
+var elapsed = 0, playing = false, finished = false;
+var history = [];
+var pendingHint = null;  // {cell, value}
+var prevOkLines = {};
+var lastPlaced = -1, shakeCell = -1, hintTargetCell = -1;
+var bestScores = [0,0,0,0,0,0];
+var bestStars  = [0,0,0,0,0,0];
+var unlocked = 1;        // quantas fases liberadas
+var teacherMode = false;
+var soundOn = true;
+var restartArmed = false, restartTimer = null;
+
+function level(){ return LEVELS[levelIndex]; }
+function n(){ return level().n; }
+
+/* ================= utilidades ================= */
+function shuffle(a){
+  for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i];a[i]=a[j];a[j]=t; }
+  return a;
+}
+function dihedral(solution, size){
+  var t = Math.floor(Math.random()*8);
+  var out = new Array(size*size);
+  for(var r=0;r<size;r++) for(var c=0;c<size;c++){
+    var r2=r, c2=c, k;
+    for(k=0;k<(t%4);k++){ var tmp=r2; r2=c2; c2=size-1-tmp; }   // rotações
+    if(t>=4) c2 = size-1-c2;                                    // espelhamento
+    out[r2*size+c2] = solution[r*size+c];
+  }
+  return out;
+}
+function lines(){
+  var size=n(), defs=[], r,c,i;
+  for(r=0;r<size;r++){ var row=[]; for(c=0;c<size;c++) row.push(r*size+c);
+    defs.push({key:"r"+r, type:"row", idx:r, cells:row, label:"Linha "+(r+1)}); }
+  for(c=0;c<size;c++){ var col=[]; for(r=0;r<size;r++) col.push(r*size+c);
+    defs.push({key:"c"+c, type:"col", idx:c, cells:col, label:"Coluna "+(c+1)}); }
+  var d1=[], d2=[];
+  for(i=0;i<size;i++){ d1.push(i*size+i); d2.push(i*size+(size-1-i)); }
+  defs.push({key:"d1", type:"diag", idx:0, cells:d1, label:"Diagonal ↘"});
+  defs.push({key:"d2", type:"diag", idx:1, cells:d2, label:"Diagonal ↙"});
+  return defs;
+}
+function lineState(def, bd){
+  bd = bd || board;
+  var sum=0, filled=0;
+  def.cells.forEach(function(i){ if(bd[i]!=null){ sum+=bd[i]; filled++; } });
+  var complete = filled===def.cells.length;
+  return { sum:sum, filled:filled, complete:complete,
+           ok: complete && sum===level().target,
+           over: !complete && sum>=level().target,
+           bad: complete && sum!==level().target };
+}
+function trayNumbers(){
+  var used={};
+  board.forEach(function(v){ if(v!=null) used[v]=true; });
+  return allNumbers.filter(function(v){ return !used[v]; }).sort(function(a,b){return a-b;});
+}
+function fmtTime(s){
+  var m=Math.floor(s/60), r=s%60;
+  return m+":"+(r<10?"0":"")+r;
+}
+function starsHTML(k){
+  var h=""; for(var i=0;i<3;i++) h += i<k ? "★" : '<span class="off">★</span>';
+  return h;
+}
+
+/* ================= som ================= */
+var audioCtx=null;
+function tone(freq, dur, delay, type){
+  if(!soundOn) return;
+  try{
+    if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state==="suspended") audioCtx.resume();
+    var t = audioCtx.currentTime + (delay||0);
+    var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type||"sine"; o.frequency.value = freq;
+    g.gain.setValueAtTime(.16, t);
+    g.gain.exponentialRampToValueAtTime(.001, t+dur);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(t); o.stop(t+dur+.02);
+  }catch(e){}
+}
+function sndPlace(){ tone(520,.12,0,"triangle"); }
+function sndPick(){ tone(380,.08,0,"triangle"); }
+function sndLine(){ tone(660,.14,0,"triangle"); tone(880,.18,.09,"triangle"); }
+function sndBad(){ tone(180,.18,0,"sawtooth"); }
+function sndWin(){ [523,659,784,1047].forEach(function(f,i){ tone(f,.28,i*.13,"triangle"); }); }
+
+/* ================= resolvedor (dicas/conferência) =================
+   Procura uma completação válida a partir do tabuleiro atual,
+   aceitando qualquer organização mágica — não só a sorteada. */
+function solve(bd){
+  var size=n(), target=level().target, defs=lines();
+  var cellLines={};
+  defs.forEach(function(d){ d.cells.forEach(function(i){
+    (cellLines[i]=cellLines[i]||[]).push(d); }); });
+  var remaining = trayNumbersFrom(bd);
+  function trayNumbersFrom(b){
+    var used={}; b.forEach(function(v){ if(v!=null) used[v]=true; });
+    return allNumbers.filter(function(v){ return !used[v]; });
+  }
+  function candidates(b, rem, cell){
+    return rem.filter(function(v){
+      return cellLines[cell].every(function(d){
+        var sum=0, empty=0;
+        d.cells.forEach(function(i){ if(b[i]!=null) sum+=b[i]; else empty++; });
+        if(sum+v>target) return false;
+        if(empty===1) return sum+v===target;
+        if(empty===2){
+          var need=target-sum-v;
+          return need!==v && rem.indexOf(need)>=0;
+        }
+        return true;
+      });
+    });
+  }
+  function rec(b, rem){
+    var empties=[];
+    for(var i=0;i<b.length;i++) if(b[i]==null) empties.push(i);
+    if(!empties.length){
+      return defs.every(function(d){ return lineState(d,b).ok; }) ? b : null;
+    }
+    var best=null, bestCands=null;
+    for(var e=0;e<empties.length;e++){
+      var cands=candidates(b,rem,empties[e]);
+      if(!cands.length) return null;
+      if(!bestCands || cands.length<bestCands.length){ best=empties[e]; bestCands=cands; if(cands.length===1) break; }
+    }
+    for(var k=0;k<bestCands.length;k++){
+      var nb=b.slice(); nb[best]=bestCands[k];
+      var nr=rem.filter(function(v){ return v!==bestCands[k]; });
+      var r=rec(nb,nr);
+      if(r) return r;
+    }
+    return null;
+  }
+  return rec(bd.slice(), remaining);
+}
+
+/* ================= partida ================= */
+function startLevel(idx){
+  levelIndex=idx;
+  var L=level();
+  var solution=dihedral(L.solution, L.n);
+  allNumbers=L.solution.slice();
+  board=new Array(L.n*L.n).fill(null);
+  fixedSet={}; hintSet={};
+  L.clues.forEach(function(i){ board[i]=solution[i]; fixedSet[i]=true; });
+  selected=null; moves=0; hintsUsed=0; reveals=0; hintPenalty=0;
+  elapsed=0; playing=true; finished=false;
+  history=[]; pendingHint=null; lastPlaced=-1; shakeCell=-1; hintTargetCell=-1;
+  prevOkLines={};
+  lines().forEach(function(d){ if(lineState(d).ok) prevOkLines[d.key]=true; });
+  disarmRestart();
+  setFeedback("Toque num número da bandeja e depois numa casa vazia. Meta: todas as somas em "+L.target+".", "");
+  renderAll();
+}
+function pushHistory(){
+  history.push({board:board.slice(), moves:moves});
+  if(history.length>60) history.shift();
+}
+function setFeedback(msg, kind){
+  var f=$("feedback");
+  f.textContent=msg;
+  f.className="feedback"+(kind?" "+kind:"");
+}
+
+function afterMove(focusIdx){
+  moves++;
+  selected=null; pendingHint=null; hintTargetCell=-1;
+  var defs=lines(), newly=[];
+  defs.forEach(function(d){
+    var st=lineState(d);
+    if(st.ok && !prevOkLines[d.key]) newly.push(d);
+    if(st.ok) prevOkLines[d.key]=true; else delete prevOkLines[d.key];
+  });
+  var full = board.every(function(v){ return v!=null; });
+  var allOk = defs.every(function(d){ return lineState(d).ok; });
+  if(full && allOk){
+    renderAll(focusIdx);
+    win();
+    return;
+  }
+  if(full){
+    var wrong=defs.filter(function(d){ return lineState(d).bad; });
+    setFeedback("Tabuleiro cheio, mas "+wrong.length+(wrong.length===1?" soma não fechou":" somas não fecharam")+
+      " em "+level().target+" ("+wrong.map(function(d){return d.label.toLowerCase();}).join(", ")+
+      "). Toque num número para trocar de lugar.", "bad");
+    sndBad();
+  } else if(newly.length){
+    setFeedback(newly.map(function(d){return d.label;}).join(" e ")+
+      (newly.length===1?" fechou":" fecharam")+" em "+level().target+"! Continue assim.", "good");
+    sndLine();
+  } else {
+    sndPlace();
+  }
+  renderAll(focusIdx);
+}
+
+function clickCell(i){
+  if(finished) return;
+  lastPlaced=-1; shakeCell=-1;
+  var v=board[i];
+  if(fixedSet[i]){
+    shakeCell=i; sndBad();
+    setFeedback("O "+v+" é uma pista fixa da fase — ele não sai do lugar.", "bad");
+    renderAll(i); return;
+  }
+  if(hintSet[i]){
+    shakeCell=i; sndBad();
+    setFeedback("O "+v+" foi revelado pela dica e ficou fixo.", "bad");
+    renderAll(i); return;
+  }
+  if(selected && selected.kind==="tray"){
+    pushHistory();
+    board[i]=selected.value;           // se havia número, ele volta à bandeja
+    lastPlaced=i;
+    setFeedback("Número "+selected.value+" colocado. Observe as somas ao redor.", "");
+    afterMove(i); return;
+  }
+  if(selected && selected.kind==="cell"){
+    if(selected.index===i){
+      pushHistory();
+      board[i]=null; moves++;
+      selected=null; pendingHint=null;
+      setFeedback("Número "+v+" devolvido à bandeja.", "");
+      sndPick(); renderAll(i); return;
+    }
+    pushHistory();
+    var other=board[selected.index];
+    board[selected.index]=v;           // troca (v pode ser null = mover)
+    board[i]=other;
+    lastPlaced=i;
+    setFeedback(v==null ? "Número "+other+" movido." : "Números "+other+" e "+v+" trocados de lugar.", "");
+    afterMove(i); return;
+  }
+  if(v!=null){
+    selected={kind:"cell", index:i};
+    sndPick();
+    setFeedback("Número "+v+" selecionado. Toque em outra casa para trocar, ou nele de novo para devolver à bandeja.", "");
+    renderAll(i); return;
+  }
+  setFeedback("Primeiro toque num número da bandeja, depois nesta casa.", "");
+  renderAll(i);
+}
+
+function clickTray(value){
+  if(finished) return;
+  lastPlaced=-1; shakeCell=-1;
+  if(selected && selected.kind==="cell"){
+    var i=selected.index, old=board[i];
+    pushHistory();
+    board[i]=value; lastPlaced=i;
+    setFeedback("Número "+old+" trocado pelo "+value+".", "");
+    afterMove(i); return;
+  }
+  if(selected && selected.kind==="tray" && selected.value===value){
+    selected=null;
+    setFeedback("Seleção cancelada. Toque num número da bandeja.", "");
+    renderAll(); return;
+  }
+  selected={kind:"tray", value:value};
+  sndPick();
+  setFeedback("Número "+value+" selecionado — agora toque numa casa do tabuleiro.", "");
+  renderAll();
+}
+
+/* ================= dica / conferir ================= */
+var MAX_HINTS=5;
+function useHint(){
+  if(finished) return;
+  if(hintsUsed>=MAX_HINTS){
+    setFeedback("Você já usou as "+MAX_HINTS+" dicas desta fase. Use o botão Conferir para saber se ainda dá para fechar.", "bad");
+    sndBad(); return;
+  }
+  /* 2º toque na mesma dica: revela o número calculado */
+  if(pendingHint && board[pendingHint.cell]==null){
+    revealCell(pendingHint.cell, pendingHint.value, 50);
+    return;
+  }
+  var defs=lines(), target=level().target;
+  /* linha com uma casa vazia: dica de raciocínio (subtração) */
+  for(var k=0;k<defs.length;k++){
+    var d=defs[k], st=lineState(d);
+    if(!st.complete && st.filled===d.cells.length-1){
+      var cell=d.cells.filter(function(i){ return board[i]==null; })[0];
+      var need=target-st.sum;
+      if(trayNumbers().indexOf(need)>=0){
+        hintsUsed++; hintPenalty+=20;
+        pendingHint={cell:cell, value:need};
+        hintTargetCell=cell; selected=null;
+        var parts=d.cells.filter(function(i){ return board[i]!=null; })
+                         .map(function(i){ return board[i]; }).join(" + ");
+        setFeedback("Dica: na "+d.label.toLowerCase()+" falta uma casa. "+target+" − ("+parts+") = "+need+
+          ". Coloque o "+need+" na casa piscando — ou toque em Dica de novo para eu colocar (custa mais pontos).", "");
+        tone(740,.15,0,"triangle");
+        renderAll(); return;
+      }
+    }
+  }
+  /* sem linha quase pronta: resolvedor acha uma completação */
+  var sol=solve(board);
+  if(!sol){
+    hintsUsed++; hintPenalty+=20;
+    /* acha um número móvel cuja retirada volta a permitir solução */
+    var culprit=-1;
+    for(var i=0;i<board.length;i++){
+      if(board[i]!=null && !fixedSet[i] && !hintSet[i]){
+        var test=board.slice(); test[i]=null;
+        if(solve(test)){ culprit=i; break; }
+      }
+    }
+    if(culprit>=0){
+      hintTargetCell=culprit;
+      setFeedback("Dica: do jeito que está, o quadrado não fecha. O número "+board[culprit]+
+        " (casa piscando) está atrapalhando — devolva ele à bandeja e tente outro lugar.", "bad");
+    } else {
+      setFeedback("Dica: do jeito que está, o quadrado não fecha. Devolva alguns números à bandeja e reorganize.", "bad");
+    }
+    sndBad(); renderAll(); return;
+  }
+  /* revela a casa vazia da linha mais preenchida */
+  var bestCell=-1, bestFilled=-1;
+  defs.forEach(function(d){
+    var st=lineState(d);
+    if(!st.complete && st.filled>bestFilled){
+      var empty=d.cells.filter(function(i){ return board[i]==null; })[0];
+      if(empty!=null){ bestFilled=st.filled; bestCell=empty; }
+    }
+  });
+  if(bestCell>=0) revealCell(bestCell, sol[bestCell], 50);
+}
+function revealCell(cell, value, cost){
+  /* se o valor estiver em outra casa móvel, libera aquela casa */
+  var at=board.indexOf(value);
+  if(at>=0 && at!==cell){
+    if(fixedSet[at]||hintSet[at]){ setFeedback("Não consegui revelar agora. Tente reorganizar um pouco.", "bad"); return; }
+    board[at]=null;
+  }
+  board[cell]=value;
+  hintSet[cell]=true;
+  hintsUsed++; reveals++; hintPenalty+=cost;
+  pendingHint=null; hintTargetCell=-1; selected=null; lastPlaced=cell;
+  history=[]; /* dica não pode ser desfeita */
+  setFeedback("Dica aplicada: o "+value+" entrou na casa roxa e ficou fixo. (−"+cost+" pontos na fase)", "");
+  tone(880,.16,0,"triangle"); tone(1175,.2,.1,"triangle");
+  moves++;
+  var defs=lines();
+  defs.forEach(function(d){ if(lineState(d).ok) prevOkLines[d.key]=true; });
+  renderAll(cell);
+  if(board.every(function(v){return v!=null;}) && defs.every(function(d){return lineState(d).ok;})) win();
+}
+
+function checkBoard(){
+  if(finished) return;
+  var defs=lines(), target=level().target;
+  var okCount=defs.filter(function(d){ return lineState(d).ok; }).length;
+  var full=board.every(function(v){ return v!=null; });
+  if(full){
+    var wrong=defs.filter(function(d){ return lineState(d).bad; });
+    if(!wrong.length){ win(); return; }
+    setFeedback("Conferência: "+okCount+" de "+defs.length+" somas fechadas em "+target+
+      ". Não fecharam: "+wrong.map(function(d){ return d.label.toLowerCase()+" ("+lineState(d).sum+")"; }).join(", ")+".", "bad");
+    sndBad(); renderAll(); return;
+  }
+  var sol=solve(board);
+  if(sol){
+    setFeedback("Conferência: "+okCount+" de "+defs.length+" somas já fechadas em "+target+
+      ". Do jeito que está, ainda dá para completar o quadrado. Continue!", "good");
+    tone(660,.14,0,"triangle");
+  } else {
+    setFeedback("Conferência: "+okCount+" de "+defs.length+" somas fechadas. Atenção: com os números nas posições atuais, o quadrado não fecha mais — algum número precisa mudar de lugar.", "bad");
+    sndBad();
+  }
+  renderAll();
+}
+
+/* ================= vitória / pontuação ================= */
+function win(){
+  if(finished) return;
+  finished=true; playing=false;
+  var L=level();
+  var timeBonus=Math.min(200, Math.max(0, L.par-elapsed)*2);
+  var cleanBonus=hintsUsed===0?100:0;
+  var phaseScore=Math.max(50, L.base+timeBonus+cleanBonus-hintPenalty);
+  var stars = (reveals===0 && elapsed<=L.par) ? 3
+            : (reveals<=1 && elapsed<=L.par*1.8) ? 2 : 1;
+  var improved = phaseScore>bestScores[levelIndex];
+  if(improved) bestScores[levelIndex]=phaseScore;
+  if(stars>bestStars[levelIndex]) bestStars[levelIndex]=stars;
+  if(levelIndex+2>unlocked) unlocked=Math.min(LEVELS.length, levelIndex+2);
+  setFeedback("Quadrado mágico completo! Todas as somas fecharam em "+L.target+".", "good");
+  sndWin(); confettiBurst(); renderAll();
+  var allDone=bestStars.every(function(s){ return s>0; });
+  setTimeout(function(){
+    if(allDone) showFinal(phaseScore, stars, timeBonus, cleanBonus, improved);
+    else showPhaseWin(phaseScore, stars, timeBonus, cleanBonus, improved);
+  }, 950);
+}
+function totalScore(){ return bestScores.reduce(function(a,b){return a+b;},0); }
+function totalStars(){ return bestStars.reduce(function(a,b){return a+b;},0); }
+
+function medalSVG(color){
+  return '<svg class="medal" viewBox="0 0 80 80" aria-hidden="true">'+
+    '<path d="M28 4 38 26 30 32 18 10z" fill="#0e7c72"/><path d="M52 4 42 26l8 6 12-22z" fill="#e4572e"/>'+
+    '<circle cx="40" cy="50" r="24" fill="'+color+'"/><circle cx="40" cy="50" r="18.5" fill="none" stroke="rgba(255,255,255,.65)" stroke-width="2.5"/>'+
+    '<path d="m40 38 3.7 7.6 8.3 1.1-6 5.8 1.5 8.2L40 56.8l-7.5 3.9L34 52.5l-6-5.8 8.3-1.1z" fill="#fff"/></svg>';
+}
+function breakdownHTML(phaseScore, timeBonus, cleanBonus, improved){
+  var L=level();
+  var h='<div class="breakdown">';
+  h+='<div class="row"><span>Base da fase</span><b>'+L.base+'</b></div>';
+  h+='<div class="row"><span>Bônus de tempo ('+fmtTime(elapsed)+')</span><b>+'+timeBonus+'</b></div>';
+  if(cleanBonus) h+='<div class="row"><span>Bônus sem dicas</span><b>+'+cleanBonus+'</b></div>';
+  if(hintPenalty) h+='<div class="row"><span>Dicas usadas ('+hintsUsed+')</span><b>−'+hintPenalty+'</b></div>';
+  h+='<div class="row"><span>Jogadas</span><b>'+moves+'</b></div>';
+  h+='<div class="row total"><span>Pontos da fase'+(improved?"":" (seu recorde continua valendo)")+'</span><b>'+phaseScore+'</b></div>';
+  h+='<div class="row"><span>Total geral</span><b>'+totalScore()+'</b></div>';
+  return h+'</div>';
+}
+function openModal(html, actions){
+  $("modalBody").innerHTML=html;
+  var box=$("modalActions"); box.innerHTML="";
+  actions.forEach(function(a){
+    var b=document.createElement("button");
+    b.className="btn"+(a.solid?" solid":"");
+    b.textContent=a.label;
+    b.addEventListener("click", a.fn);
+    box.appendChild(b);
+  });
+  $("overlay").classList.add("open");
+  var first=box.querySelector(".solid")||box.querySelector("button");
+  if(first) first.focus();
+}
+function closeModal(){ $("overlay").classList.remove("open"); }
+
+function showPhaseWin(phaseScore, stars, timeBonus, cleanBonus, improved){
+  var L=level(), isLast=levelIndex===LEVELS.length-1;
+  var html=medalSVG("#ffb703")+
+    '<h2>'+(isLast?"Você fechou em 49!":"Fase vencida!")+'</h2>'+
+    '<p class="sub">'+L.name+' · todas as somas em '+L.target+'</p>'+
+    '<div class="stars-big" aria-label="'+stars+' de 3 estrelas">'+starsHTML(stars)+'</div>'+
+    breakdownHTML(phaseScore, timeBonus, cleanBonus, improved);
+  var actions=[];
+  if(!isLast) actions.push({label:"Próxima fase →", solid:true, fn:function(){ closeModal(); startLevel(levelIndex+1); window.scrollTo({top:0,behavior:"smooth"}); }});
+  else actions.push({label:"Completar as outras fases", solid:true, fn:function(){ closeModal(); }});
+  actions.push({label:"Repetir esta fase", fn:function(){ closeModal(); startLevel(levelIndex); }});
+  actions.push({label:"Ver o tabuleiro", fn:closeModal});
+  openModal(html, actions);
+}
+function showFinal(phaseScore, stars, timeBonus, cleanBonus, improved){
+  var ts=totalStars();
+  var medal = ts>=15 ? {c:"#ffb703", t:"Medalha de ouro!"} :
+              ts>=10 ? {c:"#b9c6cc", t:"Medalha de prata!"} :
+                       {c:"#d08a4e", t:"Medalha de bronze!"};
+  var html=medalSVG(medal.c)+
+    '<h2>Desafio 49 completo!</h2>'+
+    '<p class="sub">Você venceu as 6 fases e fechou o quadrado final em 49. '+medal.t+'</p>'+
+    '<div class="stars-big" aria-label="'+stars+' de 3 estrelas nesta fase">'+starsHTML(stars)+'</div>'+
+    breakdownHTML(phaseScore, timeBonus, cleanBonus, improved)+
+    '<p class="sub" style="margin:0">Estrelas no total: <b>'+ts+' de 18</b> · Pontuação final: <b>'+totalScore()+'</b></p>';
+  openModal(html, [
+    {label:"Jogar tudo de novo", solid:true, fn:function(){
+        closeModal();
+        bestScores=[0,0,0,0,0,0]; bestStars=[0,0,0,0,0,0]; unlocked=1;
+        startLevel(0); window.scrollTo({top:0,behavior:"smooth"});
+      }},
+    {label:"Revisitar as fases", fn:closeModal}
+  ]);
+  confettiBurst();
+}
+
+/* ================= confete ================= */
+function confettiBurst(){
+  if(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  var cv=$("confetti"), ctx=cv.getContext("2d");
+  cv.width=window.innerWidth; cv.height=window.innerHeight;
+  cv.style.display="block";
+  var colors=["#ffb703","#0e7c72","#e4572e","#2fce8f","#7c5cbf","#ffd35c"];
+  var parts=[];
+  for(var i=0;i<140;i++){
+    parts.push({ x:Math.random()*cv.width, y:-20-Math.random()*cv.height*.35,
+      w:6+Math.random()*7, h:8+Math.random()*9,
+      vy:2.2+Math.random()*3.2, vx:-1.4+Math.random()*2.8,
+      rot:Math.random()*Math.PI, vr:-.12+Math.random()*.24,
+      c:colors[i%colors.length] });
+  }
+  var start=performance.now();
+  (function frame(now){
+    ctx.clearRect(0,0,cv.width,cv.height);
+    parts.forEach(function(p){
+      p.x+=p.vx; p.y+=p.vy; p.rot+=p.vr;
+      ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot);
+      ctx.fillStyle=p.c; ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h);
+      ctx.restore();
+    });
+    if(now-start<2600) requestAnimationFrame(frame);
+    else { cv.style.display="none"; ctx.clearRect(0,0,cv.width,cv.height); }
+  })(start);
+}
+
+/* ================= renderização ================= */
+var lockSVG='<svg class="lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+var checkSVG='<svg class="check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 12.5 5 5 10-11"/></svg>';
+
+function renderPhaseMap(){
+  var map=$("phaseMap"); map.innerHTML="";
+  LEVELS.forEach(function(L,i){
+    var isUnlocked=teacherMode || i<unlocked;
+    var b=document.createElement("button");
+    b.className="phase-btn"+(i===levelIndex?" current":"")+(bestStars[i]>0?" done":"");
+    b.disabled=!isUnlocked;
+    b.setAttribute("aria-label","Fase "+(i+1)+": "+L.name+", soma alvo "+L.target+
+      (isUnlocked?"":", bloqueada")+(bestStars[i]>0?", vencida com "+bestStars[i]+" estrelas":""));
+    b.innerHTML='<span class="pnum">'+(i+1)+'</span>'+
+      (bestStars[i]>0?checkSVG:(!isUnlocked?lockSVG:""))+
+      '<span class="pname">'+L.name+'</span>'+
+      '<span class="psum">soma '+L.target+' · '+L.n+'×'+L.n+'</span>'+
+      '<span class="pstars">'+(bestStars[i]>0?starsHTML(bestStars[i]):"")+'</span>';
+    b.addEventListener("click", function(){
+      if(i!==levelIndex || finished){ startLevel(i); }
+    });
+    map.appendChild(b);
+  });
+}
+
+function sumChipHTML(def){
+  var st=lineState(def), target=level().target;
+  var cls="sum-chip"+(st.ok?" ok":st.bad?" bad":st.over?" over":"");
+  var extra="";
+  if(st.ok) extra=" ✓";
+  else if(st.bad) extra=" <small>("+(st.sum>target?"+":"")+(st.sum-target)+")</small>";
+  else if(st.filled>0) extra=" <small>/ "+target+"</small>";
+  else extra=" <small>/ "+target+"</small>";
+  return '<span class="'+cls+'" aria-label="'+def.label+': soma atual '+st.sum+' de '+target+'">'+st.sum+extra+'</span>';
+}
+
+function renderBoard(focusIdx){
+  var L=level(), size=n(), defs=lines();
+  var okCells={}, badCells={};
+  defs.forEach(function(d){
+    var st=lineState(d);
+    if(st.ok) d.cells.forEach(function(i){ okCells[i]=true; });
+    if(st.bad) d.cells.forEach(function(i){ badCells[i]=true; });
+  });
+  /* diagonais */
+  $("diagRow").innerHTML =
+    '<span aria-hidden="true" style="align-self:center;font-weight:900;color:var(--board-muted);font-size:.82rem">DIAGONAIS</span>'+
+    sumChipHTML(defs[defs.length-2]).replace('class="sum-chip','class="sum-chip diag-chip')+
+    sumChipHTML(defs[defs.length-1]).replace('class="sum-chip','class="sum-chip diag-chip');
+  /* grade + somas de linha/coluna */
+  var grid=$("boardGrid");
+  grid.className="board-grid n"+size;
+  grid.style.gridTemplateColumns="repeat("+size+",1fr) auto";
+  grid.innerHTML="";
+  for(var r=0;r<size;r++){
+    for(var c=0;c<size;c++){
+      (function(i,r,c){
+        var v=board[i];
+        var b=document.createElement("button");
+        b.className="cell"+
+          (v!=null?" filled":"")+
+          (fixedSet[i]?" fixed":"")+
+          (hintSet[i]?" hintcell":"")+
+          (selected&&selected.kind==="cell"&&selected.index===i?" selected":"")+
+          (okCells[i]?" in-ok-line":badCells[i]?" in-bad-line":"")+
+          (i===lastPlaced?" pop":"")+
+          (i===shakeCell?" shake":"")+
+          (i===hintTargetCell?" hint-target":"");
+        b.textContent=v==null?"":v;
+        b.setAttribute("role","gridcell");
+        b.setAttribute("aria-label","Linha "+(r+1)+", coluna "+(c+1)+": "+
+          (v==null?"casa vazia":v+(fixedSet[i]?", pista fixa":hintSet[i]?", revelado pela dica":"")));
+        b.setAttribute("aria-pressed", selected&&selected.kind==="cell"&&selected.index===i ? "true":"false");
+        b.addEventListener("click", function(){ clickCell(i); });
+        grid.appendChild(b);
+      })(r*size+c, r, c);
+    }
+    var rs=document.createElement("div");
+    rs.className="row-sum";
+    rs.innerHTML=sumChipHTML(defs[r]);
+    grid.appendChild(rs);
+  }
+  for(var c2=0;c2<size;c2++){
+    var cs=document.createElement("div");
+    cs.className="col-sum";
+    cs.innerHTML=sumChipHTML(defs[size+c2]);
+    grid.appendChild(cs);
+  }
+  var corner=document.createElement("div");
+  grid.appendChild(corner);
+  lastPlaced=-1; shakeCell=-1;
+  if(focusIdx!=null){
+    var cells=grid.querySelectorAll(".cell");
+    if(cells[focusIdx]) cells[focusIdx].focus({preventScroll:true});
+  }
+  /* progresso */
+  var okCount=defs.filter(function(d){ return lineState(d).ok; }).length;
+  $("progressFill").style.width=Math.round(okCount/defs.length*100)+"%";
+  $("progressText").textContent=okCount+" de "+defs.length+" somas fechadas em "+L.target;
+}
+
+function renderTray(){
+  var tray=$("tray"); tray.innerHTML="";
+  var nums=trayNumbers();
+  if(!nums.length){
+    tray.innerHTML='<span class="tray-empty">Bandeja vazia — todos os números estão no tabuleiro.</span>';
+    return;
+  }
+  nums.forEach(function(v){
+    var b=document.createElement("button");
+    b.className="tray-tile"+(selected&&selected.kind==="tray"&&selected.value===v?" selected":"");
+    b.textContent=v;
+    b.setAttribute("aria-label","Número "+v+" da bandeja");
+    b.setAttribute("aria-pressed", selected&&selected.kind==="tray"&&selected.value===v?"true":"false");
+    b.addEventListener("click", function(){ clickTray(v); });
+    tray.appendChild(b);
+  });
+}
+
+function renderAll(focusIdx){
+  var L=level();
+  $("phaseTitle").textContent="Fase "+(levelIndex+1)+" · "+L.name;
+  $("phaseSub").textContent=L.sub+" · "+L.clues.length+" pistas fixas";
+  $("targetChip").textContent="Soma alvo: "+L.target;
+  $("timer").textContent=fmtTime(elapsed);
+  $("moves").textContent=moves+(moves===1?" jogada":" jogadas");
+  $("goalText").innerHTML="Faça todas as linhas, colunas e diagonais somarem <b>"+L.target+"</b>.";
+  $("tipText").textContent=L.tip;
+  $("hintCount").textContent="("+(MAX_HINTS-hintsUsed)+" restantes)";
+  $("hintBtn").disabled=finished||hintsUsed>=MAX_HINTS;
+  $("checkBtn").disabled=finished;
+  $("undoBtn").disabled=finished||!history.length;
+  $("clearBtn").disabled=finished;
+  $("totalScore").textContent=totalScore();
+  $("statPhases").textContent=bestStars.filter(function(s){return s>0;}).length+" de 6";
+  $("statStars").textContent=totalStars()+" de 18";
+  renderPhaseMap();
+  renderBoard(focusIdx);
+  renderTray();
+}
+
+/* ================= controles ================= */
+function disarmRestart(){
+  restartArmed=false;
+  $("restartLbl").textContent="Reiniciar fase";
+  $("restartBtn").classList.remove("danger-confirm");
+  if(restartTimer){ clearTimeout(restartTimer); restartTimer=null; }
+}
+$("restartBtn").addEventListener("click", function(){
+  if(!restartArmed && (moves>0||hintsUsed>0) && !finished){
+    restartArmed=true;
+    $("restartLbl").textContent="Tem certeza? Novo sorteio";
+    $("restartBtn").classList.add("danger-confirm");
+    restartTimer=setTimeout(disarmRestart, 3200);
+    return;
+  }
+  disarmRestart();
+  startLevel(levelIndex);
+  setFeedback("Fase reiniciada com um novo sorteio das pistas. Meta: somas em "+level().target+".", "");
+});
+$("undoBtn").addEventListener("click", function(){
+  if(finished||!history.length) return;
+  var prev=history.pop();
+  board=prev.board; moves=prev.moves;
+  selected=null; pendingHint=null; hintTargetCell=-1;
+  prevOkLines={};
+  lines().forEach(function(d){ if(lineState(d).ok) prevOkLines[d.key]=true; });
+  setFeedback("Jogada desfeita.", "");
+  sndPick(); renderAll();
+});
+$("clearBtn").addEventListener("click", function(){
+  if(finished) return;
+  var any=board.some(function(v,i){ return v!=null&&!fixedSet[i]&&!hintSet[i]; });
+  if(!any){ setFeedback("Só restam as pistas fixas no tabuleiro.", ""); return; }
+  pushHistory();
+  board=board.map(function(v,i){ return (fixedSet[i]||hintSet[i])?v:null; });
+  selected=null; pendingHint=null; hintTargetCell=-1;
+  prevOkLines={};
+  lines().forEach(function(d){ if(lineState(d).ok) prevOkLines[d.key]=true; });
+  setFeedback("Tabuleiro limpo — ficaram só as pistas. Recomece a organização.", "");
+  sndPick(); renderAll();
+});
+$("hintBtn").addEventListener("click", useHint);
+$("checkBtn").addEventListener("click", checkBoard);
+$("teacherBtn").addEventListener("click", function(){
+  teacherMode=!teacherMode;
+  this.setAttribute("aria-pressed", teacherMode?"true":"false");
+  this.textContent=teacherMode?"Professor: fases liberadas ✓":"Professor: liberar todas as fases";
+  renderPhaseMap();
+});
+$("soundBtn").addEventListener("click", function(){
+  soundOn=!soundOn;
+  this.setAttribute("aria-pressed", soundOn?"true":"false");
+  $("soundLbl").textContent=soundOn?"Som ligado":"Som desligado";
+  if(soundOn) sndPick();
+});
+$("howBtn").addEventListener("click", function(){
+  var card=$("howCard");
+  card.open=true;
+  card.scrollIntoView({behavior:"smooth", block:"center"});
+});
+$("overlay").addEventListener("click", function(e){
+  if(e.target===this) closeModal();
+});
+document.addEventListener("keydown", function(e){
+  if(e.key==="Escape"){ closeModal(); selected=null; renderAll(); }
+});
+
+/* relógio da fase */
+setInterval(function(){
+  if(playing && !document.hidden){
+    elapsed++;
+    $("timer").textContent=fmtTime(elapsed);
+  }
+}, 1000);
+
+/* no celular, instruções começam recolhidas para o jogo aparecer primeiro */
+if(window.innerWidth<900) $("howCard").open=false;
+
+startLevel(0);
+})();
+</script>
+</body>
+</html>

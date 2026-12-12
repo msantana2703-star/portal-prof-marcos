@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Portal do Prof. Marcos — Jogos Educativos</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    background: linear-gradient(160deg, #0f2a5c 0%, #123a7d 45%, #0b6e8c 100%);
+    min-height: 100vh;
+    color: #1c2733;
+  }
+  header {
+    text-align: center;
+    padding: 40px 20px 26px;
+    color: #fff;
+  }
+  header .badge {
+    display: inline-block;
+    background: rgba(255,255,255,.16);
+    border: 1px solid rgba(255,255,255,.35);
+    border-radius: 999px;
+    padding: 5px 16px;
+    font-size: .82rem;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+  }
+  header h1 {
+    font-size: clamp(1.9rem, 5.5vw, 3.1rem);
+    font-weight: 800;
+    line-height: 1.12;
+    text-shadow: 0 3px 14px rgba(0,0,0,.35);
+  }
+  header h1 .pi { color: #ffd23f; }
+  header p {
+    margin-top: 10px;
+    font-size: clamp(1rem, 2.6vw, 1.18rem);
+    color: #d9e8ff;
+  }
+  main {
+    max-width: 1160px;
+    margin: 0 auto;
+    padding: 10px 18px 34px;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 18px;
+  }
+  .card {
+    background: #fff;
+    border-radius: 18px;
+    padding: 22px 20px 18px;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 10px 26px rgba(0,0,0,.28);
+    transition: transform .18s ease, box-shadow .18s ease;
+  }
+  .card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 18px 34px rgba(0,0,0,.34);
+  }
+  .icon {
+    font-size: 2.5rem;
+    line-height: 1;
+    margin-bottom: 12px;
+  }
+  .cat {
+    align-self: flex-start;
+    font-size: .72rem;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: #0b6e8c;
+    background: #e2f4fa;
+    border-radius: 999px;
+    padding: 3px 11px;
+    margin-bottom: 9px;
+  }
+  .card h2 {
+    font-size: 1.22rem;
+    font-weight: 800;
+    margin-bottom: 7px;
+    color: #123a7d;
+  }
+  .card p {
+    font-size: .95rem;
+    line-height: 1.45;
+    color: #46536a;
+    flex: 1;
+  }
+  .play {
+    margin-top: 16px;
+    display: block;
+    text-align: center;
+    text-decoration: none;
+    font-weight: 800;
+    font-size: 1rem;
+    color: #fff;
+    background: linear-gradient(90deg, #ff8a00, #ff5e3a);
+    border-radius: 12px;
+    padding: 12px;
+    box-shadow: 0 6px 16px rgba(255,94,58,.4);
+    transition: filter .15s ease, transform .15s ease;
+  }
+  .play:hover { filter: brightness(1.08); }
+  .play:active { transform: scale(.98); }
+  footer {
+    text-align: center;
+    color: #bcd4f7;
+    font-size: .9rem;
+    padding: 6px 20px 34px;
+  }
+  @media (max-width: 560px) {
+    .grid { grid-template-columns: 1fr 1fr; gap: 12px; }
+    .card { padding: 16px 14px 14px; border-radius: 15px; }
+    .icon { font-size: 2rem; margin-bottom: 9px; }
+    .card h2 { font-size: 1.02rem; }
+    .card p { font-size: .85rem; }
+    .play { padding: 10px; font-size: .92rem; }
+  }
+  @media (max-width: 380px) {
+    .grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <span class="badge">Matemática &amp; Ciências</span>
+  <h1>Portal do Prof. <span class="pi">Marcos</span></h1>
+  <p>Jogos educativos para aprender brincando. Escolha um jogo e comece!</p>
+</header>
+
+<main>
+  <div class="grid">
+
+    <article class="card">
+      <div class="icon">🕵️</div>
+      <span class="cat">Lógica e Matemática</span>
+      <h2>Equação Secreta</h2>
+      <p>Descubra a equação escondida usando pistas coloridas, em até 8 tentativas.</p>
+      <a class="play" href="equacao-secreta.html">▶ Jogar</a>
+    </article>
+
+    <article class="card">
+      <div class="icon">🔢</div>
+      <span class="cat">Lógica e operações</span>
+      <h2>Desafio 49</h2>
+      <p>Complete o quadrado mágico: linhas, colunas e diagonais com a mesma soma.</p>
+      <a class="play" href="desafio-49.html">▶ Jogar</a>
+    </article>
+
+    <article class="card">
+      <div class="icon">🔺</div>
+      <span class="cat">Cálculo mental</span>
+      <h2>Pirâmide Relâmpago</h2>
+      <p>Complete a pirâmide numérica somando os blocos vizinhos.</p>
+      <a class="play" href="piramide-relampago.html">▶ Jogar</a>
+    </article>
+
+    <article class="card">
+      <div class="icon">📐</div>
+      <span class="cat">Geometria</span>
+      <h2>Caçadores de Retângulos</h2>
+      <p>Descubra área e perímetro de jardins, piscinas, quadras e terrenos.</p>
+      <a class="play" href="cacadores-de-retangulos.html">▶ Jogar</a>
+    </article>
+
+    <article class="card">
+      <div class="icon">⚖️</div>
+      <span class="cat">Álgebra</span>
+      <h2>Balança Misteriosa</h2>
+      <p>Descubra o valor do x mantendo a balança em equilíbrio.</p>
+      <a class="play" href="balanca-misteriosa.html">▶ Jogar</a>
+    </article>
+
+    <article class="card">
+      <div class="icon">🗼</div>
+      <span class="cat">Operações</span>
+      <h2>Torre das Operações</h2>
+      <p>Combine números e operações para alcançar o resultado-alvo.</p>
+      <a class="play" href="torre-das-operacoes.html">▶ Jogar</a>
+    </article>
+
+    <article class="card">
+      <div class="icon">⚡</div>
+      <span class="cat">Geometria</span>
+      <h2>Circuito Lógico</h2>
+      <p>Complete os circuitos calculando perímetros e medidas.</p>
+      <a class="play" href="circuito-logico.html">▶ Jogar</a>
+    </article>
+
+    <article class="card">
+      <div class="icon">🫀</div>
+      <span class="cat">Ciências</span>
+      <h2>Anatomia em Ação</h2>
+      <p>Posicione os órgãos no corpo humano e aprenda a função de cada um.</p>
+      <a class="play" href="anatomia-em-acao.html">▶ Jogar</a>
+    </article>
+
+    <article class="card">
+      <div class="icon">⬡</div>
+      <span class="cat">Números e adição</span>
+      <h2>Hexa-Soma</h2>
+      <p>Escolha três números no hexágono para alcançar a soma-alvo.</p>
+      <a class="play" href="hexa-soma.html">▶ Jogar</a>
+    </article>
+
+    <article class="card">
+      <div class="icon">🔍</div>
+      <span class="cat">Lógica e equações</span>
+      <h2>Igualdade Secreta</h2>
+      <p>Investigue as pistas e descubra a igualdade matemática correta.</p>
+      <a class="play" href="igualdade-secreta.html">▶ Jogar</a>
+    </article>
+
+    <article class="card">
+      <div class="icon">🎲</div>
+      <span class="cat">Probabilidade</span>
+      <h2>Dados da Sorte</h2>
+      <p>Preveja a soma dos dados e descubra por que o 7 aparece mais.</p>
+      <a class="play" href="dados-da-sorte.html">▶ Jogar</a>
+    </article>
+
+    <article class="card">
+      <div class="icon">🎯</div>
+      <span class="cat">Estratégia numérica</span>
+      <h2>Desafio 13</h2>
+      <p>Some 1, 2 ou 3 e seja quem completa exatamente 13.</p>
+      <a class="play" href="desafio-13.html">▶ Jogar</a>
+    </article>
+
+    <article class="card">
+      <div class="icon">🧊</div>
+      <span class="cat">Geometria e volume</span>
+      <h2>Cubo Oculto</h2>
+      <p>Investigue as estruturas de cubinhos e descubra o volume dos sólidos.</p>
+      <a class="play" href="cubo-oculto.html">▶ Jogar</a>
+    </article>
+
+    <article class="card">
+      <div class="icon">🏃</div>
+      <span class="cat">Ciências</span>
+      <h2>Operação Corpo em Equilíbrio</h2>
+      <p>Corra com a Lia resolvendo situações sobre o corpo humano.</p>
+      <a class="play" href="operacao-corpo-em-equilibrio.html">▶ Jogar</a>
+    </article>
+
+    <article class="card">
+      <div class="icon">🏰</div>
+      <span class="cat">Matemática • Arena</span>
+      <h2>Math Royale</h2>
+      <p>Batalha de arena de 3 minutos: acerte a conta, solte a tropa e derrube as torres.</p>
+      <a class="play" href="math-royale.html">▶ Jogar</a>
+    </article>
+
+    <article class="card">
+      <div class="icon">🏁</div>
+      <span class="cat">Lógica e Matemática</span>
+      <h2>Corrida das Regras</h2>
+      <p>Corra numa pista de 6 corredores e descubra a regra secreta dos múltiplos de 3.</p>
+      <a class="play" href="corrida-das-regras.html">▶ Jogar</a>
+    </article>
+
+    <article class="card">
+      <div class="icon">🧩</div>
+      <span class="cat">Lógica e dedução</span>
+      <h2>Número Secreto</h2>
+      <p>Investigue e descubra o número secreto cruzando as pistas matemáticas.</p>
+      <a class="play" href="numero-secreto.html">▶ Jogar</a>
+    </article>
+
+    <article class="card">
+      <div class="icon">🟦</div>
+      <span class="cat">Geometria espacial</span>
+      <h2>Domínio Geométrico</h2>
+      <p>Gire e encaixe peças para conquistar mais território no tabuleiro.</p>
+      <a class="play" href="dominio-geometrico.html">▶ Jogar</a>
+    </article>
+
+    <article class="card">
+      <div class="icon">⚔️</div>
+      <span class="cat">Operações e expressões</span>
+      <h2>Batalha das Equações</h2>
+      <p>Capitão Pi contra o Robô Delta: monte expressões e atinja o resultado-alvo.</p>
+      <a class="play" href="batalha-das-equacoes.html">▶ Jogar</a>
+    </article>
+
+    <article class="card">
+      <div class="icon">⬢</div>
+      <span class="cat">Cálculo mental e memória</span>
+      <h2>Hexágono — Memória Numérica</h2>
+      <p>Memorize os números e encontre três que somam o alvo.</p>
+      <a class="play" href="hexagono-memoria-numerica.html">▶ Jogar</a>
+    </article>
+
+  </div>
+</main>
+
+<footer>Portal do Prof. Marcos — jogos de Matemática e Ciências para a sala de aula.</footer>
+</body>
+</html>

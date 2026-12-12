@@ -1,0 +1,935 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Dados da Sorte</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet" />
+    <style>
+      button { min-height: 2.75rem; font: inherit; cursor: pointer; }
+      body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+      * { box-sizing: border-box; }
+      :root{
+        --bg:#dcebe8; --bg2:#cfe3de; --card:#ffffff; --ink:#17313a; --muted:#5b737c;
+        --line:#c9dcd8; --felt:#0e5b4d; --felt2:#0a463b; --gold:#f4b63f; --gold-ink:#7a4d00;
+        --coral:#ef6351; --blue:#2f7fc4; --good:#1d9e75; --bad:#d64545; --chip:#eef5f3;
+        --bar:#2f7fc4; --bar-hit:#f4b63f; --shadow:0 10px 28px rgba(16,55,50,.16);
+      }
+      @media (prefers-color-scheme: dark){
+        :root{
+          --bg:#0c1a20; --bg2:#0a151b; --card:#15262e; --ink:#eaf4f2; --muted:#9db8bc;
+          --line:#27414a; --felt:#0d5c4c; --felt2:#083f34; --chip:#1b323c;
+          --shadow:0 10px 28px rgba(0,0,0,.45);
+        }
+      }
+      body{
+        margin:0; color:var(--ink);
+        font-family:"Nunito",system-ui,sans-serif;
+        background:
+          radial-gradient(700px 380px at 15% -5%, rgba(244,182,63,.20), transparent 60%),
+          radial-gradient(700px 420px at 95% 0%, rgba(47,127,196,.18), transparent 60%),
+          linear-gradient(180deg,var(--bg),var(--bg2));
+        min-height:100vh;
+      }
+      .wrap{max-width:1180px;margin:0 auto;padding:14px 14px 34px;}
+      h1,h2,h3,.display{font-family:"Baloo 2","Nunito",sans-serif;}
+      .game-title{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px;margin:2px 2px 12px;}
+      .game-title h1{margin:0;font-size:2rem;line-height:1.1;}
+      .game-title p{margin:0;color:var(--muted);font-weight:800;}
+      /* ---------- topo / placar ---------- */
+      .topbar{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch;margin-bottom:12px;}
+      .stat{
+        flex:1 1 120px;background:var(--card);border:1px solid var(--line);border-radius:16px;
+        padding:8px 14px;box-shadow:var(--shadow);display:flex;flex-direction:column;justify-content:center;
+      }
+      .stat small{font-size:.72rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);}
+      .stat strong{font-family:"Baloo 2",sans-serif;font-size:1.55rem;line-height:1.1;}
+      .stat .flame{color:var(--coral);}
+      .btn-restart{
+        flex:0 0 auto;align-self:center;border:2px solid var(--line);background:var(--card);color:var(--ink);
+        border-radius:14px;padding:10px 16px;font-weight:900;box-shadow:var(--shadow);
+      }
+      .btn-restart:hover{border-color:var(--coral);color:var(--coral);}
+      details.how{
+        background:var(--card);border:1px solid var(--line);border-radius:16px;padding:6px 16px;
+        margin-bottom:12px;box-shadow:var(--shadow);
+      }
+      details.how summary{cursor:pointer;font-weight:900;padding:8px 0;min-height:2.25rem;}
+      details.how ol{margin:4px 0 12px;padding-left:22px;line-height:1.55;}
+      details.how p{margin:0 0 12px;line-height:1.55;color:var(--muted);font-weight:700;}
+      /* ---------- layout ---------- */
+      .grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px;align-items:start;}
+      @media (max-width:880px){ .grid{grid-template-columns:1fr;} }
+      .card{background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);padding:16px;}
+      .card + .card{margin-top:14px;}
+      .card h2{margin:0 0 4px;font-size:1.25rem;}
+      .card .sub{margin:0 0 12px;color:var(--muted);font-weight:700;font-size:.92rem;line-height:1.45;}
+      /* ---------- mesa ---------- */
+      .board{padding:0;overflow:hidden;}
+      .phasebar{
+        display:flex;flex-wrap:wrap;gap:6px 12px;align-items:baseline;justify-content:space-between;
+        padding:14px 18px 10px;
+      }
+      .phasebar h2{margin:0;font-size:1.35rem;}
+      .phasebar .goal{color:var(--muted);font-weight:800;font-size:.92rem;}
+      .progress{display:flex;gap:3px;padding:0 18px 14px;}
+      .progress i{flex:1;height:9px;border-radius:99px;background:var(--chip);border:1px solid var(--line);}
+      .progress i.done{background:var(--good);border-color:var(--good);}
+      .progress i.miss{background:var(--coral);border-color:var(--coral);}
+      .progress i.now{background:var(--gold);border-color:var(--gold);}
+      .felt{
+        margin:0 14px;border-radius:20px;position:relative;overflow:hidden;
+        background:
+          radial-gradient(420px 200px at 50% 30%, rgba(255,255,255,.14), transparent 65%),
+          repeating-linear-gradient(45deg, rgba(255,255,255,.025) 0 6px, transparent 6px 12px),
+          linear-gradient(180deg,var(--felt),var(--felt2));
+        border:6px solid #7a4a21;
+        box-shadow:inset 0 0 0 2px rgba(244,182,63,.35), inset 0 18px 34px rgba(0,0,0,.35);
+        padding:30px 12px 26px;
+      }
+      .dice-row{display:flex;align-items:center;justify-content:center;gap:clamp(10px,4vw,34px);}
+      .plus{font-family:"Baloo 2",sans-serif;font-size:2.2rem;font-weight:800;color:rgba(255,255,255,.75);}
+      .sum-bubble{
+        min-width:76px;height:76px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;
+        background:var(--gold);color:#4a2f00;border:4px solid #fff3d6;
+        box-shadow:0 8px 20px rgba(0,0,0,.35);font-family:"Baloo 2",sans-serif;
+      }
+      .sum-bubble small{font-size:.6rem;font-weight:900;letter-spacing:.1em;text-transform:uppercase;line-height:1;}
+      .sum-bubble strong{font-size:2rem;line-height:1;}
+      .sum-bubble.pop{animation:pop .45s cubic-bezier(.2,1.6,.4,1);}
+      @keyframes pop{0%{transform:scale(.6);}60%{transform:scale(1.18);}100%{transform:scale(1);}}
+      /* dados 3D */
+      .scene{--d:104px;width:var(--d);height:var(--d);perspective:640px;flex:0 0 auto;}
+      @media (max-width:560px){
+        .scene{--d:66px;} .sum-bubble{min-width:56px;height:56px;border-width:3px;}
+        .sum-bubble strong{font-size:1.35rem;} .sum-bubble small{font-size:.52rem;}
+        .dice-row{gap:6px;} .plus{font-size:1.4rem;} .felt{margin:0 10px;padding:24px 6px 20px;}
+        .felt .shadow-row i{width:58px;}
+      }
+      .tilt{width:100%;height:100%;transform-style:preserve-3d;transform:rotateX(-14deg) rotateY(-20deg);}
+      .scene.b .tilt{transform:rotateX(-14deg) rotateY(20deg);}
+      .cube{width:100%;height:100%;position:relative;transform-style:preserve-3d;transition:transform .95s cubic-bezier(.12,.8,.24,1);}
+      .face{
+        position:absolute;inset:0;border-radius:18%;
+        display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);
+        padding:13%;
+        box-shadow:inset 0 0 0 2px rgba(0,0,0,.10), inset -8px -10px 18px rgba(0,0,0,.14), inset 8px 10px 18px rgba(255,255,255,.55);
+        backface-visibility:hidden;
+      }
+      .scene.a .face{background:linear-gradient(145deg,#ffffff,#e8e2d4);}
+      .scene.b .face{background:linear-gradient(145deg,#ff8a70,#e04e38);}
+      .pip{width:78%;height:78%;margin:auto;border-radius:50%;background:radial-gradient(circle at 35% 30%,#4a5a63,#14232b 70%);box-shadow:inset 0 2px 4px rgba(0,0,0,.6);}
+      .scene.b .pip{background:radial-gradient(circle at 35% 30%,#ffffff,#ffe9e2 75%);box-shadow:inset 0 2px 4px rgba(120,20,0,.35);}
+      .scene.rolling{animation:jump .95s ease;}
+      @keyframes jump{0%{transform:translateY(0) rotate(0);}25%{transform:translateY(-34px) rotate(-7deg);}55%{transform:translateY(4px) rotate(5deg);}75%{transform:translateY(-14px) rotate(-3deg);}100%{transform:translateY(0) rotate(0);}}
+      .felt .shadow-row{display:flex;justify-content:center;gap:clamp(46px,14vw,150px);margin-top:14px;}
+      .felt .shadow-row i{width:92px;height:14px;border-radius:50%;background:rgba(0,0,0,.35);filter:blur(3px);}
+      /* feedback */
+      .feedback{
+        margin:14px 18px 0;border-radius:16px;padding:12px 16px;font-weight:800;line-height:1.5;
+        background:var(--chip);border:1px solid var(--line);min-height:3.4rem;
+      }
+      .feedback.good{background:rgba(29,158,117,.15);border-color:var(--good);}
+      .feedback.bad{background:rgba(214,69,69,.13);border-color:var(--bad);}
+      .feedback.near{background:rgba(244,182,63,.18);border-color:var(--gold);}
+      .feedback .pts{font-family:"Baloo 2",sans-serif;}
+      /* previsão */
+      .predict{padding:14px 18px 4px;}
+      .predict h3{margin:0 0 10px;font-size:1.1rem;}
+      .ranges{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
+      @media (max-width:480px){ .ranges{grid-template-columns:1fr;} }
+      .range-btn,.sum-btn{
+        border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:16px;
+        padding:10px 8px;font-weight:900;text-align:center;transition:transform .12s,border-color .12s,background .12s;
+      }
+      .range-btn .big{font-family:"Baloo 2",sans-serif;font-size:1.5rem;display:block;line-height:1.15;}
+      .range-btn small,.sum-btn small{display:block;color:var(--muted);font-weight:800;font-size:.78rem;margin-top:2px;}
+      .range-btn .reward,.sum-btn .reward{color:var(--gold-ink);background:rgba(244,182,63,.22);border-radius:99px;padding:1px 8px;display:inline-block;margin-top:5px;font-size:.78rem;}
+      @media (prefers-color-scheme: dark){ .range-btn .reward,.sum-btn .reward{color:var(--gold);} }
+      .sums{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;}
+      @media (max-width:480px){ .sums{grid-template-columns:repeat(4,1fr);} }
+      .sum-btn .big{font-family:"Baloo 2",sans-serif;font-size:1.45rem;display:block;line-height:1.1;}
+      .prob-track{height:7px;border-radius:99px;background:var(--chip);margin-top:6px;overflow:hidden;}
+      .prob-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--blue),var(--good));}
+      .range-btn:hover,.sum-btn:hover{border-color:var(--blue);transform:translateY(-2px);}
+      .range-btn.selected,.sum-btn.selected{border-color:var(--gold);background:rgba(244,182,63,.16);box-shadow:0 0 0 2px var(--gold) inset;}
+      .range-btn:disabled,.sum-btn:disabled{opacity:.55;cursor:not-allowed;transform:none;}
+      .actions{padding:14px 18px 18px;display:flex;gap:10px;flex-wrap:wrap;}
+      .btn-main{
+        flex:1 1 220px;border:none;border-radius:16px;padding:14px 20px;
+        font-family:"Baloo 2",sans-serif;font-size:1.3rem;font-weight:800;color:#fff;
+        background:linear-gradient(180deg,#f0735c,#d6452f);box-shadow:0 8px 0 #9c2b1a,0 14px 24px rgba(0,0,0,.25);
+        transition:transform .1s,box-shadow .1s,opacity .15s;
+      }
+      .btn-main:hover:not(:disabled){transform:translateY(-2px);}
+      .btn-main:active:not(:disabled){transform:translateY(5px);box-shadow:0 3px 0 #9c2b1a;}
+      .btn-main:disabled{opacity:.45;cursor:not-allowed;box-shadow:0 8px 0 rgba(0,0,0,.25);}
+      .btn-main.next{background:linear-gradient(180deg,#27b58a,#14805f);box-shadow:0 8px 0 #0b5a41,0 14px 24px rgba(0,0,0,.25);}
+      .hint{align-self:center;color:var(--muted);font-weight:800;font-size:.9rem;}
+      /* ---------- gráfico ---------- */
+      .tabs{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;}
+      .tab{border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:7px 16px;font-weight:900;}
+      .tab.selected{border-color:var(--blue);background:rgba(47,127,196,.14);}
+      .chart{display:flex;align-items:flex-end;gap:5px;height:190px;padding-top:22px;border-bottom:3px solid var(--line);}
+      .col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;position:relative;min-width:0;}
+      .col .val{font-size:.78rem;font-weight:900;margin-bottom:3px;}
+      .col .barwrap{width:100%;max-width:34px;height:100%;position:relative;display:flex;align-items:flex-end;}
+      .col .bar{width:100%;border-radius:7px 7px 0 0;background:linear-gradient(180deg,#57a7dd,var(--bar));min-height:3px;transition:height .5s ease;}
+      .col.hot .bar{background:linear-gradient(180deg,#ffd166,var(--gold));}
+      .col .expected{position:absolute;left:-3px;right:-3px;height:3px;border-radius:99px;background:var(--coral);box-shadow:0 0 0 1px var(--card);}
+      .chart-labels{display:flex;gap:5px;margin-top:6px;}
+      .chart-labels span{flex:1;text-align:center;font-weight:900;font-size:.85rem;color:var(--muted);}
+      .legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:10px;font-size:.85rem;font-weight:800;color:var(--muted);}
+      .legend i{display:inline-block;width:16px;height:10px;border-radius:3px;vertical-align:-1px;margin-right:5px;background:var(--bar);}
+      .legend i.exp{height:3px;background:var(--coral);vertical-align:middle;}
+      .sim-controls{display:none;gap:8px;flex-wrap:wrap;margin-top:12px;}
+      .sim-controls.on{display:flex;}
+      .btn-soft{border:2px solid var(--line);background:var(--chip);color:var(--ink);border-radius:12px;padding:8px 14px;font-weight:900;}
+      .btn-soft:hover{border-color:var(--blue);}
+      /* ---------- histórico ---------- */
+      .history{display:flex;flex-wrap:wrap;gap:7px;}
+      .history .empty{color:var(--muted);font-weight:800;}
+      .hchip{
+        border-radius:12px;padding:6px 10px;font-size:.85rem;font-weight:900;border:1.5px solid var(--line);background:var(--chip);
+      }
+      .hchip.hit{border-color:var(--good);background:rgba(29,158,117,.14);}
+      .hchip.miss{border-color:var(--bad);background:rgba(214,69,69,.10);}
+      .hchip.near{border-color:var(--gold);background:rgba(244,182,63,.16);}
+      /* ---------- explorador de combinações ---------- */
+      .combo-sums{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;}
+      .combo-sums button{
+        width:44px;height:44px;border-radius:12px;border:2px solid var(--line);background:var(--card);
+        color:var(--ink);font-family:"Baloo 2",sans-serif;font-size:1.1rem;font-weight:800;
+      }
+      .combo-sums button.selected{border-color:var(--gold);background:rgba(244,182,63,.2);box-shadow:0 0 0 2px var(--gold) inset;}
+      .combo-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;max-width:380px;}
+      .combo-grid .cell{
+        aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:9px;
+        background:var(--chip);color:var(--muted);font-weight:900;font-size:.92rem;border:1px solid var(--line);
+        transition:background .2s,color .2s,transform .2s;
+      }
+      .combo-grid .cell.on{background:var(--gold);color:#4a2f00;border-color:#d99a1f;transform:scale(1.06);}
+      .combo-text{margin:12px 0 0;line-height:1.55;font-weight:700;}
+      .combo-text strong{font-family:"Baloo 2",sans-serif;}
+      /* ---------- modal quiz / resultado ---------- */
+      .overlay{
+        position:fixed;inset:0;background:rgba(8,24,30,.66);backdrop-filter:blur(3px);
+        display:none;align-items:center;justify-content:center;padding:16px;z-index:50;overflow-y:auto;
+      }
+      .overlay.on{display:flex;}
+      .modal{
+        background:var(--card);color:var(--ink);border-radius:24px;max-width:560px;width:100%;
+        padding:24px;box-shadow:0 24px 60px rgba(0,0,0,.4);margin:auto;
+      }
+      .modal h2{margin:0 0 6px;font-size:1.7rem;}
+      .modal .sub{color:var(--muted);font-weight:700;line-height:1.5;margin:0 0 16px;}
+      .quiz-opt{
+        display:block;width:100%;text-align:left;border:2px solid var(--line);background:var(--card);color:var(--ink);
+        border-radius:14px;padding:13px 16px;font-weight:900;margin-bottom:10px;line-height:1.4;
+      }
+      .quiz-opt:hover:not(:disabled){border-color:var(--blue);}
+      .quiz-opt.right{border-color:var(--good);background:rgba(29,158,117,.15);}
+      .quiz-opt.wrong{border-color:var(--bad);background:rgba(214,69,69,.12);}
+      .quiz-feedback{border-radius:14px;padding:12px 16px;font-weight:800;line-height:1.5;background:var(--chip);border:1px solid var(--line);margin-bottom:14px;display:none;}
+      .quiz-feedback.on{display:block;}
+      .medal{font-size:4.2rem;text-align:center;line-height:1.1;}
+      .result-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0;}
+      .result-grid .r{background:var(--chip);border:1px solid var(--line);border-radius:16px;padding:12px;text-align:center;}
+      .result-grid small{display:block;font-size:.72rem;font-weight:900;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);}
+      .result-grid strong{font-family:"Baloo 2",sans-serif;font-size:1.6rem;}
+      .modal .btn-main{width:100%;flex:none;}
+      .btn-ghost{width:100%;margin-top:10px;border:2px solid var(--line);background:transparent;color:var(--ink);border-radius:14px;padding:11px;font-weight:900;}
+      .confetti{position:fixed;inset:0;pointer-events:none;z-index:60;overflow:hidden;}
+      .confetti i{position:absolute;top:-14px;width:10px;height:16px;border-radius:3px;animation:fall linear forwards;}
+      @keyframes fall{to{transform:translateY(110vh) rotate(720deg);}}
+      @media (prefers-reduced-motion: reduce){
+        .cube{transition-duration:.05s;} .scene.rolling,.sum-bubble.pop{animation:none;}
+        .col .bar{transition:none;}
+      }
+      :focus-visible{outline:3px solid var(--blue);outline-offset:2px;}
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="game-title">
+        <h1>Dados da Sorte</h1>
+        <p>Probabilidade com dois dados — preveja a soma e descubra por que o 7 aparece mais.</p>
+      </header>
+      <!-- placar -->
+      <div class="topbar" aria-label="Placar da partida">
+        <div class="stat"><small>Pontos</small><strong id="st-points">0</strong></div>
+        <div class="stat"><small>Rodada</small><strong id="st-round">1 de 20</strong></div>
+        <div class="stat"><small>Acertos</small><strong id="st-hits">0</strong></div>
+        <div class="stat"><small>Sequência</small><strong><span class="flame" aria-hidden="true">▲</span> <span id="st-streak">0</span></strong></div>
+        <button class="btn-restart" id="btn-restart" type="button">↺ Reiniciar</button>
+      </div>
+
+      <details class="how">
+        <summary>Como jogar</summary>
+        <ol>
+          <li><strong>Preveja</strong> a soma dos dois dados antes de lançar.</li>
+          <li>Toque em <strong>Lançar os dados</strong> e veja o resultado.</li>
+          <li>Quanto <strong>mais rara</strong> a soma, <strong>mais pontos</strong> ela vale. Errar por 1 ainda rende 3 pontos de “quase lá”.</li>
+          <li>São <strong>20 rodadas em 3 fases</strong>: primeiro você prevê uma faixa, depois a soma exata com ajuda das probabilidades e, no fim, a soma exata valendo o dobro — sem ajuda!</li>
+          <li>Depois das rodadas, responda ao <strong>Desafio Final</strong> de probabilidade.</li>
+        </ol>
+        <p>Observe o gráfico de frequências e o explorador de combinações: eles mostram por que algumas somas aparecem muito mais que outras.</p>
+      </details>
+
+      <div class="grid">
+        <!-- mesa de jogo -->
+        <section class="card board" aria-label="Mesa de jogo">
+          <div class="phasebar">
+            <h2 id="phase-title">Fase 1 · Aquecimento</h2>
+            <span class="goal" id="phase-goal">Preveja a faixa da soma</span>
+          </div>
+          <div class="progress" id="progress" aria-hidden="true"></div>
+
+          <div class="felt">
+            <div class="dice-row">
+              <div class="scene a" id="scene-a"><div class="tilt"><div class="cube" id="die-a" role="img" aria-label="Dado branco mostrando 3"></div></div></div>
+              <div class="plus" aria-hidden="true">+</div>
+              <div class="scene b" id="scene-b"><div class="tilt"><div class="cube" id="die-b" role="img" aria-label="Dado vermelho mostrando 4"></div></div></div>
+              <div class="plus" aria-hidden="true">=</div>
+              <div class="sum-bubble" id="sum-bubble"><small>Soma</small><strong id="sum-value">?</strong></div>
+            </div>
+            <div class="shadow-row" aria-hidden="true"><i></i><i></i></div>
+          </div>
+
+          <div class="feedback" id="feedback" aria-live="polite">
+            Os dados mostram 3 + 4 = 7 — a soma mais provável de todas! Faça sua previsão e lance para começar.
+          </div>
+
+          <div class="predict">
+            <h3 id="predict-title">Sua previsão</h3>
+            <div id="predict-area"></div>
+          </div>
+
+          <div class="actions">
+            <button class="btn-main" id="btn-action" type="button" disabled>Lançar os dados</button>
+            <span class="hint" id="action-hint">Escolha uma previsão primeiro</span>
+          </div>
+        </section>
+
+        <!-- painel lateral -->
+        <div>
+          <section class="card" aria-label="Gráfico de frequências">
+            <h2>Frequência das somas</h2>
+            <p class="sub" id="chart-sub">Quantas vezes cada soma saiu na sua partida. A marquinha vermelha é o esperado pela probabilidade.</p>
+            <div class="tabs" role="tablist">
+              <button class="tab selected" id="tab-game" type="button">Minha partida</button>
+              <button class="tab" id="tab-sim" type="button">Simulação livre</button>
+            </div>
+            <div class="chart" id="chart"></div>
+            <div class="chart-labels" id="chart-labels"></div>
+            <div class="legend">
+              <span><i></i>Vezes que saiu</span>
+              <span><i class="exp"></i>Esperado pela probabilidade</span>
+            </div>
+            <div class="sim-controls" id="sim-controls">
+              <button class="btn-soft" id="sim-36" type="button">Lançar 36 vezes</button>
+              <button class="btn-soft" id="sim-100" type="button">Lançar 100 vezes</button>
+              <button class="btn-soft" id="sim-clear" type="button">Limpar simulação</button>
+            </div>
+          </section>
+
+          <section class="card" aria-label="Histórico de rodadas">
+            <h2>Histórico</h2>
+            <p class="sub">Sua previsão → soma que saiu, rodada a rodada.</p>
+            <div class="history" id="history"><span class="empty">Nenhum lançamento ainda.</span></div>
+          </section>
+
+          <section class="card" aria-label="Por que algumas somas são mais prováveis">
+            <h2>Por que o 7 aparece mais?</h2>
+            <p class="sub">Existem 36 combinações possíveis (6 × 6). Toque em uma soma e veja quantas combinações geram esse resultado.</p>
+            <div class="combo-sums" id="combo-sums"></div>
+            <div class="combo-grid" id="combo-grid" aria-hidden="true"></div>
+            <p class="combo-text" id="combo-text"></p>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <!-- modal: desafio final / resultado -->
+    <div class="overlay" id="overlay">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div id="modal-content"></div>
+      </div>
+    </div>
+    <div class="confetti" id="confetti" aria-hidden="true"></div>
+
+    <script>
+      "use strict";
+      /* ================= dados do jogo ================= */
+      var WAYS = {2:1,3:2,4:3,5:4,6:5,7:6,8:5,9:4,10:3,11:2,12:1}; // combinações em 36
+      var POINTS = {2:60,3:30,4:20,5:15,6:12,7:10,8:12,9:15,10:20,11:30,12:60};
+      var TOTAL_ROUNDS = 20;
+      var RANGES = [
+        {id:"baixa", label:"2 a 6",  min:2, max:6,  ways:15, points:10},
+        {id:"media", label:"7",      min:7, max:7,  ways:6,  points:25},
+        {id:"alta",  label:"8 a 12", min:8, max:12, ways:15, points:10}
+      ];
+      var QUIZ = [
+        {
+          q:"Qual é a soma mais provável ao lançar dois dados?",
+          opts:["6","7","8","12"], right:1,
+          why:"O 7 tem 6 combinações possíveis (1+6, 2+5, 3+4, 4+3, 5+2, 6+1) em 36 — mais do que qualquer outra soma."
+        },
+        {
+          q:"Qual é a probabilidade de sair a soma 2?",
+          opts:["2 em 36","1 em 12","1 em 36","6 em 36"], right:2,
+          why:"Só existe uma combinação que soma 2: 1+1. Por isso a probabilidade é 1 em 36 (cerca de 2,8%)."
+        },
+        {
+          q:"O 7 saiu três vezes seguidas. Na próxima rodada, ele está…",
+          opts:["Mais provável, porque está “quente”","Menos provável, porque já saiu muito","Com a mesma probabilidade de sempre: 6 em 36","Impossível de sair de novo"], right:2,
+          why:"Dados não têm memória! Cada lançamento é independente: a probabilidade do 7 continua sendo 6 em 36."
+        }
+      ];
+
+      var state;
+      function freshState(){
+        return {
+          round:1, points:0, hits:0, streak:0, bestStreak:0,
+          prediction:null, rolling:false, awaitingNext:false, finished:false, completed:false,
+          freq:{}, history:[], quizIndex:0, quizPoints:0
+        };
+      }
+      var sim = {freq:{}, total:0};
+      var chartMode = "game";
+      var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      function $(id){ return document.getElementById(id); }
+      function pct(ways){ return (ways/36*100).toFixed(1).replace(".",",") + "%"; }
+      function phaseOf(round){
+        if (round <= 6)  return {n:1, title:"Fase 1 · Aquecimento", goal:"Preveja a faixa da soma", type:"range"};
+        if (round <= 14) return {n:2, title:"Fase 2 · Soma exata", goal:"Preveja a soma exata — as barrinhas mostram a probabilidade", type:"exact", help:true, mult:1};
+        return {n:3, title:"Fase 3 · Mestre da probabilidade", goal:"Soma exata valendo o dobro, sem ajuda!", type:"exact", help:false, mult:2};
+      }
+
+      /* ================= dados 3D ================= */
+      var PIPS = {
+        1:[4], 2:[0,8], 3:[0,4,8], 4:[0,2,6,8], 5:[0,2,4,6,8], 6:[0,2,3,5,6,8]
+      };
+      // faces do cubo: frente, trás, direita, esquerda, topo, base (opostas somam 7)
+      var FACES = [
+        {v:1, t:"translateZ(calc(var(--d)/2))"},
+        {v:6, t:"rotateY(180deg) translateZ(calc(var(--d)/2))"},
+        {v:3, t:"rotateY(90deg) translateZ(calc(var(--d)/2))"},
+        {v:4, t:"rotateY(-90deg) translateZ(calc(var(--d)/2))"},
+        {v:2, t:"rotateX(90deg) translateZ(calc(var(--d)/2))"},
+        {v:5, t:"rotateX(-90deg) translateZ(calc(var(--d)/2))"}
+      ];
+      var SHOW = { // rotação que traz cada valor para a frente
+        1:[0,0], 6:[0,180], 3:[0,-90], 4:[0,90], 2:[-90,0], 5:[90,0]
+      };
+      function buildDie(el){
+        FACES.forEach(function(f){
+          var face = document.createElement("div");
+          face.className = "face";
+          face.style.transform = f.t;
+          for (var i=0;i<9;i++){
+            var cell = document.createElement("div");
+            if (PIPS[f.v].indexOf(i) >= 0){
+              var pip = document.createElement("div");
+              pip.className = "pip";
+              cell.appendChild(pip);
+            }
+            face.appendChild(cell);
+          }
+          el.appendChild(face);
+        });
+        el._rx = 0; el._ry = 0;
+      }
+      function setDie(el, value, animate){
+        var base = SHOW[value];
+        var rx = base[0], ry = base[1];
+        if (animate){
+          while (rx < el._rx + 720) rx += 360;
+          while (ry < el._ry + 720) ry += 360;
+          if (Math.random() < .5) ry += 360;
+        } else {
+          el.style.transition = "none";
+        }
+        el._rx = rx; el._ry = ry;
+        el.style.transform = "rotateX(" + rx + "deg) rotateY(" + ry + "deg)";
+        if (!animate){
+          void el.offsetWidth;
+          el.style.transition = "";
+        }
+      }
+
+      /* ================= previsão ================= */
+      function renderPrediction(){
+        var ph = phaseOf(state.round);
+        $("phase-title").textContent = ph.title;
+        $("phase-goal").textContent = ph.goal;
+        var area = $("predict-area");
+        area.innerHTML = "";
+        state.prediction = null;
+
+        if (ph.type === "range"){
+          $("predict-title").textContent = "A soma vai cair em qual faixa?";
+          var wrap = document.createElement("div");
+          wrap.className = "ranges";
+          RANGES.forEach(function(r){
+            var b = document.createElement("button");
+            b.type = "button"; b.className = "range-btn"; b.setAttribute("aria-pressed","false");
+            b.innerHTML = '<span class="big">' + r.label + '</span>' +
+              "<small>" + r.ways + " de 36 combinações · " + pct(r.ways) + "</small>" +
+              '<span class="reward">vale ' + r.points + " pontos</span>";
+            b.addEventListener("click", function(){ selectPrediction({kind:"range", range:r}, b); });
+            wrap.appendChild(b);
+          });
+          area.appendChild(wrap);
+        } else {
+          $("predict-title").textContent = ph.help
+            ? "Qual soma você prevê? Barrinha maior = mais provável"
+            : "Qual soma você prevê? Agora sem barrinhas — use o que aprendeu!";
+          var grid = document.createElement("div");
+          grid.className = "sums";
+          for (var s=2; s<=12; s++){
+            (function(sum){
+              var b = document.createElement("button");
+              b.type = "button"; b.className = "sum-btn"; b.setAttribute("aria-pressed","false");
+              var html = '<span class="big">' + sum + "</span>";
+              if (ph.help){
+                html += "<small>" + WAYS[sum] + "/36 · " + pct(WAYS[sum]) + "</small>" +
+                        '<div class="prob-track"><div class="prob-fill" style="width:' + (WAYS[sum]/6*100) + '%"></div></div>';
+              }
+              html += '<span class="reward">' + (POINTS[sum]*ph.mult) + " pts</span>";
+              b.innerHTML = html;
+              b.addEventListener("click", function(){
+                selectPrediction({kind:"exact", sum:sum}, b);
+                showCombo(sum);
+              });
+              grid.appendChild(b);
+            })(s);
+          }
+          area.appendChild(grid);
+        }
+        updateAction();
+      }
+      function selectPrediction(pred, btn){
+        if (state.rolling || state.awaitingNext || state.finished) return;
+        state.prediction = pred;
+        var btns = $("predict-area").querySelectorAll("button");
+        btns.forEach(function(b){ b.classList.remove("selected"); b.setAttribute("aria-pressed","false"); });
+        btn.classList.add("selected");
+        btn.setAttribute("aria-pressed","true");
+        updateAction();
+      }
+      function lockPrediction(lock){
+        $("predict-area").querySelectorAll("button").forEach(function(b){ b.disabled = lock; });
+      }
+
+      /* ================= ação principal ================= */
+      function updateAction(){
+        var btn = $("btn-action"), hint = $("action-hint");
+        btn.classList.toggle("next", state.awaitingNext);
+        if (state.completed){
+          btn.textContent = "Jogar novamente"; btn.disabled = false;
+          hint.textContent = "Partida concluída — veja o gráfico ou jogue de novo";
+        } else if (state.finished){
+          btn.textContent = "Desafio Final →"; btn.disabled = false;
+          hint.textContent = "Responda a 3 perguntas de probabilidade";
+        } else if (state.awaitingNext){
+          btn.textContent = state.round >= TOTAL_ROUNDS ? "Ver o Desafio Final →" : "Próxima rodada →";
+          btn.disabled = false;
+          hint.textContent = "Leia a explicação e continue";
+        } else {
+          btn.textContent = "Lançar os dados";
+          btn.disabled = !state.prediction || state.rolling;
+          hint.textContent = state.prediction ? "Boa sorte!" : "Escolha uma previsão primeiro";
+        }
+      }
+      $("btn-action").addEventListener("click", function(){
+        if (state.completed){ resetGame(); return; }
+        if (state.finished || (state.awaitingNext && state.round >= TOTAL_ROUNDS)){ startQuiz(); return; }
+        if (state.awaitingNext){ nextRound(); return; }
+        roll();
+      });
+
+      function roll(){
+        if (!state.prediction || state.rolling) return;
+        state.rolling = true;
+        lockPrediction(true);
+        updateAction();
+        var d1 = 1 + Math.floor(Math.random()*6);
+        var d2 = 1 + Math.floor(Math.random()*6);
+        $("sum-value").textContent = "…";
+        setFeedback("", "Os dados estão rolando…");
+        var sa = $("scene-a"), sb = $("scene-b");
+        sa.classList.remove("rolling"); sb.classList.remove("rolling");
+        void sa.offsetWidth;
+        sa.classList.add("rolling"); sb.classList.add("rolling");
+        setDie($("die-a"), d1, true);
+        setDie($("die-b"), d2, true);
+        $("die-a").setAttribute("aria-label", "Dado branco mostrando " + d1);
+        $("die-b").setAttribute("aria-label", "Dado vermelho mostrando " + d2);
+        setTimeout(function(){ settle(d1, d2); }, reduced ? 80 : 980);
+      }
+
+      function settle(d1, d2){
+        state.rolling = false;
+        var sum = d1 + d2;
+        var ph = phaseOf(state.round);
+        var pred = state.prediction;
+        var hit = false, near = false, gained = 0, predLabel = "";
+
+        if (pred.kind === "range"){
+          predLabel = pred.range.label;
+          hit = sum >= pred.range.min && sum <= pred.range.max;
+          if (hit) gained = pred.range.points;
+        } else {
+          predLabel = String(pred.sum);
+          hit = sum === pred.sum;
+          near = !hit && Math.abs(sum - pred.sum) === 1;
+          if (hit) gained = POINTS[sum] * ph.mult;
+          else if (near) gained = 3 * ph.mult;
+        }
+
+        if (hit){
+          state.hits++; state.streak++;
+          state.bestStreak = Math.max(state.bestStreak, state.streak);
+          if (state.streak % 3 === 0) gained += 5; // bônus de sequência
+        } else {
+          state.streak = 0;
+        }
+        state.points += gained;
+        state.freq[sum] = (state.freq[sum] || 0) + 1;
+        state.history.push({round:state.round, pred:predLabel, sum:sum, hit:hit, near:near});
+        state.awaitingNext = true;
+
+        var bubble = $("sum-bubble");
+        $("sum-value").textContent = sum;
+        bubble.classList.remove("pop"); void bubble.offsetWidth; bubble.classList.add("pop");
+        showCombo(sum);
+
+        var explain = "Saiu <strong>" + d1 + " + " + d2 + " = " + sum + "</strong>. " +
+          "A soma " + sum + " tem " + WAYS[sum] + (WAYS[sum]===1 ? " combinação" : " combinações") +
+          " em 36 (" + pct(WAYS[sum]) + ")" +
+          (sum === 7 ? " — é a soma mais provável de todas!" :
+           (sum === 2 || sum === 12) ? " — é uma das somas mais raras!" : ".");
+        var msg, cls;
+        if (hit){
+          cls = "good";
+          msg = "<strong>Você acertou!</strong> " + explain +
+            ' <span class="pts">+' + gained + " pontos</span>" +
+            (state.streak >= 3 && state.streak % 3 === 0 ? " (inclui bônus de sequência!)" : "") + ".";
+          if (gained >= 40) confetti(50);
+        } else if (near){
+          cls = "near";
+          msg = "<strong>Quase lá!</strong> Você previu " + predLabel + ". " + explain +
+            ' <span class="pts">+' + gained + " pontos</span> por errar por apenas 1.";
+        } else {
+          cls = "bad";
+          var extra = "";
+          if (pred.kind === "exact")
+            extra = " Sua previsão (" + pred.sum + ") tinha " + pct(WAYS[pred.sum]) + " de chance.";
+          else
+            extra = " A faixa “" + pred.range.label + "” tinha " + pct(pred.range.ways) + " de chance.";
+          msg = "<strong>Não foi dessa vez.</strong> " + explain + extra +
+            " Probabilidade não é garantia — cada lançamento é uma surpresa!";
+        }
+        setFeedback(cls, msg);
+        renderStats(); renderProgress(); renderHistory(); renderChart();
+        updateAction();
+      }
+
+      function nextRound(){
+        state.round++;
+        state.awaitingNext = false;
+        lockPrediction(false);
+        renderPrediction();
+        renderStats(); renderProgress();
+        var ph = phaseOf(state.round);
+        if (state.round === 7)
+          setFeedback("", "<strong>Fase 2!</strong> Agora preveja a soma exata. As barrinhas mostram a probabilidade de cada soma — somas raras valem mais pontos.");
+        else if (state.round === 15)
+          setFeedback("", "<strong>Fase 3!</strong> Soma exata valendo o <strong>dobro</strong> e sem barrinhas de ajuda. Confie no que você aprendeu sobre o 7!");
+        else
+          setFeedback("", "Rodada " + state.round + " de " + TOTAL_ROUNDS + ". Faça sua previsão e lance os dados.");
+        $("sum-value").textContent = "?";
+      }
+
+      function setFeedback(cls, html){
+        var f = $("feedback");
+        f.className = "feedback" + (cls ? " " + cls : "");
+        f.innerHTML = html;
+      }
+
+      /* ================= placar / progresso / histórico ================= */
+      function renderStats(){
+        $("st-points").textContent = state.points;
+        $("st-round").textContent = Math.min(state.round, TOTAL_ROUNDS) + " de " + TOTAL_ROUNDS;
+        $("st-hits").textContent = state.hits;
+        $("st-streak").textContent = state.streak;
+      }
+      function renderProgress(){
+        var p = $("progress");
+        p.innerHTML = "";
+        for (var i=1; i<=TOTAL_ROUNDS; i++){
+          var seg = document.createElement("i");
+          var h = state.history[i-1];
+          if (h) seg.className = h.hit ? "done" : (h.near ? "now" : "miss");
+          else if (i === state.round && !state.finished) seg.className = "now";
+          p.appendChild(seg);
+        }
+      }
+      function renderHistory(){
+        var box = $("history");
+        box.innerHTML = "";
+        if (!state.history.length){
+          box.innerHTML = '<span class="empty">Nenhum lançamento ainda.</span>';
+          return;
+        }
+        state.history.forEach(function(h){
+          var chip = document.createElement("span");
+          chip.className = "hchip " + (h.hit ? "hit" : h.near ? "near" : "miss");
+          chip.textContent = h.round + "ª: " + h.pred + " → " + h.sum + (h.hit ? " ✓" : h.near ? " ≈" : " ✗");
+          box.appendChild(chip);
+        });
+      }
+
+      /* ================= gráfico de frequências ================= */
+      function buildChart(){
+        var chart = $("chart"), labels = $("chart-labels");
+        chart.innerHTML = ""; labels.innerHTML = "";
+        for (var s=2; s<=12; s++){
+          var col = document.createElement("div");
+          col.className = "col"; col.id = "col-" + s;
+          col.innerHTML = '<span class="val">0</span><div class="barwrap"><div class="bar" style="height:3px"></div><div class="expected" style="bottom:0"></div></div>';
+          chart.appendChild(col);
+          var lab = document.createElement("span");
+          lab.textContent = s;
+          labels.appendChild(lab);
+        }
+      }
+      function renderChart(){
+        var freq = chartMode === "game" ? state.freq : sim.freq;
+        var total = chartMode === "game" ? state.history.length : sim.total;
+        var max = 1;
+        for (var s=2; s<=12; s++){
+          max = Math.max(max, freq[s] || 0, total * WAYS[s] / 36);
+        }
+        var hottest = null, hotVal = 0;
+        for (var s2=2; s2<=12; s2++){
+          if ((freq[s2]||0) > hotVal){ hotVal = freq[s2]; hottest = s2; }
+        }
+        for (var s3=2; s3<=12; s3++){
+          var col = $("col-" + s3);
+          var v = freq[s3] || 0;
+          col.querySelector(".val").textContent = v;
+          col.querySelector(".bar").style.height = Math.max(3, v / max * 150) + "px";
+          col.querySelector(".expected").style.bottom = (total * WAYS[s3] / 36 / max * 150) + "px";
+          col.classList.toggle("hot", s3 === hottest && v > 0);
+          col.title = "Soma " + s3 + ": saiu " + v + " vez(es); esperado ≈ " +
+            (total * WAYS[s3] / 36).toFixed(1).replace(".",",") + " em " + total + " lançamentos";
+        }
+        $("chart-sub").textContent = chartMode === "game"
+          ? "Quantas vezes cada soma saiu na sua partida (" + total + (total===1?" lançamento":" lançamentos") + "). A marquinha vermelha é o esperado pela probabilidade."
+          : "Simulação livre: " + total + " lançamentos. Com muitos lançamentos, as barras se aproximam das marquinhas vermelhas — o 7 domina!";
+      }
+      function setChartMode(mode){
+        chartMode = mode;
+        $("tab-game").classList.toggle("selected", mode === "game");
+        $("tab-sim").classList.toggle("selected", mode === "sim");
+        $("sim-controls").classList.toggle("on", mode === "sim");
+        renderChart();
+      }
+      $("tab-game").addEventListener("click", function(){ setChartMode("game"); });
+      $("tab-sim").addEventListener("click", function(){ setChartMode("sim"); });
+      function simulate(n){
+        for (var i=0;i<n;i++){
+          var sum = 2 + Math.floor(Math.random()*6) + Math.floor(Math.random()*6);
+          sim.freq[sum] = (sim.freq[sum] || 0) + 1;
+          sim.total++;
+        }
+        renderChart();
+      }
+      $("sim-36").addEventListener("click", function(){ simulate(36); });
+      $("sim-100").addEventListener("click", function(){ simulate(100); });
+      $("sim-clear").addEventListener("click", function(){ sim = {freq:{}, total:0}; renderChart(); });
+
+      /* ================= explorador de combinações ================= */
+      function buildCombo(){
+        var sums = $("combo-sums");
+        for (var s=2; s<=12; s++){
+          (function(sum){
+            var b = document.createElement("button");
+            b.type = "button"; b.textContent = sum; b.id = "combo-btn-" + sum;
+            b.setAttribute("aria-label", "Ver combinações da soma " + sum);
+            b.addEventListener("click", function(){ showCombo(sum); });
+            sums.appendChild(b);
+          })(s);
+        }
+        var grid = $("combo-grid");
+        for (var a=1; a<=6; a++)
+          for (var b2=1; b2<=6; b2++){
+            var cell = document.createElement("div");
+            cell.className = "cell";
+            cell.dataset.sum = a + b2;
+            cell.textContent = a + b2;
+            cell.title = a + " + " + b2;
+            grid.appendChild(cell);
+          }
+      }
+      function showCombo(sum){
+        for (var s=2; s<=12; s++)
+          $("combo-btn-" + s).classList.toggle("selected", s === sum);
+        $("combo-grid").querySelectorAll(".cell").forEach(function(c){
+          c.classList.toggle("on", Number(c.dataset.sum) === sum);
+        });
+        var pairs = [];
+        for (var a=1; a<=6; a++){
+          var b = sum - a;
+          if (b >= 1 && b <= 6) pairs.push(a + "+" + b);
+        }
+        $("combo-text").innerHTML =
+          "<strong>Soma " + sum + ":</strong> " + WAYS[sum] +
+          (WAYS[sum]===1 ? " combinação" : " combinações") + " de 36 = <strong>" + pct(WAYS[sum]) +
+          "</strong> de chance.<br>Combinações: " + pairs.join(", ") + "." +
+          (sum === 7 ? "<br>É por isso que o 7 é o campeão: nenhum outro resultado tem tantas combinações!" :
+           (sum === 2 || sum === 12) ? "<br>Só um caminho para chegar aqui — por isso vale tantos pontos no jogo!" : "");
+      }
+
+      /* ================= desafio final (quiz) ================= */
+      function startQuiz(){
+        state.finished = true;
+        state.quizIndex = 0; state.quizPoints = 0;
+        updateAction();
+        showQuizQuestion();
+        $("overlay").classList.add("on");
+      }
+      function showQuizQuestion(){
+        var item = QUIZ[state.quizIndex];
+        var html = "<h2 id='modal-title'>Desafio Final</h2>" +
+          "<p class='sub'>Pergunta " + (state.quizIndex+1) + " de " + QUIZ.length +
+          " · cada acerto vale 20 pontos</p>" +
+          "<p style='font-weight:900;font-size:1.12rem;line-height:1.45;margin:0 0 16px'>" + item.q + "</p>";
+        item.opts.forEach(function(opt, i){
+          html += "<button type='button' class='quiz-opt' data-i='" + i + "'>" + opt + "</button>";
+        });
+        html += "<div class='quiz-feedback' id='quiz-feedback'></div>" +
+          "<button type='button' class='btn-main' id='quiz-next' style='display:none'>" +
+          (state.quizIndex === QUIZ.length-1 ? "Ver meu resultado" : "Próxima pergunta") + "</button>";
+        $("modal-content").innerHTML = html;
+        $("modal-content").querySelectorAll(".quiz-opt").forEach(function(btn){
+          btn.addEventListener("click", function(){ answerQuiz(Number(btn.dataset.i)); });
+        });
+        $("quiz-next").addEventListener("click", function(){
+          state.quizIndex++;
+          if (state.quizIndex < QUIZ.length) showQuizQuestion();
+          else showResult();
+        });
+      }
+      function answerQuiz(i){
+        var item = QUIZ[state.quizIndex];
+        var opts = $("modal-content").querySelectorAll(".quiz-opt");
+        opts.forEach(function(b){ b.disabled = true; });
+        opts[item.right].classList.add("right");
+        var fb = $("quiz-feedback");
+        if (i === item.right){
+          state.quizPoints += 20;
+          fb.innerHTML = "<strong>Correto! +20 pontos.</strong> " + item.why;
+        } else {
+          opts[i].classList.add("wrong");
+          fb.innerHTML = "<strong>Não foi dessa vez.</strong> " + item.why;
+        }
+        fb.classList.add("on");
+        $("quiz-next").style.display = "block";
+      }
+
+      /* ================= resultado ================= */
+      function showResult(){
+        state.completed = true;
+        updateAction();
+        var total = state.points + state.quizPoints;
+        var medal, title, msg;
+        if (total >= 170){ medal = "🏆"; title = "Mestre da Probabilidade!"; msg = "Você leu os dados como ninguém. O 7 não tem segredos para você!"; }
+        else if (total >= 120){ medal = "🥇"; title = "Medalha de ouro!"; msg = "Excelente leitura das probabilidades — você apostou nas somas certas."; }
+        else if (total >= 75){ medal = "🥈"; title = "Medalha de prata!"; msg = "Muito bem! Você já percebeu que nem toda soma tem a mesma chance."; }
+        else { medal = "🎲"; title = "Explorador dos dados"; msg = "Os dados foram teimosos dessa vez. Lembre: o 7 tem 6 combinações em 36 — é a aposta mais segura!"; }
+
+        var hottest = null, hotVal = 0;
+        for (var s=2; s<=12; s++)
+          if ((state.freq[s]||0) > hotVal){ hotVal = state.freq[s]; hottest = s; }
+        var accuracy = Math.round(state.hits / TOTAL_ROUNDS * 100);
+
+        $("modal-content").innerHTML =
+          "<div class='medal' aria-hidden='true'>" + medal + "</div>" +
+          "<h2 id='modal-title' style='text-align:center'>" + title + "</h2>" +
+          "<p class='sub' style='text-align:center'>" + msg + "</p>" +
+          "<div class='result-grid'>" +
+            "<div class='r'><small>Pontos totais</small><strong>" + total + "</strong></div>" +
+            "<div class='r'><small>Acertos</small><strong>" + state.hits + "/" + TOTAL_ROUNDS + " (" + accuracy + "%)</strong></div>" +
+            "<div class='r'><small>Melhor sequência</small><strong>" + state.bestStreak + "</strong></div>" +
+            "<div class='r'><small>Soma mais frequente</small><strong>" + (hottest === null ? "—" : hottest + " (" + hotVal + "x)") + "</strong></div>" +
+            "<div class='r'><small>Pontos dos dados</small><strong>" + state.points + "</strong></div>" +
+            "<div class='r'><small>Desafio Final</small><strong>" + state.quizPoints + "/60</strong></div>" +
+          "</div>" +
+          "<p class='sub'>Confira no gráfico como as frequências da sua partida se comparam ao esperado — e teste a <strong>Simulação livre</strong> com 100 lançamentos para ver o 7 dominar.</p>" +
+          "<button type='button' class='btn-main' id='btn-again'>Jogar novamente</button>" +
+          "<button type='button' class='btn-ghost' id='btn-close'>Fechar e ver o gráfico</button>";
+        $("btn-again").addEventListener("click", function(){
+          $("overlay").classList.remove("on");
+          resetGame();
+        });
+        $("btn-close").addEventListener("click", function(){
+          $("overlay").classList.remove("on");
+        });
+        if (total >= 75) confetti(90);
+      }
+
+      function confetti(n){
+        if (reduced) return;
+        var box = $("confetti");
+        var colors = ["#f4b63f","#ef6351","#2f7fc4","#1d9e75","#ffffff"];
+        for (var i=0;i<n;i++){
+          var piece = document.createElement("i");
+          piece.style.left = Math.random()*100 + "vw";
+          piece.style.background = colors[i % colors.length];
+          piece.style.animationDuration = (1.6 + Math.random()*1.6) + "s";
+          piece.style.animationDelay = (Math.random()*0.4) + "s";
+          box.appendChild(piece);
+          (function(p){ setTimeout(function(){ p.remove(); }, 3800); })(piece);
+        }
+      }
+
+      /* ================= reiniciar / início ================= */
+      function resetGame(){
+        state = freshState();
+        setDie($("die-a"), 3, false);
+        setDie($("die-b"), 4, false);
+        $("die-a").setAttribute("aria-label", "Dado branco mostrando 3");
+        $("die-b").setAttribute("aria-label", "Dado vermelho mostrando 4");
+        $("sum-value").textContent = "?";
+        setFeedback("", "Os dados mostram 3 + 4 = 7 — a soma mais provável de todas! Faça sua previsão e lance para começar.");
+        renderPrediction(); renderStats(); renderProgress(); renderHistory();
+        setChartMode("game");
+        showCombo(7);
+      }
+      $("btn-restart").addEventListener("click", function(){
+        $("overlay").classList.remove("on");
+        resetGame();
+      });
+      document.addEventListener("keydown", function(e){
+        if (e.key === "Enter" && !$("overlay").classList.contains("on") && !$("btn-action").disabled){
+          e.preventDefault();
+          $("btn-action").click();
+        }
+      });
+
+      buildDie($("die-a"));
+      buildDie($("die-b"));
+      buildChart();
+      buildCombo();
+      resetGame();
+    </script>
+  </body>
+</html>

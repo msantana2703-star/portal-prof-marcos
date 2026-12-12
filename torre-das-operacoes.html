@@ -1,0 +1,1224 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<meta name="description" content="Torre das Operações: combine blocos numéricos e operadores para construir expressões e alcançar o resultado-alvo em 10 andares." />
+<link rel="icon" href="data:," />
+<title>Torre das Operações</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  button { min-height: 2.75rem; }
+  body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+</style>
+<style>
+  :root{
+    color-scheme: light dark;
+    --sky1:#bfe6ff; --sky2:#eaf7ff; --sky3:#fff3d6;
+    --ink:#17324f; --muted:#4d6a84;
+    --panel:#ffffff; --panel2:#f2f8fd; --line:#cfe2ef;
+    --stone:#8fa8ba; --stone-d:#6d8aa0; --stone-l:#b7cbd9;
+    --num1:#14b8a6; --num2:#0d9488; --num-ink:#ffffff;
+    --op1:#fbbf24; --op2:#f59e0b; --op-ink:#5b3700;
+    --paren1:#a78bfa; --paren2:#8b5cf6;
+    --target1:#fb7185; --target2:#e11d48;
+    --good:#16a34a; --good-bg:#e7f8ec; --bad:#dc2626; --bad-bg:#fdecec;
+    --hint-bg:#fff7dd; --hint-line:#f2d06b;
+    --shadow:0 14px 34px rgba(23,50,79,.16);
+    --radius:22px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --sky1:#0b1c33; --sky2:#10283f; --sky3:#1d3350;
+      --ink:#eaf4fd; --muted:#a9c2d8;
+      --panel:#16293f; --panel2:#1b324e; --line:#2c4a68;
+      --stone:#5b7d99; --stone-d:#45657f; --stone-l:#7b9cb6;
+      --good-bg:#123524; --bad-bg:#3d1a20; --hint-bg:#3a3115; --hint-line:#8a7326;
+      --shadow:0 14px 34px rgba(0,0,0,.45);
+    }
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:"Nunito",system-ui,sans-serif; color:var(--ink);
+    background:
+      radial-gradient(220px 90px at 12% 6%, rgba(255,255,255,.55), transparent 70%),
+      radial-gradient(300px 110px at 88% 12%, rgba(255,255,255,.45), transparent 70%),
+      linear-gradient(180deg,var(--sky1),var(--sky2) 55%,var(--sky3));
+    background-attachment:fixed;
+    min-height:100vh;
+  }
+  .wrap{width:min(1080px,calc(100% - 24px));margin:0 auto;padding:18px 0 34px}
+  h1,h2,h3,.display{font-family:"Fredoka","Nunito",sans-serif}
+  button{font-family:inherit;cursor:pointer}
+  button:disabled{cursor:not-allowed}
+  .hidden{display:none !important}
+
+  /* ---------- start screen ---------- */
+  .start-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:18px;align-items:stretch}
+  .card{background:var(--panel);border:2px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:24px}
+  .kicker{display:inline-block;background:var(--panel2);border:2px solid var(--line);color:var(--muted);
+    font-weight:900;font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;
+    padding:5px 12px;border-radius:999px}
+  h1{font-size:clamp(2rem,6vw,3.2rem);line-height:1.02;margin:14px 0 8px;font-weight:700}
+  h1 .accent{color:var(--target2)}
+  .lead{font-size:1.06rem;font-weight:700;color:var(--muted);margin:0 0 18px;max-width:34em}
+  .steps{list-style:none;margin:0 0 20px;padding:0;display:grid;gap:10px}
+  .steps li{display:flex;gap:12px;align-items:flex-start;font-weight:800;font-size:.98rem}
+  .steps .n{flex:0 0 auto;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;
+    background:linear-gradient(180deg,var(--num1),var(--num2));color:#fff;font-family:"Fredoka";font-size:1rem;
+    box-shadow:inset 0 -3px 0 rgba(0,0,0,.22)}
+  .example{background:var(--panel2);border:2px dashed var(--line);border-radius:16px;padding:14px 16px;margin-bottom:20px}
+  .example p{margin:0 0 10px;font-weight:900;color:var(--muted);font-size:.85rem;text-transform:uppercase;letter-spacing:.05em}
+  .example-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+  .mini-block{min-width:46px;height:46px;padding:0 10px;border-radius:11px;display:grid;place-items:center;
+    font-family:"Fredoka";font-size:1.35rem;font-weight:600;color:#fff;
+    box-shadow:inset 0 -4px 0 rgba(0,0,0,.22), inset 0 2px 0 rgba(255,255,255,.35)}
+  .mini-block.num{background:linear-gradient(180deg,var(--num1),var(--num2))}
+  .mini-block.op{background:linear-gradient(180deg,var(--op1),var(--op2));color:var(--op-ink)}
+  .mini-block.tgt{background:linear-gradient(180deg,var(--target1),var(--target2));min-width:56px}
+  .example-row .eq{font-family:"Fredoka";font-size:1.4rem;color:var(--muted)}
+  .example .order-note{font-weight:800;color:var(--muted);font-size:.92rem;margin:12px 0 0;text-transform:none;letter-spacing:0}
+  .order-note b{color:var(--ink)}
+
+  .diff-label{font-weight:900;margin:0 0 10px}
+  .diff-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:18px}
+  .diff-btn{background:var(--panel2);border:3px solid var(--line);border-radius:16px;padding:12px 8px;
+    color:var(--ink);text-align:center;transition:transform .12s,border-color .12s}
+  .diff-btn .t{display:block;font-family:"Fredoka";font-size:1.08rem;font-weight:600}
+  .diff-btn .d{display:block;font-size:.78rem;font-weight:800;color:var(--muted);margin-top:3px;line-height:1.3}
+  .diff-btn[aria-pressed="true"]{border-color:var(--num2);background:var(--good-bg);transform:translateY(-2px)}
+  .btn-primary{
+    display:inline-flex;align-items:center;justify-content:center;gap:10px;width:100%;
+    background:linear-gradient(180deg,var(--target1),var(--target2));color:#fff;border:none;
+    font-family:"Fredoka";font-size:1.25rem;font-weight:600;padding:15px 22px;border-radius:16px;
+    box-shadow:inset 0 -5px 0 rgba(0,0,0,.25),0 10px 22px rgba(225,29,72,.32);transition:transform .12s}
+  .btn-primary:hover{transform:translateY(-2px)}
+  .btn-primary:active{transform:translateY(1px)}
+  .btn-primary:disabled{opacity:.45;box-shadow:none;transform:none}
+
+  .tower-art{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;overflow:hidden;position:relative;
+    background:
+      radial-gradient(circle 34px at 84% 12%, #fde68a 98%, transparent),
+      radial-gradient(90px 30px at 18% 16%, var(--panel2) 98%, transparent),
+      radial-gradient(70px 24px at 30% 12%, var(--panel2) 98%, transparent),
+      radial-gradient(80px 26px at 72% 30%, var(--panel2) 98%, transparent),
+      var(--panel)}
+  .tower-art .flag{width:0;height:0;border-top:13px solid transparent;border-bottom:13px solid transparent;
+    border-left:34px solid var(--target2);margin-left:34px;filter:drop-shadow(0 3px 3px rgba(0,0,0,.25))}
+  .tower-art .pole{width:6px;height:26px;background:var(--stone-d);border-radius:3px}
+  .art-floor{height:42px;border-radius:9px;margin-top:5px;display:flex;align-items:center;justify-content:center;gap:14px;
+    font-family:"Fredoka";font-size:1.3rem;font-weight:600;color:#fff;
+    background:linear-gradient(180deg,var(--stone-l),var(--stone) 45%,var(--stone-d));
+    box-shadow:inset 0 -5px 0 rgba(0,0,0,.22), inset 0 2px 0 rgba(255,255,255,.4)}
+  .art-floor .sym{color:var(--op1);text-shadow:0 2px 0 rgba(0,0,0,.3)}
+  .ground{width:110%;height:20px;margin-top:8px;border-radius:50% 50% 0 0/100% 100% 0 0;
+    background:linear-gradient(180deg,#4ade80,#22c55e)}
+  @media (prefers-color-scheme: dark){ .ground{background:linear-gradient(180deg,#166534,#14532d)} }
+
+  /* ---------- HUD ---------- */
+  .hud{display:grid;grid-template-columns:repeat(4,1fr) auto auto;gap:8px;margin-bottom:14px}
+  .stat{background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:7px 10px;text-align:center;box-shadow:var(--shadow)}
+  .stat .lab{display:block;font-size:.68rem;font-weight:900;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+  .stat .val{display:block;font-family:"Fredoka";font-size:1.22rem;font-weight:600;line-height:1.15}
+  .icon-btn{background:var(--panel);border:2px solid var(--line);border-radius:14px;min-width:48px;
+    display:grid;place-items:center;color:var(--ink);box-shadow:var(--shadow);padding:0 10px;font-weight:900;font-size:.82rem}
+  .icon-btn svg{width:22px;height:22px}
+
+  /* ---------- game scene ---------- */
+  .scene{display:grid;grid-template-columns:168px minmax(0,1fr);gap:16px;align-items:start;position:relative}
+  .tower-panel{background:var(--panel);border:2px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);padding:16px 12px 12px;display:flex;flex-direction:column;align-items:center}
+  .tower-panel .t-lab{font-size:.7rem;font-weight:900;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin-bottom:8px;text-align:center}
+  .t-flag{width:0;height:0;border-top:9px solid transparent;border-bottom:9px solid transparent;
+    border-left:24px solid var(--target2);margin-left:24px;opacity:.25;transition:opacity .4s}
+  .t-flag.on{opacity:1}
+  .t-pole{width:5px;height:16px;background:var(--stone-d);border-radius:3px}
+  .floors{display:flex;flex-direction:column-reverse;gap:4px;width:100%}
+  .floor{height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;gap:8px;
+    font-family:"Fredoka";font-weight:600;font-size:1rem;color:var(--muted);
+    background:var(--panel2);border:2px dashed var(--line);transition:all .35s}
+  .floor.current{border:3px solid var(--op2);color:var(--ink);background:var(--hint-bg);animation:pulse 1.4s ease-in-out infinite}
+  .floor.done{border:none;color:#fff;background:linear-gradient(180deg,var(--num1),var(--num2));
+    box-shadow:inset 0 -4px 0 rgba(0,0,0,.22), inset 0 2px 0 rgba(255,255,255,.35)}
+  .floor.just-built{animation:dropIn .55s cubic-bezier(.2,1.6,.4,1)}
+  .t-ground{width:112%;height:14px;margin-top:6px;border-radius:50% 50% 0 0/100% 100% 0 0;
+    background:linear-gradient(180deg,#4ade80,#22c55e)}
+  @media (prefers-color-scheme: dark){ .t-ground{background:linear-gradient(180deg,#166534,#14532d)} }
+  @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.045)}}
+  @keyframes dropIn{0%{transform:translateY(-46px) scale(1.06);opacity:0}60%{opacity:1}100%{transform:translateY(0) scale(1)}}
+
+  .main-panel{background:var(--panel);border:2px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px}
+  .floor-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px;margin-bottom:4px}
+  .floor-head h2{margin:0;font-size:1.45rem;font-weight:600}
+  .floor-head .sub{font-weight:900;color:var(--muted);font-size:.9rem}
+  .novelty{background:var(--hint-bg);border:2px solid var(--hint-line);border-radius:12px;
+    padding:9px 13px;font-weight:900;font-size:.93rem;margin:10px 0 0}
+  .target-row{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin:16px 0 6px}
+  .target-badge{display:flex;align-items:center;gap:12px;background:linear-gradient(180deg,var(--target1),var(--target2));
+    color:#fff;border-radius:16px;padding:10px 20px 10px 16px;
+    box-shadow:inset 0 -5px 0 rgba(0,0,0,.25),0 10px 20px rgba(225,29,72,.3)}
+  .target-badge svg{width:26px;height:26px;flex:0 0 auto}
+  .target-badge .lab{display:block;font-size:.68rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase;opacity:.92}
+  .target-badge .num{display:block;font-family:"Fredoka";font-size:2.1rem;font-weight:700;line-height:1}
+  .requirement{font-weight:800;color:var(--muted);font-size:.95rem;max-width:26em;margin:0}
+  .requirement b{color:var(--ink)}
+
+  .expr-zone{margin-top:14px;background:var(--panel2);border:3px dashed var(--line);border-radius:18px;
+    min-height:92px;padding:14px;display:flex;flex-direction:column;justify-content:center;gap:10px}
+  .expr-zone.shake{animation:shake .45s}
+  @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
+  .expr-tokens{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:7px;min-height:52px}
+  .expr-placeholder{color:var(--muted);font-weight:800;text-align:center;font-size:.98rem}
+  .token{min-width:50px;height:52px;padding:0 12px;border-radius:12px;display:grid;place-items:center;
+    font-family:"Fredoka";font-size:1.5rem;font-weight:600;color:#fff;
+    box-shadow:inset 0 -5px 0 rgba(0,0,0,.22), inset 0 2px 0 rgba(255,255,255,.35);
+    animation:tokenIn .28s cubic-bezier(.2,1.7,.4,1)}
+  .token.num{background:linear-gradient(180deg,var(--num1),var(--num2))}
+  .token.op{background:linear-gradient(180deg,var(--op1),var(--op2));color:var(--op-ink);min-width:46px}
+  .token.paren{background:linear-gradient(180deg,var(--paren1),var(--paren2));min-width:38px}
+  @keyframes tokenIn{0%{transform:translateY(-26px) scale(.8);opacity:0}100%{transform:translateY(0) scale(1);opacity:1}}
+  .preview{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;min-height:34px}
+  .preview .result{font-family:"Fredoka";font-size:1.35rem;font-weight:600}
+  .preview .result .eq{color:var(--muted);margin-right:6px}
+  .pill{font-size:.83rem;font-weight:900;padding:5px 13px;border-radius:999px;background:var(--panel);border:2px solid var(--line);color:var(--muted)}
+  .pill.exact{background:var(--good-bg);border-color:var(--good);color:var(--good)}
+  .pill.off{background:var(--hint-bg);border-color:var(--hint-line);color:var(--ink)}
+
+  .pool-label{font-weight:900;font-size:.82rem;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin:18px 0 9px}
+  .pool{display:grid;grid-template-columns:repeat(auto-fit,minmax(62px,1fr));gap:10px}
+  .block{height:64px;border:none;border-radius:14px;font-family:"Fredoka";font-size:1.7rem;font-weight:600;color:#fff;
+    background:linear-gradient(180deg,var(--num1),var(--num2));
+    box-shadow:inset 0 -6px 0 rgba(0,0,0,.24), inset 0 3px 0 rgba(255,255,255,.35),0 6px 14px rgba(13,148,136,.3);
+    transition:transform .12s,opacity .15s;position:relative}
+  .block:hover:not(:disabled){transform:translateY(-3px)}
+  .block:active:not(:disabled){transform:translateY(1px)}
+  .block.used{opacity:.22;transform:scale(.93);box-shadow:inset 0 -3px 0 rgba(0,0,0,.2)}
+  .block:disabled{cursor:default}
+  .ops{display:flex;flex-wrap:wrap;gap:10px}
+  .op-btn{flex:1 1 62px;height:60px;border:none;border-radius:14px;font-family:"Fredoka";font-size:1.8rem;font-weight:600;
+    background:linear-gradient(180deg,var(--op1),var(--op2));color:var(--op-ink);
+    box-shadow:inset 0 -6px 0 rgba(0,0,0,.2), inset 0 3px 0 rgba(255,255,255,.45),0 6px 14px rgba(245,158,11,.3);
+    transition:transform .12s,opacity .15s;position:relative;display:grid;place-items:center}
+  .op-btn.paren{background:linear-gradient(180deg,var(--paren1),var(--paren2));color:#fff;flex-basis:52px}
+  .op-btn:hover:not(:disabled){transform:translateY(-3px)}
+  .op-btn:disabled{opacity:.3;box-shadow:inset 0 -3px 0 rgba(0,0,0,.15)}
+  .op-btn .lock{position:absolute;top:5px;right:7px;width:14px;height:14px;opacity:.85}
+  .op-btn .unlock-at{position:absolute;bottom:4px;left:0;right:0;font-family:"Nunito";font-size:.6rem;font-weight:900;letter-spacing:.02em}
+
+  .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+  .btn{background:var(--panel2);border:2px solid var(--line);color:var(--ink);border-radius:14px;
+    padding:11px 16px;font-weight:900;font-size:.95rem;display:inline-flex;align-items:center;gap:8px;transition:transform .12s}
+  .btn svg{width:19px;height:19px}
+  .btn:hover:not(:disabled){transform:translateY(-2px)}
+  .btn:disabled{opacity:.4}
+  .btn-validate{flex:1 1 200px;justify-content:center;background:linear-gradient(180deg,var(--target1),var(--target2));
+    color:#fff;border:none;font-family:"Fredoka";font-size:1.18rem;font-weight:600;padding:13px 20px;
+    box-shadow:inset 0 -5px 0 rgba(0,0,0,.25),0 10px 20px rgba(225,29,72,.3)}
+  .btn-validate:disabled{opacity:.45;box-shadow:none}
+
+  .feedback{margin-top:18px;border-radius:16px;padding:16px 18px;border:2px solid var(--line);background:var(--panel2)}
+  .feedback.good{background:var(--good-bg);border-color:var(--good)}
+  .feedback.bad{background:var(--bad-bg);border-color:var(--bad)}
+  .feedback.hint{background:var(--hint-bg);border-color:var(--hint-line)}
+  .feedback h3{margin:0 0 6px;font-size:1.25rem;font-weight:600}
+  .feedback p{margin:0 0 8px;font-weight:800;line-height:1.45}
+  .feedback p:last-child{margin-bottom:0}
+  .steps-chips{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0}
+  .step-chip{background:var(--panel);border:2px solid var(--line);border-radius:11px;padding:7px 13px;
+    font-family:"Fredoka";font-size:1.08rem;font-weight:600}
+  .step-arrow{color:var(--muted);font-weight:900}
+  .score-lines{list-style:none;margin:10px 0;padding:0;display:grid;gap:4px;font-weight:800;max-width:340px}
+  .score-lines li{display:flex;justify-content:space-between;gap:16px}
+  .score-lines .total{border-top:2px solid var(--line);padding-top:6px;font-family:"Fredoka";font-size:1.12rem}
+  .feedback .btn-primary{width:auto;margin-top:12px;font-size:1.12rem;padding:13px 26px}
+  .kbd-note{margin-top:16px;color:var(--muted);font-weight:700;font-size:.84rem}
+  .kbd-note kbd{background:var(--panel2);border:1.5px solid var(--line);border-bottom-width:3px;border-radius:6px;padding:1px 7px;font-family:inherit;font-weight:900}
+
+  .confetti{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:5}
+  .confetti span{position:absolute;top:-16px;width:11px;height:11px;border-radius:3px;animation:fall 1.5s ease-in forwards}
+  @keyframes fall{to{transform:translateY(560px) rotate(540deg);opacity:0}}
+
+  /* ---------- final ---------- */
+  .final-grid{display:grid;grid-template-columns:.85fr 1.15fr;gap:18px;align-items:start}
+  .medal{display:flex;align-items:center;gap:16px;margin:6px 0 16px}
+  .medal svg{width:74px;height:74px;flex:0 0 auto}
+  .medal .m-t{font-family:"Fredoka";font-size:1.5rem;font-weight:600;line-height:1.1}
+  .medal .m-d{font-weight:800;color:var(--muted)}
+  .final-stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:18px}
+  .final-stats .stat{box-shadow:none}
+  .history{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+  .history li{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;background:var(--panel2);
+    border:2px solid var(--line);border-radius:13px;padding:10px 14px;font-weight:800}
+  .history .h-floor{flex:0 0 auto;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;color:#fff;
+    background:linear-gradient(180deg,var(--num1),var(--num2));font-family:"Fredoka";box-shadow:inset 0 -3px 0 rgba(0,0,0,.22)}
+  .history .h-expr{font-family:"Fredoka";font-size:1.08rem;font-weight:600}
+  .history .h-pts{margin-left:auto;color:var(--muted);font-size:.88rem}
+  .final-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+  .final-actions .btn-primary{width:auto;flex:1 1 220px}
+  .final-actions .btn{flex:1 1 180px;justify-content:center}
+
+  @media (max-width:760px){
+    .start-grid,.final-grid{grid-template-columns:1fr}
+    .tower-art{order:-1;padding:16px 24px 0}
+    .art-floor{height:27px;font-size:.98rem;margin-top:4px}
+    .tower-art .flag{border-top-width:10px;border-bottom-width:10px;border-left-width:26px;margin-left:26px}
+    .tower-art .pole{height:18px}
+    .card{padding:20px}
+    .scene{grid-template-columns:88px minmax(0,1fr);gap:10px}
+    .tower-panel{padding:12px 7px 9px}
+    .floor{height:29px;font-size:.85rem;gap:4px;border-radius:7px}
+    .main-panel{padding:16px 14px}
+    .hud{grid-template-columns:repeat(4,1fr) auto}
+    .hud .icon-btn.quit{display:none}
+    .stat .val{font-size:1.05rem}
+    .token{min-width:44px;height:48px;font-size:1.32rem;padding:0 9px}
+    .block{height:58px;font-size:1.5rem}
+    .op-btn{height:56px;font-size:1.6rem;flex-basis:54px}
+    .target-badge .num{font-size:1.8rem}
+    .kbd-note{display:none}
+    .diff-row{grid-template-columns:1fr 1fr 1fr;gap:8px}
+    .diff-btn .d{font-size:.7rem}
+  }
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ================= START ================= -->
+  <section id="screen-start">
+    <div class="start-grid">
+      <div class="card">
+        <span class="kicker">Operações e estratégia</span>
+        <h1>Torre das <span class="accent">Operações</span></h1>
+        <p class="lead">Combine blocos numéricos e operadores para construir expressões que alcancem o resultado-alvo. Acerte e erga um andar da torre — são 10 andares até o topo!</p>
+
+        <ol class="steps">
+          <li><span class="n">1</span><span>Veja o <b>resultado-alvo</b> e os blocos disponíveis no andar.</span></li>
+          <li><span class="n">2</span><span>Toque nos <b>números</b> e nos <b>operadores</b> (+, −, ×, ÷) para montar sua expressão. Use pelo menos 3 números.</span></li>
+          <li><span class="n">3</span><span>Confira o resultado ao vivo e toque em <b>Validar</b>. Usar todos os blocos rende bônus!</span></li>
+        </ol>
+
+        <div class="example">
+          <p>Exemplo — alvo 29</p>
+          <div class="example-row" aria-hidden="true">
+            <span class="mini-block num">6</span><span class="mini-block op">×</span>
+            <span class="mini-block num">4</span><span class="mini-block op">+</span>
+            <span class="mini-block num">5</span><span class="eq">=</span>
+            <span class="mini-block tgt">29</span>
+          </div>
+          <p class="order-note">Lembre a ordem: <b>parênteses</b> primeiro, depois <b>× e ÷</b>, por último <b>+ e −</b>. Aqui, 6 × 4 = 24 e 24 + 5 = 29.</p>
+        </div>
+
+        <p class="diff-label" id="diff-label">Escolha o nível da construção:</p>
+        <div class="diff-row" role="group" aria-labelledby="diff-label">
+          <button type="button" class="diff-btn" data-mode="aprendiz" aria-pressed="false">
+            <span class="t">Aprendiz</span><span class="d">Números menores, alvos mais baixos</span>
+          </button>
+          <button type="button" class="diff-btn" data-mode="construtor" aria-pressed="true">
+            <span class="t">Construtor</span><span class="d">O desafio clássico da torre</span>
+          </button>
+          <button type="button" class="diff-btn" data-mode="mestre" aria-pressed="false">
+            <span class="t">Mestre</span><span class="d">Números maiores, alvos bem altos</span>
+          </button>
+        </div>
+
+        <button type="button" class="btn-primary" id="btn-start">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 21V4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M5 4h13l-3.5 4L18 12H5" fill="currentColor"/></svg>
+          Começar a construir
+        </button>
+      </div>
+
+      <div class="card tower-art" aria-hidden="true">
+        <div class="flag"></div><div class="pole"></div>
+        <div class="art-floor" style="width:46%"><span>9</span><span class="sym">÷</span><span>3</span></div>
+        <div class="art-floor" style="width:56%"><span>7</span><span class="sym">×</span><span>8</span></div>
+        <div class="art-floor" style="width:66%"><span>12</span><span class="sym">−</span><span>5</span></div>
+        <div class="art-floor" style="width:76%"><span>6</span><span class="sym">+</span><span>9</span></div>
+        <div class="art-floor" style="width:86%"><span>4</span><span class="sym">×</span><span>6</span></div>
+        <div class="art-floor" style="width:96%"><span>8</span><span class="sym">+</span><span>7</span></div>
+        <div class="ground"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= GAME ================= -->
+  <section id="screen-game" class="hidden">
+    <div class="hud">
+      <div class="stat"><span class="lab">Andar</span><span class="val" id="hud-floor">1/10</span></div>
+      <div class="stat"><span class="lab">Pontos</span><span class="val" id="hud-score">0</span></div>
+      <div class="stat"><span class="lab">Sequência</span><span class="val" id="hud-streak">0</span></div>
+      <div class="stat"><span class="lab">Tempo</span><span class="val" id="hud-time">0:00</span></div>
+      <button type="button" class="icon-btn" id="btn-sound" aria-label="Desligar som" aria-pressed="true">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path id="sound-waves" d="M16 9c1.2 1.6 1.2 4.4 0 6M18.5 6.5c2.4 3.2 2.4 7.8 0 11" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+      <button type="button" class="icon-btn quit" id="btn-quit">Sair</button>
+    </div>
+
+    <div class="scene" id="scene">
+      <div class="confetti" id="confetti" aria-hidden="true"></div>
+
+      <aside class="tower-panel" aria-label="Progresso da torre">
+        <div class="t-lab">Sua torre</div>
+        <div class="t-flag" id="t-flag"></div>
+        <div class="t-pole"></div>
+        <div class="floors" id="floors"></div>
+        <div class="t-ground"></div>
+      </aside>
+
+      <div class="main-panel">
+        <div class="floor-head">
+          <h2 id="floor-title">Andar 1</h2>
+          <span class="sub" id="floor-name"></span>
+        </div>
+        <p class="novelty hidden" id="novelty"></p>
+
+        <div class="target-row">
+          <div class="target-badge">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2.2"/><circle cx="12" cy="12" r="5" stroke="currentColor" stroke-width="2.2"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/></svg>
+            <span><span class="lab">Resultado-alvo</span><span class="num" id="target-num">0</span></span>
+          </div>
+          <p class="requirement" id="requirement"></p>
+        </div>
+
+        <div class="expr-zone" id="expr-zone">
+          <div class="expr-tokens" id="expr-tokens"></div>
+          <div class="preview" id="preview" aria-live="polite"></div>
+        </div>
+
+        <p class="pool-label">Blocos numéricos</p>
+        <div class="pool" id="pool"></div>
+
+        <p class="pool-label">Operadores</p>
+        <div class="ops" id="ops">
+          <button type="button" class="op-btn" data-op="+" aria-label="Adição">+</button>
+          <button type="button" class="op-btn" data-op="−" aria-label="Subtração">−</button>
+          <button type="button" class="op-btn" data-op="×" aria-label="Multiplicação">×</button>
+          <button type="button" class="op-btn" data-op="÷" aria-label="Divisão">÷</button>
+          <button type="button" class="op-btn paren" data-op="(" aria-label="Abrir parênteses">(</button>
+          <button type="button" class="op-btn paren" data-op=")" aria-label="Fechar parênteses">)</button>
+        </div>
+
+        <div class="actions">
+          <button type="button" class="btn" id="btn-undo">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 14 4 9l5-5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 9h9a7 7 0 0 1 0 14h-3" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+            Desfazer
+          </button>
+          <button type="button" class="btn" id="btn-clear">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 20h16M6 16l9.5-9.5a2.1 2.1 0 0 1 3 3L12 16H8l-2-2z" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Limpar
+          </button>
+          <button type="button" class="btn" id="btn-hint">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 1 3.5 10.9c-.7.5-1 1.2-1 2.1h-5c0-.9-.3-1.6-1-2.1A6 6 0 0 1 12 3z" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span id="hint-label">Dica</span>
+          </button>
+          <button type="button" class="btn" id="btn-swap">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h13M13 3l4 4-4 4M20 17H7M11 13l-4 4 4 4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span id="swap-label">Trocar blocos</span>
+          </button>
+          <button type="button" class="btn btn-validate" id="btn-validate">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 12.5 9.5 18 20 6.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Validar expressão
+          </button>
+        </div>
+
+        <div class="feedback hidden" id="feedback" aria-live="polite"></div>
+
+        <p class="kbd-note">No teclado: <kbd>2</kbd>–<kbd>9</kbd> escolhem um bloco, <kbd>+</kbd> <kbd>−</kbd> <kbd>*</kbd> <kbd>/</kbd> <kbd>(</kbd> <kbd>)</kbd> colocam operadores e <kbd>⌫</kbd> desfaz.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= FINAL ================= -->
+  <section id="screen-final" class="hidden">
+    <div class="final-grid">
+      <div class="card tower-art" aria-hidden="true">
+        <div class="flag"></div><div class="pole"></div>
+        <div id="final-tower" style="display:flex;flex-direction:column;align-items:center;width:100%"></div>
+        <div class="ground"></div>
+      </div>
+      <div class="card">
+        <span class="kicker">Torre completa</span>
+        <h1 style="font-size:clamp(1.7rem,5vw,2.4rem)">Você chegou ao <span class="accent">topo!</span></h1>
+        <div class="medal">
+          <svg viewBox="0 0 80 80" aria-hidden="true">
+            <path d="M28 6 40 30 52 6l10 4L48 38H32L18 10z" fill="#e11d48"/>
+            <circle cx="40" cy="54" r="21" id="medal-circle" fill="#fbbf24" stroke="#d97706" stroke-width="3"/>
+            <path d="M40 42l3.7 7.5 8.3 1.2-6 5.9 1.4 8.2L40 61l-7.4 3.8L34 56.6l-6-5.9 8.3-1.2z" fill="#fff7dd"/>
+          </svg>
+          <div>
+            <div class="m-t" id="medal-title">Medalha de ouro</div>
+            <div class="m-d" id="medal-desc"></div>
+          </div>
+        </div>
+        <div class="final-stats">
+          <div class="stat"><span class="lab">Pontos</span><span class="val" id="f-score">0</span></div>
+          <div class="stat"><span class="lab">Tempo</span><span class="val" id="f-time">0:00</span></div>
+          <div class="stat"><span class="lab">Acertos de primeira</span><span class="val" id="f-first">0/10</span></div>
+          <div class="stat"><span class="lab">Dicas usadas</span><span class="val" id="f-hints">0</span></div>
+          <div class="stat"><span class="lab">Maior sequência</span><span class="val" id="f-streak">0</span></div>
+          <div class="stat"><span class="lab">Nível</span><span class="val" id="f-mode">Construtor</span></div>
+        </div>
+        <h2 style="margin:0 0 12px;font-size:1.25rem">Suas construções</h2>
+        <ul class="history" id="history"></ul>
+        <div class="final-actions">
+          <button type="button" class="btn-primary" id="btn-again">Jogar novamente</button>
+          <button type="button" class="btn" id="btn-change-mode">Mudar o nível</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+
+  /* ---------------- sound ---------------- */
+  var audioCtx = null, soundOn = true;
+  function tone(freq, dur, type, gain, delay){
+    if(!soundOn) return;
+    try{
+      if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if(audioCtx.state === "suspended") audioCtx.resume();
+      var t = audioCtx.currentTime + (delay || 0);
+      var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = type || "sine"; o.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(gain || 0.08, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(t); o.stop(t + dur + 0.02);
+    }catch(e){}
+  }
+  var sfx = {
+    place: function(){ tone(190, .12, "triangle", .14); tone(95, .1, "sine", .1); },
+    op:    function(){ tone(620, .07, "sine", .06); },
+    undo:  function(){ tone(320, .08, "sine", .05); },
+    error: function(){ tone(170, .22, "sawtooth", .05); tone(130, .28, "sawtooth", .05, .1); },
+    win:   function(){ [523,659,784,1047].forEach(function(f,i){ tone(f,.22,"triangle",.09,i*.1); }); },
+    floor: function(){ tone(140,.18,"triangle",.16); tone(392,.2,"triangle",.08,.08); }
+  };
+
+  /* ---------------- config ---------------- */
+  var FLOOR_NAMES = ["A base da torre","Pedras que multiplicam","Subindo firme","A divisão aparece",
+    "Parênteses de proteção","Meio da torre","Cinco blocos","Vento forte no alto","Quase no topo","O topo da torre"];
+  var NOVELTY = {
+    2:"Novidade: a multiplicação (×) entrou na torre! Ela é calculada antes da adição e da subtração.",
+    4:"Novidade: a divisão (÷) chegou! Procure divisões exatas — e lembre: ÷ também vem antes de + e −.",
+    5:"Novidade: parênteses liberados! O que está dentro deles é calculado primeiro. Use ( e ) para mudar a ordem.",
+    7:"Agora são cinco blocos numéricos. Usar todos rende bônus de 30 pontos!",
+    10:"Desafio final: neste andar você precisa usar TODOS os cinco blocos para erguer o topo."
+  };
+  var UNLOCK = { "+":1, "−":1, "×":2, "÷":4, "(":5, ")":5 };
+
+  function levelConfig(floor, mode){
+    var base = [
+      null,
+      {n:3, ops:["+","−"],            max:9,  targetMax:30,  paren:false},
+      {n:3, ops:["+","−","×"],        max:9,  targetMax:55,  paren:false},
+      {n:4, ops:["+","−","×"],        max:10, targetMax:75,  paren:false},
+      {n:4, ops:["+","−","×","÷"],    max:10, targetMax:85,  paren:false},
+      {n:4, ops:["+","−","×","÷"],    max:12, targetMax:95,  paren:true},
+      {n:4, ops:["+","−","×","÷"],    max:12, targetMax:105, paren:true},
+      {n:5, ops:["+","−","×","÷"],    max:12, targetMax:115, paren:true},
+      {n:5, ops:["+","−","×","÷"],    max:13, targetMax:130, paren:true},
+      {n:5, ops:["+","−","×","÷"],    max:15, targetMax:145, paren:true},
+      {n:5, ops:["+","−","×","÷"],    max:15, targetMax:160, paren:true, requireAll:true}
+    ][floor];
+    var cfg = { n:base.n, ops:base.ops.slice(), max:base.max, targetMax:base.targetMax,
+                paren:base.paren, requireAll:!!base.requireAll, min:2 };
+    if(mode === "aprendiz"){
+      cfg.max = Math.max(7, cfg.max - 2);
+      cfg.targetMax = Math.round(cfg.targetMax * 0.7);
+      cfg.requireAll = false;
+    } else if(mode === "mestre"){
+      cfg.max = cfg.max + 3;
+      cfg.targetMax = Math.round(cfg.targetMax * 1.45);
+    }
+    return cfg;
+  }
+
+  /* ---------------- expression engine ---------------- */
+  function fmt(n){
+    if(!isFinite(n)) return "∞";
+    var r = Math.round(n * 100) / 100;
+    if(Math.abs(r - Math.round(r)) < 1e-9) return String(Math.round(r));
+    return String(r).replace(".", ",");
+  }
+  function parseTokens(tokens){
+    var pos = 0;
+    function peek(){ return tokens[pos]; }
+    function parseExpr(){
+      var left = parseTerm();
+      while(peek() && peek().kind === "op" && (peek().value === "+" || peek().value === "−")){
+        var op = tokens[pos++].value;
+        left = { type:"bin", op:op, left:left, right:parseTerm() };
+      }
+      return left;
+    }
+    function parseTerm(){
+      var left = parseFactor();
+      while(peek() && peek().kind === "op" && (peek().value === "×" || peek().value === "÷")){
+        var op = tokens[pos++].value;
+        left = { type:"bin", op:op, left:left, right:parseFactor() };
+      }
+      return left;
+    }
+    function parseFactor(){
+      var t = peek();
+      if(!t) throw { code:"incomplete" };
+      if(t.kind === "num"){ pos++; return { type:"num", value:t.value }; }
+      if(t.kind === "paren" && t.value === "("){
+        pos++;
+        var inner = parseExpr();
+        if(!peek() || peek().value !== ")") throw { code:"paren" };
+        pos++;
+        return inner;
+      }
+      throw { code:"syntax" };
+    }
+    var ast = parseExpr();
+    if(pos < tokens.length) throw { code:"syntax" };
+    return ast;
+  }
+  function evalAst(node, steps, nice){
+    if(node.type === "num") return node.value;
+    var l = evalAst(node.left, steps, nice);
+    var r = evalAst(node.right, steps, nice);
+    var res;
+    if(node.op === "+") res = l + r;
+    else if(node.op === "−") res = l - r;
+    else if(node.op === "×") res = l * r;
+    else {
+      if(r === 0) throw { code:"divzero" };
+      res = l / r;
+    }
+    if(nice){
+      if(node.op === "÷" && (l % r !== 0)) throw { code:"reject" };
+      if(res < 0 || res === 0 || res === 1) throw { code:"reject" };
+      if(Math.abs(res) > 260) throw { code:"reject" };
+    }
+    if(steps) steps.push(fmt(l) + " " + node.op + " " + fmt(r) + " = " + fmt(res));
+    return res;
+  }
+  function evaluate(tokens, nice){
+    var steps = [];
+    var value = evalAst(parseTokens(tokens), steps, nice);
+    return { value:value, steps:steps };
+  }
+  function tokensText(tokens){
+    return tokens.map(function(t){ return String(t.value); }).join(" ");
+  }
+
+  /* ---------------- challenge generator ---------------- */
+  function randInt(a,b){ return a + Math.floor(Math.random() * (b - a + 1)); }
+  function shuffle(arr){
+    var a = arr.slice();
+    for(var i = a.length - 1; i > 0; i--){
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  var usedSignatures = {};
+  function generateChallenge(cfg){
+    for(var attempt = 0; attempt < 4000; attempt++){
+      var numbers = [], counts = {}, ok = true, i;
+      for(i = 0; i < cfg.n; i++){
+        var v = randInt(cfg.min, cfg.max);
+        counts[v] = (counts[v] || 0) + 1;
+        if(counts[v] > 2) ok = false;
+        numbers.push(v);
+      }
+      if(!ok) continue;
+      var k;
+      if(cfg.requireAll) k = cfg.n;
+      else if(cfg.n === 3) k = 3;
+      else if(cfg.n === 4) k = Math.random() < 0.5 ? 3 : 4;
+      else k = Math.random() < 0.55 ? 4 : 5;
+      var chosen = shuffle(numbers).slice(0, k);
+      var ops = [];
+      for(i = 0; i < k - 1; i++) ops.push(cfg.ops[randInt(0, cfg.ops.length - 1)]);
+      var hasMulDiv = ops.some(function(o){ return o === "×" || o === "÷"; });
+      if(cfg.ops.indexOf("×") >= 0 && !hasMulDiv && Math.random() < 0.75) continue;
+      if(k >= 4 && ops.every(function(o){ return o === ops[0]; }) && Math.random() < 0.8) continue;
+
+      var tokens = [];
+      var wrapAt = -2;
+      if(cfg.paren && k >= 4 && Math.random() < 0.45) wrapAt = randInt(0, k - 2);
+      for(i = 0; i < k; i++){
+        if(i === wrapAt) tokens.push({ kind:"paren", value:"(" });
+        tokens.push({ kind:"num", value:chosen[i] });
+        if(i === wrapAt + 1) tokens.push({ kind:"paren", value:")" });
+        if(i < k - 1) tokens.push({ kind:"op", value:ops[i] });
+      }
+      var result;
+      try{ result = evaluate(tokens, true); }catch(e){ continue; }
+      var target = result.value;
+      if(!Number.isInteger(target)) continue;
+      var targetMin = Math.max(6, Math.round(cfg.targetMax * 0.28));
+      if(target < targetMin || target > cfg.targetMax) continue;
+      if(numbers.indexOf(target) >= 0) continue;
+      var sig = numbers.slice().sort(function(a,b){return a-b;}).join(",") + "=" + target;
+      if(usedSignatures[sig]) continue;
+      usedSignatures[sig] = true;
+      return {
+        numbers: shuffle(numbers).map(function(v, idx){ return { id:idx, value:v, used:false }; }),
+        target: target,
+        solution: tokens,
+        solutionSteps: result.steps,
+        cfg: cfg
+      };
+    }
+    /* fallback (practically unreachable): plain sum, valid on every floor */
+    var fbNums = [9,6,4,3,2].slice(0, cfg.n);
+    var fbTokens = [];
+    fbNums.forEach(function(v, idx){
+      if(idx > 0) fbTokens.push({ kind:"op", value:"+" });
+      fbTokens.push({ kind:"num", value:v });
+    });
+    var fbResult = evaluate(fbTokens);
+    return {
+      numbers: fbNums.map(function(v,idx){ return { id:idx, value:v, used:false }; }),
+      target: fbResult.value, solution: fbTokens, solutionSteps: fbResult.steps,
+      cfg: cfg
+    };
+  }
+
+  /* ---------------- game state ---------------- */
+  var mode = "construtor";
+  var game = null, challenge = null, expr = [], locked = false;
+  var timerId = null;
+
+  function newGame(){
+    usedSignatures = {};
+    game = { floor:1, score:0, streak:0, bestStreak:0, firstTry:0,
+             hintsUsed:0, swapsLeft:3, history:[], startedAt:Date.now(), elapsed:0, ticks:0 };
+    startTimer();
+    loadFloor();
+  }
+  function startTimer(){
+    stopTimer();
+    timerId = setInterval(function(){
+      if(!game) return;
+      game.ticks = (game.ticks || 0) + 0.5;
+      game.elapsed = Math.max(Math.floor(game.ticks),
+        Math.floor((Date.now() - game.startedAt) / 1000));
+      $("hud-time").textContent = fmtTime(game.elapsed);
+    }, 500);
+  }
+  function stopTimer(){ if(timerId){ clearInterval(timerId); timerId = null; } }
+  function fmtTime(s){
+    var m = Math.floor(s / 60), r = s % 60;
+    return m + ":" + (r < 10 ? "0" : "") + r;
+  }
+
+  function loadFloor(){
+    var cfg = levelConfig(game.floor, mode);
+    challenge = generateChallenge(cfg);
+    challenge.attempts = 0;
+    challenge.hints = 0;
+    expr = [];
+    locked = false;
+    buildPool();
+    hideFeedback();
+    renderAll();
+  }
+
+  /* ---------------- rendering ---------------- */
+  function buildPool(){
+    var pool = $("pool");
+    pool.innerHTML = "";
+    challenge.numbers.forEach(function(block){
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "block";
+      b.textContent = block.value;
+      b.dataset.id = block.id;
+      b.setAttribute("aria-label", "Bloco número " + block.value);
+      b.addEventListener("click", function(){ addNumber(block.id); });
+      pool.appendChild(b);
+    });
+  }
+  function expectOperand(){
+    if(expr.length === 0) return true;
+    var last = expr[expr.length - 1];
+    return last.kind === "op" || (last.kind === "paren" && last.value === "(");
+  }
+  function parenDepth(){
+    var d = 0;
+    expr.forEach(function(t){
+      if(t.kind === "paren" && t.value === "(") d++;
+      if(t.kind === "paren" && t.value === ")") d--;
+    });
+    return d;
+  }
+  function numbersUsed(){ return expr.filter(function(t){ return t.kind === "num"; }).length; }
+  function isComplete(){
+    return expr.length > 0 && !expectOperand() && parenDepth() === 0;
+  }
+
+  function renderAll(justBuilt){
+    /* HUD */
+    if(game.startedAt) game.elapsed = Math.max(game.elapsed || 0,
+      Math.floor((Date.now() - game.startedAt) / 1000));
+    $("hud-floor").textContent = game.floor + "/10";
+    $("hud-score").textContent = game.score;
+    $("hud-streak").textContent = game.streak;
+    $("hud-time").textContent = fmtTime(game.elapsed || 0);
+
+    /* tower */
+    var floorsEl = $("floors");
+    floorsEl.innerHTML = "";
+    for(var f = 1; f <= 10; f++){
+      var d = document.createElement("div");
+      var done = f < game.floor || (locked && f === game.floor);
+      d.className = "floor" + (done ? " done" : (f === game.floor ? " current" : ""));
+      if(justBuilt && f === game.floor) d.className += " just-built";
+      var hist = game.history[f - 1];
+      d.innerHTML = "<span>" + f + "</span>" + (done && hist ? "<span aria-hidden='true'>✓</span>" : "");
+      floorsEl.appendChild(d);
+    }
+    $("t-flag").className = "t-flag" + (game.floor === 10 && locked ? " on" : "");
+
+    /* head */
+    $("floor-title").textContent = "Andar " + game.floor;
+    $("floor-name").textContent = FLOOR_NAMES[game.floor - 1];
+    var nov = NOVELTY[game.floor];
+    $("novelty").textContent = nov || "";
+    $("novelty").classList.toggle("hidden", !nov);
+    $("target-num").textContent = challenge.target;
+    $("requirement").innerHTML = challenge.cfg.requireAll
+      ? "Monte uma expressão usando <b>todos os " + challenge.numbers.length + " blocos</b> para chegar exatamente ao alvo."
+      : "Monte uma expressão com <b>pelo menos 3 números</b>. Usar <b>todos os " + challenge.numbers.length + " blocos</b> rende bônus de 30 pontos.";
+
+    /* expression */
+    var zone = $("expr-tokens");
+    zone.innerHTML = "";
+    if(expr.length === 0){
+      var ph = document.createElement("span");
+      ph.className = "expr-placeholder";
+      ph.textContent = "Toque em um bloco numérico para começar sua expressão…";
+      zone.appendChild(ph);
+    } else {
+      expr.forEach(function(t){
+        var s = document.createElement("span");
+        s.className = "token " + (t.kind === "num" ? "num" : t.kind === "op" ? "op" : "paren");
+        s.textContent = t.value;
+        zone.appendChild(s);
+      });
+    }
+    renderPreview();
+
+    /* pool states */
+    var expOp = expectOperand();
+    Array.prototype.forEach.call($("pool").children, function(btn){
+      var block = challenge.numbers[Number(btn.dataset.id)];
+      btn.classList.toggle("used", block.used);
+      btn.disabled = locked || block.used || !expOp;
+    });
+
+    /* operator states */
+    Array.prototype.forEach.call($("ops").children, function(btn){
+      var op = btn.dataset.op;
+      var unlockFloor = UNLOCK[op];
+      var unlocked = game.floor >= unlockFloor;
+      var old = btn.querySelector(".lock, .unlock-at");
+      if(old) old.remove();
+      if(!unlocked){
+        btn.innerHTML = op +
+          '<svg class="lock" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 10V7a4 4 0 0 1 8 0v3" stroke="currentColor" stroke-width="2.4"/></svg>' +
+          '<span class="unlock-at">andar ' + unlockFloor + '</span>';
+        btn.disabled = true;
+        btn.setAttribute("aria-label", "Operador " + op + " — liberado no andar " + unlockFloor);
+      } else {
+        btn.textContent = op;
+        btn.setAttribute("aria-label",
+          { "+":"Adição", "−":"Subtração", "×":"Multiplicação", "÷":"Divisão",
+            "(":"Abrir parênteses", ")":"Fechar parênteses" }[op]);
+        if(op === "(") btn.disabled = locked || !expOp || numbersUsed() >= challenge.numbers.length;
+        else if(op === ")") btn.disabled = locked || expOp || parenDepth() === 0;
+        else btn.disabled = locked || expOp;
+      }
+    });
+
+    /* actions */
+    $("btn-undo").disabled = locked || expr.length === 0;
+    $("btn-clear").disabled = locked || expr.length === 0;
+    $("btn-hint").disabled = locked || challenge.hints >= 3;
+    $("hint-label").textContent = challenge.hints === 0 ? "Dica" : "Dica (" + challenge.hints + "/3)";
+    $("btn-swap").disabled = locked || game.swapsLeft <= 0;
+    $("swap-label").textContent = "Trocar blocos (" + game.swapsLeft + ")";
+    $("btn-validate").disabled = locked || !isComplete() || numbersUsed() < 3 ||
+      (challenge.cfg.requireAll && numbersUsed() < challenge.numbers.length);
+  }
+
+  function renderPreview(){
+    var pv = $("preview");
+    pv.innerHTML = "";
+    if(expr.length === 0) return;
+    if(!isComplete()){
+      var p = document.createElement("span");
+      p.className = "pill";
+      p.textContent = parenDepth() > 0 ? "Feche os parênteses para ver o resultado"
+        : "Continue a expressão para ver o resultado";
+      pv.appendChild(p);
+      return;
+    }
+    var res;
+    try{ res = evaluate(expr); }
+    catch(e){
+      var bad = document.createElement("span");
+      bad.className = "pill off";
+      bad.textContent = e.code === "divzero" ? "Divisão por zero não vale! Desfaça um passo." : "Expressão incompleta";
+      pv.appendChild(bad);
+      return;
+    }
+    var r = document.createElement("span");
+    r.className = "result";
+    r.innerHTML = "<span class='eq'>=</span>" + fmt(res.value);
+    pv.appendChild(r);
+    var pill = document.createElement("span");
+    var used = numbersUsed();
+    if(used < 3){
+      pill.className = "pill off";
+      pill.textContent = "Use pelo menos 3 números (faltam " + (3 - used) + ")";
+    } else if(challenge.cfg.requireAll && used < challenge.numbers.length){
+      pill.className = "pill off";
+      pill.textContent = "Neste andar, use todos os blocos (faltam " + (challenge.numbers.length - used) + ")";
+    } else if(Math.abs(res.value - challenge.target) < 1e-9){
+      pill.className = "pill exact";
+      pill.textContent = "Exato! Toque em Validar para erguer o andar";
+    } else {
+      var diff = challenge.target - res.value;
+      pill.className = "pill off";
+      pill.textContent = diff > 0 ? "Faltam " + fmt(diff) + " para o alvo"
+                                  : "Passou " + fmt(-diff) + " do alvo";
+    }
+    pv.appendChild(pill);
+  }
+
+  function stepsHtml(steps){
+    if(!steps.length) return "";
+    var html = '<div class="steps-chips">';
+    steps.forEach(function(s, i){
+      if(i > 0) html += '<span class="step-arrow">→</span>';
+      html += '<span class="step-chip">' + s + "</span>";
+    });
+    return html + "</div>";
+  }
+  function showFeedback(kind, html){
+    var fb = $("feedback");
+    fb.className = "feedback " + kind;
+    fb.innerHTML = html;
+  }
+  function hideFeedback(){
+    var fb = $("feedback");
+    fb.className = "feedback hidden";
+    fb.innerHTML = "";
+  }
+
+  /* ---------------- moves ---------------- */
+  function addNumber(id){
+    if(locked || !expectOperand()) return;
+    var block = challenge.numbers[id];
+    if(block.used) return;
+    block.used = true;
+    expr.push({ kind:"num", value:block.value, blockId:id });
+    sfx.place();
+    renderAll();
+  }
+  function addOperator(op){
+    if(locked) return;
+    if(op === "("){
+      if(!expectOperand() || numbersUsed() >= challenge.numbers.length) return;
+      expr.push({ kind:"paren", value:"(" });
+    } else if(op === ")"){
+      if(expectOperand() || parenDepth() === 0) return;
+      expr.push({ kind:"paren", value:")" });
+    } else {
+      if(expectOperand()) return;
+      expr.push({ kind:"op", value:op });
+    }
+    sfx.op();
+    renderAll();
+  }
+  function undo(){
+    if(locked || expr.length === 0) return;
+    var t = expr.pop();
+    if(t.kind === "num") challenge.numbers[t.blockId].used = false;
+    sfx.undo();
+    renderAll();
+  }
+  function clearExpr(){
+    if(locked) return;
+    expr = [];
+    challenge.numbers.forEach(function(b){ b.used = false; });
+    sfx.undo();
+    renderAll();
+  }
+
+  function hint(){
+    if(locked || challenge.hints >= 3) return;
+    challenge.hints++;
+    game.hintsUsed++;
+    var sol = challenge.solution, html = "";
+    if(challenge.hints === 1){
+      var hasMulDiv = sol.some(function(t){ return t.value === "×" || t.value === "÷"; });
+      html = "<h3>Dica 1 de 3</h3><p>Pense primeiro nesta conta: <b>" + challenge.solutionSteps[0] + "</b>." +
+        (hasMulDiv ? " Lembre que × e ÷ são calculados antes de + e − (os parênteses vêm antes de tudo)." : "") +
+        "</p><p>Cada dica tira 15 pontos deste andar.</p>";
+    } else if(challenge.hints === 2){
+      var masked = sol.slice();
+      for(var i = masked.length - 1; i >= 0; i--){
+        if(masked[i].kind === "num"){ masked[i] = { kind:"num", value:"?" }; break; }
+      }
+      html = "<h3>Dica 2 de 3</h3><p>Uma construção possível começa assim: <b>" + tokensText(masked) +
+        " = " + challenge.target + "</b>. Qual bloco falta no lugar do <b>?</b></p>";
+    } else {
+      html = "<h3>Dica 3 de 3 — solução revelada</h3><p>Uma expressão que alcança o alvo é <b>" +
+        tokensText(sol) + " = " + challenge.target + "</b>. Monte ela com os blocos para erguer o andar.</p>" +
+        stepsHtml(challenge.solutionSteps);
+    }
+    sfx.op();
+    showFeedback("hint", html);
+    renderAll();
+  }
+
+  function swapBlocks(){
+    if(locked || game.swapsLeft <= 0) return;
+    game.swapsLeft--;
+    game.streak = 0;
+    var cfg = levelConfig(game.floor, mode);
+    challenge = generateChallenge(cfg);
+    challenge.attempts = 0;
+    challenge.hints = 0;
+    expr = [];
+    buildPool();
+    sfx.undo();
+    showFeedback("hint", "<h3>Blocos trocados</h3><p>Novos blocos e um novo alvo para o andar " +
+      game.floor + ". Restam " + game.swapsLeft + " troca(s) na partida.</p>");
+    renderAll();
+  }
+
+  function validate(){
+    if(locked || !isComplete() || numbersUsed() < 3) return;
+    if(challenge.cfg.requireAll && numbersUsed() < challenge.numbers.length) return;
+    var res;
+    try{ res = evaluate(expr); }
+    catch(e){
+      sfx.error();
+      showFeedback("bad", "<h3>Ops!</h3><p>" +
+        (e.code === "divzero" ? "Sua expressão divide por zero, e isso não existe na matemática. Desfaça um passo e tente outro caminho."
+                              : "A expressão ainda não está completa.") + "</p>");
+      return;
+    }
+    var exprText = tokensText(expr);
+    if(Math.abs(res.value - challenge.target) > 1e-9){
+      challenge.attempts++;
+      game.streak = 0;
+      sfx.error();
+      var zone = $("expr-zone");
+      zone.classList.remove("shake"); void zone.offsetWidth; zone.classList.add("shake");
+      var diff = challenge.target - res.value;
+      var tip;
+      if(!Number.isInteger(res.value))
+        tip = "O resultado não é um número inteiro — alguma divisão não foi exata. Procure divisões que fechem certinho.";
+      else if(Math.abs(diff) <= 3)
+        tip = "Você está bem perto! Troque um bloco ou um operador para ajustar a diferença.";
+      else if(diff > 0)
+        tip = "Falta bastante: uma multiplicação pode fazer o resultado crescer rápido. Que tal tentar × em algum lugar?";
+      else
+        tip = "Passou bastante: tente trocar uma multiplicação por adição, ou subtrair um bloco maior no fim.";
+      showFeedback("bad",
+        "<h3>Ainda não é o alvo</h3>" +
+        "<p>Sua expressão <b>" + exprText + "</b> vale <b>" + fmt(res.value) + "</b>, e o alvo é <b>" +
+        challenge.target + "</b> — " + (diff > 0 ? "faltam <b>" + fmt(diff) + "</b>." : "passou <b>" + fmt(-diff) + "</b>.") + "</p>" +
+        "<p>Veja como ela é calculada, passo a passo:</p>" + stepsHtml(res.steps) +
+        "<p>" + tip + " Sua expressão continua montada: use <b>Desfazer</b> para ajustar.</p>");
+      renderAll();
+      return;
+    }
+
+    /* correct */
+    locked = true;
+    var usedAll = numbersUsed() === challenge.numbers.length;
+    var firstTry = challenge.attempts === 0;
+    if(firstTry) game.firstTry++;
+    game.streak++;
+    if(game.streak > game.bestStreak) game.bestStreak = game.streak;
+
+    var lines = [{ label:"Andar erguido", pts:100 }];
+    if(usedAll) lines.push({ label:"Bônus: usou todos os blocos", pts:30 });
+    if(firstTry) lines.push({ label:"Bônus: acertou de primeira", pts:20 });
+    if(challenge.attempts > 0) lines.push({ label:"Tentativas extras (" + challenge.attempts + ")", pts:-10 * challenge.attempts });
+    if(challenge.hints > 0) lines.push({ label:"Dicas usadas (" + challenge.hints + ")", pts:-15 * challenge.hints });
+    var raw = lines.reduce(function(s,l){ return s + l.pts; }, 0);
+    var points = Math.max(25, raw);
+    if(points > raw) lines.push({ label:"Pontuação mínima do andar", pts:points - raw });
+    game.score += points;
+    game.history.push({ floor:game.floor, expr:exprText, target:challenge.target, points:points });
+
+    sfx.win(); setTimeout(sfx.floor, 250);
+    confettiBurst();
+
+    var isLast = game.floor === 10;
+    var praise = ["Andar erguido!", "Construção perfeita!", "A torre subiu!", "Isso aí, construtor!"][game.floor % 4];
+    var scoreHtml = '<ul class="score-lines">' + lines.map(function(l){
+      return "<li><span>" + l.label + "</span><span>" + (l.pts >= 0 ? "+" : "") + l.pts + "</span></li>";
+    }).join("") + '<li class="total"><span>Pontos do andar</span><span>' + points + "</span></li></ul>";
+
+    showFeedback("good",
+      "<h3>" + praise + "</h3>" +
+      "<p><b>" + exprText + " = " + challenge.target + "</b> — exatamente o alvo do andar " + game.floor + ".</p>" +
+      "<p>Como a expressão é calculada:</p>" + stepsHtml(res.steps) + scoreHtml +
+      '<button type="button" class="btn-primary" id="btn-next">' +
+      (isLast ? "Ver o resultado final" : "Subir para o andar " + (game.floor + 1)) + "</button>");
+    renderAll(true);
+    var next = $("btn-next");
+    next.addEventListener("click", function(){
+      if(isLast) showFinal();
+      else {
+        game.floor++;
+        loadFloor();
+        window.scrollTo({ top:0, behavior:"smooth" });
+      }
+    });
+    next.focus();
+  }
+
+  function confettiBurst(){
+    var box = $("confetti");
+    box.innerHTML = "";
+    var colors = ["#14b8a6","#f59e0b","#e11d48","#8b5cf6","#38bdf8"];
+    for(var i = 0; i < 30; i++){
+      var s = document.createElement("span");
+      s.style.left = Math.random() * 100 + "%";
+      s.style.background = colors[i % colors.length];
+      s.style.animationDelay = (Math.random() * 0.35) + "s";
+      s.style.transform = "rotate(" + Math.random() * 180 + "deg)";
+      box.appendChild(s);
+    }
+    setTimeout(function(){ box.innerHTML = ""; }, 2200);
+  }
+
+  /* ---------------- final ---------------- */
+  var MODE_NAMES = { aprendiz:"Aprendiz", construtor:"Construtor", mestre:"Mestre" };
+  function showFinal(){
+    stopTimer();
+    game.elapsed = Math.max(game.elapsed || 0,
+      Math.floor((Date.now() - game.startedAt) / 1000));
+    $("screen-game").classList.add("hidden");
+    $("screen-final").classList.remove("hidden");
+
+    var ft = $("final-tower");
+    ft.innerHTML = "";
+    for(var f = 10; f >= 1; f--){
+      var hist = game.history[f - 1];
+      var d = document.createElement("div");
+      d.className = "art-floor";
+      d.style.width = (44 + (11 - f) * 5.2) + "%";
+      d.innerHTML = "<span>" + f + "</span><span class='sym'>= " + (hist ? hist.target : "?") + "</span>";
+      ft.appendChild(d);
+    }
+
+    var score = game.score, medal, desc, fill, stroke;
+    if(score >= 1150){ medal = "Medalha de ouro"; desc = "Mestre construtor: expressões precisas, quase sem dicas!"; fill = "#fbbf24"; stroke = "#d97706"; }
+    else if(score >= 800){ medal = "Medalha de prata"; desc = "Ótima construção! Com menos dicas, o ouro vem na próxima."; fill = "#e2e8f0"; stroke = "#94a3b8"; }
+    else { medal = "Medalha de bronze"; desc = "A torre ficou de pé! Treine a ordem das operações e tente de novo."; fill = "#f0b27a"; stroke = "#b45309"; }
+    $("medal-title").textContent = medal;
+    $("medal-desc").textContent = desc;
+    var circle = $("medal-circle");
+    circle.setAttribute("fill", fill);
+    circle.setAttribute("stroke", stroke);
+
+    $("f-score").textContent = score;
+    $("f-time").textContent = fmtTime(game.elapsed);
+    $("f-first").textContent = game.firstTry + "/10";
+    $("f-hints").textContent = game.hintsUsed;
+    $("f-streak").textContent = game.bestStreak;
+    $("f-mode").textContent = MODE_NAMES[mode];
+
+    $("history").innerHTML = game.history.map(function(h){
+      return '<li><span class="h-floor">' + h.floor + '</span><span class="h-expr">' +
+        h.expr + " = " + h.target + '</span><span class="h-pts">' + h.points + " pts</span></li>";
+    }).join("");
+    window.scrollTo({ top:0 });
+    sfx.win();
+  }
+
+  /* ---------------- wiring ---------------- */
+  Array.prototype.forEach.call(document.querySelectorAll(".diff-btn"), function(btn){
+    btn.addEventListener("click", function(){
+      mode = btn.dataset.mode;
+      Array.prototype.forEach.call(document.querySelectorAll(".diff-btn"), function(b){
+        b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+      });
+      sfx.op();
+    });
+  });
+  $("btn-start").addEventListener("click", function(){
+    $("screen-start").classList.add("hidden");
+    $("screen-final").classList.add("hidden");
+    $("screen-game").classList.remove("hidden");
+    newGame();
+    window.scrollTo({ top:0 });
+  });
+  $("btn-again").addEventListener("click", function(){
+    $("screen-final").classList.add("hidden");
+    $("screen-game").classList.remove("hidden");
+    newGame();
+    window.scrollTo({ top:0 });
+  });
+  $("btn-change-mode").addEventListener("click", function(){
+    $("screen-final").classList.add("hidden");
+    $("screen-start").classList.remove("hidden");
+    window.scrollTo({ top:0 });
+  });
+  $("btn-quit").addEventListener("click", function(){
+    stopTimer();
+    $("screen-game").classList.add("hidden");
+    $("screen-start").classList.remove("hidden");
+    window.scrollTo({ top:0 });
+  });
+  $("btn-sound").addEventListener("click", function(){
+    soundOn = !soundOn;
+    this.setAttribute("aria-pressed", soundOn ? "true" : "false");
+    this.setAttribute("aria-label", soundOn ? "Desligar som" : "Ligar som");
+    $("sound-waves").style.opacity = soundOn ? "1" : "0.2";
+    if(soundOn) sfx.op();
+  });
+  Array.prototype.forEach.call($("ops").children, function(btn){
+    btn.addEventListener("click", function(){ addOperator(btn.dataset.op); });
+  });
+  $("btn-undo").addEventListener("click", undo);
+  $("btn-clear").addEventListener("click", clearExpr);
+  $("btn-hint").addEventListener("click", hint);
+  $("btn-swap").addEventListener("click", swapBlocks);
+  $("btn-validate").addEventListener("click", validate);
+
+  document.addEventListener("keydown", function(e){
+    if($("screen-game").classList.contains("hidden") || locked) return;
+    var k = e.key;
+    if(k === "Backspace"){ e.preventDefault(); undo(); }
+    else if(k === "+" || k === "(" || k === ")") addOperator(k);
+    else if(k === "-") addOperator("−");
+    else if(k === "*" || k === "x" || k === "X") addOperator("×");
+    else if(k === "/"){ e.preventDefault(); addOperator("÷"); }
+    else if(/^[2-9]$/.test(k)){
+      var val = Number(k);
+      var block = challenge.numbers.filter(function(b){ return !b.used && b.value === val; })[0];
+      if(block) addNumber(block.id);
+    }
+  });
+})();
+</script>
+</body>
+</html>

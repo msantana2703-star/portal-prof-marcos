@@ -1,0 +1,1834 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>Operação Corpo em Equilíbrio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Public+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0a1c29; --ink2:#10293c; --paper:#f5f8f7; --paper2:#e9f1ee;
+    --teal:#0da58c; --teal-d:#07755f; --coral:#ff6a4d; --amber:#ffb52e;
+    --red:#e5484d; --green:#149a6c; --muted:#5b7183; --line:#d7e3de;
+    --shadow:0 24px 60px rgba(3,20,32,.45);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    margin:0; font-family:"Public Sans",system-ui,sans-serif; color:var(--ink);
+    background:var(--ink); overflow:hidden;
+    padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+  }
+  button{font:inherit; cursor:pointer; min-height:2.25rem}
+  button:focus-visible{outline:3px solid var(--amber); outline-offset:2px}
+  #app{display:flex; flex-direction:column; height:100dvh}
+
+  /* ---------- HUD ---------- */
+  #hud{
+    display:flex; align-items:center; gap:.6rem; padding:.5rem .9rem;
+    background:linear-gradient(90deg,#081826,#0d2a3f); color:#eaf4f1;
+    border-bottom:1px solid rgba(255,255,255,.08); z-index:30; flex:none;
+  }
+  .hud-mark{width:34px;height:34px;flex:none;border-radius:10px;background:var(--teal);
+    display:grid;place-items:center;color:#04231c}
+  .hud-mark svg{width:22px;height:22px}
+  #hudPhase{font-weight:700;font-size:.92rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #hudPhase small{display:block;font-weight:500;color:#9fc3ba;font-size:.72rem}
+  .hud-spacer{flex:1}
+  .hud-stat{text-align:right;line-height:1.05}
+  .hud-stat b{font-family:"Bricolage Grotesque",sans-serif;font-size:1.15rem;color:#fff}
+  .hud-stat span{display:block;font-size:.64rem;letter-spacing:.08em;text-transform:uppercase;color:#9fc3ba}
+  .hud-btn{
+    display:inline-flex;align-items:center;gap:.4rem;border:1px solid rgba(255,255,255,.22);
+    background:rgba(255,255,255,.07);color:#eaf4f1;border-radius:999px;
+    padding:.42rem .8rem;font-weight:600;font-size:.85rem;min-height:38px;
+  }
+  .hud-btn:hover{background:rgba(255,255,255,.15)}
+  .hud-btn svg{width:17px;height:17px}
+
+  /* ---------- Stage ---------- */
+  #stage{position:relative;flex:1;min-height:0;overflow:hidden;background:#0a2233}
+  #gameCanvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .hidden{display:none !important}
+
+  /* ---------- Question panel ----------
+     Faixa inferior compacta: a cena (Lia + obstáculo) fica livre
+     na parte de cima. Enquanto ela corre, o painel recolhe para
+     uma barrinha; ele abre quando as alternativas aparecem. */
+  #panel{
+    position:absolute;z-index:10;background:rgba(245,248,247,.97);border-radius:20px;
+    box-shadow:var(--shadow);padding:.95rem 1.15rem 1.05rem;
+    left:18px;right:18px;bottom:16px;top:auto;width:auto;
+    max-height:min(52%,430px);
+    overflow-y:auto;overscroll-behavior:contain;
+    display:grid;grid-template-columns:minmax(300px,.95fr) minmax(360px,1.2fr);
+    column-gap:1.4rem;align-items:start;
+    transition:max-height .35s ease,padding .35s ease;
+  }
+  .panel-main{min-width:0}
+  .panel-side{min-width:0;padding-top:.15rem}
+  /* estado recolhido: só a barrinha com o botão de reabrir */
+  #panel.collapsed{max-height:96px;padding:.55rem .8rem .55rem 1.05rem;overflow:hidden;
+    display:block;background:rgba(10,34,48,.88);color:#eaf4f1;backdrop-filter:blur(5px)}
+  #panel.collapsed .panel-main,#panel.collapsed .panel-side{display:none}
+  #panelStrip{display:none;align-items:center;gap:.8rem;min-height:44px}
+  #panel.collapsed #panelStrip{display:flex}
+  #stripText{font-weight:700;font-size:.95rem;line-height:1.3;flex:1;min-width:0}
+  #stripText small{display:block;font-weight:600;color:#9fc3ba;font-size:.78rem}
+  .panel-toggle{
+    display:inline-flex;align-items:center;gap:.4rem;flex:none;
+    border:1.5px solid var(--line);background:#fff;color:var(--ink);
+    border-radius:999px;padding:.42rem .85rem;font-weight:700;font-size:.84rem;min-height:40px;
+  }
+  .panel-toggle:hover{border-color:var(--teal)}
+  .panel-toggle svg{width:17px;height:17px}
+  #panelStrip .panel-toggle{background:var(--amber);border-color:var(--amber);color:#4a3200}
+  #panelStrip .panel-toggle:hover{background:#ffc95c}
+  .panel-head{display:flex;align-items:center;gap:.65rem;margin-bottom:.55rem}
+  .phase-ico{width:42px;height:42px;flex:none;border-radius:12px;display:grid;place-items:center;color:#fff}
+  .phase-ico svg{width:25px;height:25px}
+  .panel-head h2{margin:0;font-family:"Bricolage Grotesque",sans-serif;font-size:1.12rem;line-height:1.1}
+  .panel-head p{margin:.12rem 0 0;color:var(--muted);font-size:.8rem;font-weight:600}
+  #streakBadge{margin-left:auto;text-align:center;background:#fff3d6;border:1px solid #ffd97a;
+    color:#8a5a00;border-radius:12px;padding:.28rem .55rem;font-size:.72rem;font-weight:800;line-height:1.1}
+  #streakBadge b{display:block;font-size:1rem}
+  #progressTrack{height:8px;border-radius:99px;background:var(--paper2);overflow:hidden;margin:.3rem 0 .7rem}
+  #progressFill{height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--teal),#37c8a5);
+    transition:width .6s cubic-bezier(.22,1,.36,1)}
+  .scenario{
+    background:#eef6f3;border:1px solid var(--line);border-radius:14px;
+    padding:.7rem .85rem;font-size:.95rem;line-height:1.45;color:#21394c;
+  }
+  .scenario .tag{display:block;font-size:.68rem;font-weight:800;letter-spacing:.1em;
+    text-transform:uppercase;color:var(--teal-d);margin-bottom:.3rem}
+  #questionText{font-family:"Bricolage Grotesque",sans-serif;font-size:1.22rem;font-weight:700;
+    line-height:1.25;margin:.75rem 0 .2rem}
+  #options{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
+  .opt{
+    display:flex;gap:.6rem;align-items:flex-start;text-align:left;background:#fff;
+    border:2px solid var(--line);border-radius:14px;padding:.62rem .7rem;
+    font-size:.92rem;font-weight:600;line-height:1.32;color:var(--ink);
+    transition:border-color .15s,background .15s,transform .15s;min-height:50px;
+  }
+  .opt:hover:not(:disabled){border-color:var(--teal);transform:translateY(-1px)}
+  .opt .letter{flex:none;width:26px;height:26px;border-radius:8px;background:var(--paper2);
+    display:grid;place-items:center;font-weight:800;font-size:.82rem;color:var(--teal-d)}
+  .opt.correct{background:#e2f5ec;border-color:var(--green);color:#0b5138}
+  .opt.correct .letter{background:var(--green);color:#fff}
+  .opt.wrong{background:#fdecec;border-color:var(--red);color:#7c1d20;opacity:.75}
+  .opt.wrong .letter{background:var(--red);color:#fff}
+  .opt:disabled{cursor:default}
+  .opt.dim{opacity:.45}
+  #waitingNote{display:flex;align-items:center;gap:.6rem;color:var(--muted);font-weight:600;
+    font-size:.92rem;padding:.4rem 0 .2rem}
+  .pulse-dot{width:11px;height:11px;border-radius:50%;background:var(--coral);flex:none;
+    animation:pulse 1s ease-in-out infinite}
+  @keyframes pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.45);opacity:.55}}
+  #feedback{border-radius:14px;padding:.8rem .9rem;margin-top:.85rem;font-size:.94rem;line-height:1.5;
+    display:none}
+  #feedback.show{display:block;animation:rise .35s ease both}
+  #feedback.ok{background:#e2f5ec;border:1px solid #9fdcc0;color:#0b5138}
+  #feedback.no{background:#fdecec;border:1px solid #f3b3b5;color:#7c1d20}
+  #feedback b{display:block;margin-bottom:.2rem;font-family:"Bricolage Grotesque",sans-serif}
+  #hintBox{display:none;background:#fff7e0;border:1px solid #ffd97a;color:#6d4a00;
+    border-radius:14px;padding:.75rem .9rem;margin-top:.85rem;font-size:.93rem;line-height:1.5}
+  #hintBox.show{display:block;animation:rise .35s ease both}
+  @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .panel-actions{display:flex;gap:.6rem;margin-top:.95rem;flex-wrap:wrap}
+  .btn{
+    border:none;border-radius:999px;padding:.72rem 1.35rem;font-weight:800;font-size:.97rem;
+    background:var(--teal);color:#fff;box-shadow:0 8px 20px rgba(13,165,140,.35);
+    transition:transform .15s,background .15s;min-height:48px;
+  }
+  .btn:hover{background:var(--teal-d);transform:translateY(-1px)}
+  .btn.coral{background:var(--coral);box-shadow:0 8px 20px rgba(255,106,77,.35)}
+  .btn.coral:hover{background:#e65336}
+  .btn.ghost{background:#fff;color:var(--ink);border:2px solid var(--line);box-shadow:none}
+  .btn.ghost:hover{border-color:var(--teal)}
+  .btn:disabled{opacity:.5;cursor:default;transform:none}
+  #hintBtn{margin-left:auto}
+
+  /* ---------- Phase intro banner ---------- */
+  #banner{
+    position:absolute;z-index:8;left:4%;top:9%;color:#fff;pointer-events:none;
+    text-shadow:0 3px 18px rgba(0,0,0,.45);opacity:0;transform:translateY(14px);
+    transition:opacity .5s ease,transform .5s ease;max-width:62%;
+  }
+  #banner.show{opacity:1;transform:none}
+  #banner .b-tag{font-size:.75rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--amber)}
+  #banner h2{margin:.25rem 0 .3rem;font-family:"Bricolage Grotesque",sans-serif;
+    font-size:clamp(1.7rem,4.2vw,3rem);line-height:1.02}
+  #banner p{margin:0;font-size:1rem;color:#e6f2ee;font-weight:500}
+
+  #scorePop{
+    position:absolute;z-index:9;left:58%;top:20%;transform:translate(-50%,0);
+    font-family:"Bricolage Grotesque",sans-serif;font-weight:800;font-size:2rem;color:#fff;
+    text-shadow:0 3px 14px rgba(0,0,0,.5);opacity:0;pointer-events:none;white-space:nowrap;
+  }
+  #scorePop.pop{animation:pop 1.5s ease both}
+  @keyframes pop{0%{opacity:0;transform:translate(-50%,16px) scale(.8)}
+    18%{opacity:1;transform:translate(-50%,0) scale(1.08)}
+    30%{transform:translate(-50%,-4px) scale(1)}
+    75%{opacity:1}100%{opacity:0;transform:translate(-50%,-42px)}}
+
+  /* ---------- Overlays (menu / map / end) ---------- */
+  .overlay{position:absolute;inset:0;z-index:20;overflow-y:auto;overscroll-behavior:contain}
+  #menuOverlay{display:flex;align-items:center;
+    background:linear-gradient(90deg,rgba(5,22,34,.82) 0%,rgba(5,22,34,.55) 46%,rgba(5,22,34,.05) 78%)}
+  .menu-box{max-width:600px;padding:2rem clamp(1.2rem,5vw,3.4rem);color:#fff}
+  .menu-kicker{display:inline-flex;align-items:center;gap:.5rem;background:rgba(255,181,46,.16);
+    border:1px solid rgba(255,181,46,.55);color:#ffd97a;border-radius:999px;
+    padding:.35rem .85rem;font-size:.78rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+  .menu-box h1{font-family:"Bricolage Grotesque",sans-serif;font-weight:800;
+    font-size:clamp(2.4rem,6.4vw,4.3rem);line-height:.98;margin:1rem 0 .8rem}
+  .menu-box h1 em{font-style:normal;color:#3fd6b8}
+  .menu-box .lead{font-size:1.08rem;line-height:1.55;color:#dcefe9;max-width:30rem;margin:0 0 1.4rem}
+  .menu-actions{display:flex;gap:.7rem;flex-wrap:wrap}
+  .menu-actions .btn{font-size:1.05rem;padding:.9rem 1.7rem}
+  .btn.glass{background:rgba(255,255,255,.12);border:1.5px solid rgba(255,255,255,.45);
+    color:#fff;box-shadow:none;backdrop-filter:blur(4px)}
+  .btn.glass:hover{background:rgba(255,255,255,.22)}
+  .menu-chips{display:flex;gap:.55rem;flex-wrap:wrap;margin-top:1.5rem}
+  .chip{background:rgba(8,30,45,.65);border:1px solid rgba(255,255,255,.22);border-radius:12px;
+    padding:.5rem .8rem;font-size:.85rem;font-weight:600;color:#dcefe9}
+  .chip b{color:#fff}
+  #howBox{margin-top:1.3rem;background:rgba(8,30,45,.78);border:1px solid rgba(255,255,255,.2);
+    border-radius:16px;padding:1rem 1.1rem;max-width:32rem;backdrop-filter:blur(6px)}
+  #howBox h3{margin:0 0 .6rem;font-family:"Bricolage Grotesque",sans-serif;font-size:1.05rem}
+  #howBox ol{margin:0;padding-left:1.25rem;line-height:1.65;color:#dcefe9;font-size:.95rem}
+  .free-row{display:flex;align-items:center;gap:.55rem;margin-top:1.15rem;font-size:.88rem;
+    color:#cfe6df;font-weight:600;cursor:pointer;min-height:36px}
+  .free-row input{width:20px;height:20px;accent-color:var(--teal)}
+
+  #mapOverlay{background:rgba(6,24,37,.88);backdrop-filter:blur(5px);padding:1.4rem clamp(1rem,4vw,2.6rem) 2.2rem}
+  .map-head{display:flex;align-items:flex-end;gap:1rem;flex-wrap:wrap;max-width:1080px;margin:0 auto 1.1rem}
+  .map-head h2{margin:0;color:#fff;font-family:"Bricolage Grotesque",sans-serif;
+    font-size:clamp(1.7rem,4vw,2.5rem);line-height:1}
+  .map-head p{margin:.35rem 0 0;color:#b9d6ce;font-size:.95rem}
+  .map-head .btn{margin-left:auto}
+  #mapGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:.85rem;
+    max-width:1080px;margin:0 auto}
+  .phase-card{
+    text-align:left;border:none;border-radius:18px;padding:1.05rem 1.1rem;color:#fff;
+    position:relative;overflow:hidden;min-height:148px;display:flex;flex-direction:column;
+    box-shadow:0 14px 30px rgba(0,0,0,.35);transition:transform .18s;
+  }
+  .phase-card:hover:not(:disabled){transform:translateY(-3px)}
+  .phase-card:disabled{cursor:default;filter:saturate(.35) brightness(.75)}
+  .phase-card .pc-top{display:flex;align-items:center;gap:.6rem}
+  .phase-card .pc-ico{width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.18);
+    display:grid;place-items:center}
+  .phase-card .pc-ico svg{width:27px;height:27px}
+  .phase-card .pc-num{font-size:.7rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;opacity:.85}
+  .phase-card h3{margin:.55rem 0 .25rem;font-family:"Bricolage Grotesque",sans-serif;font-size:1.22rem;line-height:1.1}
+  .phase-card p{margin:0;font-size:.86rem;line-height:1.45;color:rgba(255,255,255,.88)}
+  .phase-card .pc-foot{margin-top:auto;padding-top:.7rem;display:flex;align-items:center;gap:.5rem;
+    font-size:.8rem;font-weight:700}
+  .medal{width:26px;height:26px;border-radius:50%;display:inline-grid;place-items:center;flex:none;
+    font-size:.72rem;font-weight:800;color:#5c4300;border:2px solid rgba(255,255,255,.7)}
+  .medal.ouro{background:radial-gradient(circle at 35% 30%,#ffe9a8,#f5b921)}
+  .medal.prata{background:radial-gradient(circle at 35% 30%,#ffffff,#b9c6cf);color:#42525e}
+  .medal.bronze{background:radial-gradient(circle at 35% 30%,#f2c49b,#c47a3d);color:#5a3410}
+  .lock-ico{width:18px;height:18px}
+
+  #endOverlay{display:flex;align-items:center;justify-content:center;
+    background:rgba(6,24,37,.72);backdrop-filter:blur(4px);padding:1.2rem}
+  .end-box{background:var(--paper);border-radius:24px;box-shadow:var(--shadow);
+    max-width:520px;width:100%;padding:2rem 1.8rem;text-align:center;animation:rise .45s ease both}
+  .end-medal{width:96px;height:96px;margin:0 auto .9rem;border-radius:50%;display:grid;place-items:center;
+    border:4px solid #fff;box-shadow:0 14px 30px rgba(0,0,0,.25);color:#5c4300}
+  .end-medal svg{width:52px;height:52px}
+  .end-medal.ouro{background:radial-gradient(circle at 35% 28%,#fff0b8,#f5b921)}
+  .end-medal.prata{background:radial-gradient(circle at 35% 28%,#ffffff,#aebfca);color:#3d4f5c}
+  .end-medal.bronze{background:radial-gradient(circle at 35% 28%,#f6cfA6,#c47a3d);color:#5a3410}
+  .end-medal.none{background:var(--paper2);color:var(--muted)}
+  .end-box h2{margin:0 0 .4rem;font-family:"Bricolage Grotesque",sans-serif;font-size:1.9rem;line-height:1.05}
+  .end-box>p{margin:0 auto 1.2rem;color:var(--muted);line-height:1.55;max-width:24rem}
+  .end-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:.6rem;margin-bottom:1.3rem}
+  .end-stats div{background:#fff;border:1px solid var(--line);border-radius:14px;padding:.7rem .4rem}
+  .end-stats b{display:block;font-family:"Bricolage Grotesque",sans-serif;font-size:1.35rem}
+  .end-stats span{font-size:.7rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+  .end-actions{display:flex;gap:.6rem;justify-content:center;flex-wrap:wrap}
+
+  @media (max-width:820px){
+    #panel{left:10px;right:10px;top:auto;bottom:10px;width:auto;max-height:54dvh;
+      padding:.85rem .95rem .95rem;border-radius:18px;
+      display:block}
+    #panel.collapsed{max-height:96px;padding:.5rem .6rem .5rem .9rem}
+    #stripText{font-size:.9rem}
+    #stripText small{display:none}
+    #panelStrip{gap:.55rem}
+    #panelStrip .panel-toggle{padding:.42rem .65rem;font-size:.8rem}
+    .panel-side{padding-top:.7rem}
+    #options{grid-template-columns:1fr;gap:.5rem}
+    .opt{min-height:46px;padding:.55rem .65rem;font-size:.9rem}
+    #questionText{font-size:1.12rem}
+    .scenario{font-size:.92rem;padding:.65rem .8rem}
+    .phase-ico{width:38px;height:38px}
+    #banner{left:16px;top:4%;max-width:88%}
+    #banner p{font-size:.92rem}
+    #scorePop{left:56%;top:13%;font-size:1.6rem}
+    #menuOverlay{align-items:flex-start;
+      background:linear-gradient(180deg,rgba(5,22,34,.85) 0%,rgba(5,22,34,.55) 55%,rgba(5,22,34,.08) 85%)}
+    .menu-box{padding-top:1.4rem}
+    .menu-box .lead{font-size:1rem}
+    #hudPhase{display:none}
+    .hud-stat.total{display:none}
+    .end-stats{grid-template-columns:repeat(3,1fr)}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .pulse-dot{animation:none}
+    .opt,.btn,.phase-card{transition:none}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="hud">
+    <div class="hud-mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h4l2.5-6 4 12 2.5-6H22"/></svg>
+    </div>
+    <div id="hudPhase">Operação Corpo em Equilíbrio<small>aventura de raciocínio científico</small></div>
+    <div class="hud-spacer"></div>
+    <div class="hud-stat"><b id="hudScore">0</b><span>pontos</span></div>
+    <div class="hud-stat total"><b id="hudTotal">0</b><span>total</span></div>
+    <button class="hud-btn" id="soundBtn" aria-label="Ligar ou desligar o som">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path id="soundWaves" d="M15.5 8.5a5 5 0 0 1 0 7M18.4 5.6a9 9 0 0 1 0 12.8"/></svg>
+      <span id="soundLabel">Som</span>
+    </button>
+    <button class="hud-btn" id="mapBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg>
+      Fases
+    </button>
+  </header>
+
+  <main id="stage">
+    <canvas id="gameCanvas" aria-label="Cenário animado da aventura: a exploradora corre automaticamente por cenários do corpo humano"></canvas>
+
+    <div id="banner" aria-hidden="true">
+      <span class="b-tag" id="bannerTag">Fase 1</span>
+      <h2 id="bannerTitle">Sistema respiratório</h2>
+      <p id="bannerSub"></p>
+    </div>
+    <div id="scorePop" aria-hidden="true"></div>
+
+    <!-- Painel da situação-problema: faixa inferior compacta,
+         recolhe enquanto a Lia corre para não tampar o jogo -->
+    <section id="panel" class="hidden" aria-label="Situação-problema">
+      <div id="panelStrip">
+        <div id="stripText">Lia está a caminho do obstáculo…</div>
+        <button class="panel-toggle" id="stripBtn" type="button" aria-expanded="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5 12 5s9.5 7 9.5 7-3.5 7-9.5 7S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3.2"/></svg>
+          Mostrar pergunta
+        </button>
+      </div>
+      <div class="panel-main">
+        <div class="panel-head">
+          <div class="phase-ico" id="panelIco"></div>
+          <div>
+            <h2 id="panelTitle">Fase</h2>
+            <p id="panelCount">Situação 1 de 4</p>
+          </div>
+          <div id="streakBadge" title="Acertos seguidos de primeira"><b id="streakNum">0</b>seguidos</div>
+          <button class="panel-toggle" id="hidePanelBtn" type="button" aria-expanded="true" title="Recolher o painel e ver o jogo">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 5.2A9.8 9.8 0 0 1 12 5c6 0 9.5 7 9.5 7a17.6 17.6 0 0 1-2.7 3.4M6.6 6.9A16.9 16.9 0 0 0 2.5 12S6 19 12 19c1.5 0 2.9-.4 4.1-1"/></svg>
+            Ocultar
+          </button>
+        </div>
+        <div id="progressTrack"><div id="progressFill"></div></div>
+        <div class="scenario"><span class="tag">Situação</span><span id="scenarioText"></span></div>
+        <h3 id="questionText"></h3>
+        <div id="waitingNote"><span class="pulse-dot"></span><span id="waitingText">Um obstáculo bloqueia o caminho à frente…</span></div>
+      </div>
+      <div class="panel-side">
+        <div id="options" role="group" aria-label="Alternativas"></div>
+        <div id="hintBox" role="note"></div>
+        <div id="feedback" aria-live="polite"></div>
+        <div class="panel-actions">
+          <button class="btn coral hidden" id="continueBtn">Avançar</button>
+          <button class="btn ghost" id="hintBtn">Dica (−20 pts)</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Menu -->
+    <section id="menuOverlay" class="overlay" aria-label="Tela inicial">
+      <div class="menu-box">
+        <span class="menu-kicker">Aventura científica · 10 fases</span>
+        <h1>Operação<br>Corpo em <em>Equilíbrio</em></h1>
+        <p class="lead">A exploradora Lia corre sozinha pelos sistemas do corpo humano. Você não controla os passos dela — controla o raciocínio: resolva cada situação-problema para abrir o caminho.</p>
+        <div class="menu-actions">
+          <button class="btn coral" id="playBtn">Começar a operação</button>
+          <button class="btn glass" id="menuMapBtn">Mapa de fases</button>
+          <button class="btn glass" id="howBtn" aria-expanded="false">Como funciona</button>
+        </div>
+        <div id="howBox" class="hidden">
+          <h3>Como funciona</h3>
+          <ol>
+            <li>Lia corre automaticamente. Nenhum joystick, nenhum pulo: só pensamento.</li>
+            <li>Um obstáculo científico surge no caminho — bolhas, cristais, raízes, portas e outros, um diferente a cada situação. Leia e escolha a melhor explicação.</li>
+            <li>Acertou: o obstáculo se abre e ela avança. Errou: ela tropeça, perde pontos e você revisa a situação. O painel recolhe enquanto ela corre, para não tampar o jogo — e você pode ocultá-lo quando quiser.</li>
+            <li>Use a dica quando travar (−20 pts) e conquiste medalhas acertando de primeira.</li>
+          </ol>
+        </div>
+        <div class="menu-chips">
+          <span class="chip"><b>10</b> sistemas e desafios</span>
+          <span class="chip"><b>42</b> situações-problema</span>
+          <span class="chip">Medalhas de <b>ouro, prata e bronze</b></span>
+        </div>
+        <label class="free-row">
+          <input type="checkbox" id="freeMode">
+          Modo professor: liberar todas as fases
+        </label>
+      </div>
+    </section>
+
+    <!-- Mapa de fases -->
+    <section id="mapOverlay" class="overlay hidden" aria-label="Mapa de fases">
+      <div class="map-head">
+        <div>
+          <h2>Mapa da operação</h2>
+          <p>Complete uma fase para liberar a próxima. Rejogue para melhorar a medalha e a pontuação.</p>
+        </div>
+        <button class="btn ghost" id="mapBackBtn">Voltar</button>
+      </div>
+      <div id="mapGrid"></div>
+    </section>
+
+    <!-- Conclusão de fase / final -->
+    <section id="endOverlay" class="overlay hidden" aria-label="Resultado da fase">
+      <div class="end-box">
+        <div class="end-medal ouro" id="endMedal"></div>
+        <h2 id="endTitle">Fase concluída</h2>
+        <p id="endText"></p>
+        <div class="end-stats">
+          <div><b id="endScore">0</b><span>pontos</span></div>
+          <div><b id="endFirst">0/4</b><span>de primeira</span></div>
+          <div><b id="endStreak">0</b><span>maior sequência</span></div>
+        </div>
+        <div class="end-actions">
+          <button class="btn coral" id="nextBtn">Próxima fase</button>
+          <button class="btn ghost" id="replayBtn">Rejogar</button>
+          <button class="btn ghost" id="endMapBtn">Mapa de fases</button>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+"use strict";
+/* ============================================================
+   OPERAÇÃO CORPO EM EQUILÍBRIO
+   Jogo de raciocínio: a personagem corre sozinha (canvas) e o
+   jogador resolve situações-problema para liberar o caminho.
+   Estrutura: ÍCONES · DADOS DAS FASES · ESTADO · ÁUDIO ·
+   CENÁRIO/PERSONAGEM (canvas) · FLUXO DO JOGO · INTERFACE
+   Para expandir: basta acrescentar fases em PHASES.
+   ============================================================ */
+
+/* ---------- Ícones (SVG, traço) ---------- */
+var ICONS = {
+  lungs:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v6"/><path d="M12 9c-1.6-1.8-3.4-2.6-5-2.2C5 7.3 4 10 4.2 13.4c.2 3 .8 6.6 2.6 6.6 1.6 0 2.4-2.4 2.7-5 .2-2 .8-3.4 2.5-4.4"/><path d="M12 10.6c1.7 1 2.3 2.4 2.5 4.4.3 2.6 1.1 5 2.7 5 1.8 0 2.4-3.6 2.6-6.6C20 10 19 7.3 17 6.8c-1.6-.4-3.4.4-5 2.2"/></svg>',
+  heart:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5S3.5 15.4 3.5 9.6C3.5 6.4 5.9 4 8.9 4c1.4 0 2.5.6 3.1 1.5C12.6 4.6 13.7 4 15.1 4c3 0 5.4 2.4 5.4 5.6 0 5.8-8.5 10.9-8.5 10.9z"/><path d="M5 12h4l1.5-3 3 6L15 12h4"/></svg>',
+  stomach:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3v4.2c0 1.6-1 2.3-2.2 3C5.6 11.4 4.5 13.4 4.5 15.6 4.5 19 7.6 21 11.4 21c4.4 0 8.1-2.9 8.1-7 0-2.5-1.3-4.2-3.3-5.2C14.3 7.9 13 6.6 13 4.8V3"/><path d="M8 15.5c1.2 1 2.6 1.4 4 1.2"/></svg>',
+  neuron:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.4"/><path d="M12 8.6V4M12 4l-2-1.4M12 4l2.2-1.2M9.4 10 5.4 7.6M5.4 7.6 3.6 8.6M5.4 7.6 5 5.4M14.6 10l4-2.4M18.6 7.6l1.8 1M18.6 7.6l.4-2.2M9.8 14.6 7 18.4M7 18.4l-2 .8M7 18.4l.2 2.2M14.2 14.6l2.8 3.8M17 18.4l2 .8M17 18.4l-.2 2.2"/></svg>',
+  kidney:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15.5 3.5c-4.4 0-8 3.8-8 8.5s3.6 8.5 8 8.5c2.9 0 4.6-1.8 4.6-4.2 0-1.7-1-2.7-2.4-3.4-1.2-.6-1.8-1.3-1.8-2.4 0-1 .5-1.7 1.4-2.3 1.1-.8 1.8-1.7 1.8-2.9 0-1.1-1.4-1.8-3.6-1.8z"/><path d="M13 12.5c1.6.4 2.8 1.6 3.2 3.2"/></svg>',
+  bone:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 10.5 13.5 4.5a2.6 2.6 0 1 1 3.4 3.4l-6 6a2.6 2.6 0 1 1-3.4-3.4z" transform="rotate(8 12 12)"/><path d="M4.8 15.2a2.6 2.6 0 1 0 3.4 3.4l6-6a2.6 2.6 0 1 0-3.4-3.4" transform="rotate(8 12 12)"/></svg>',
+  gland:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3h4M11 3v5.2L5.8 17a2.4 2.4 0 0 0 2.1 3.6h8.2a2.4 2.4 0 0 0 2.1-3.6L13 8.2V3"/><path d="M8.2 14h7.6"/><circle cx="10.6" cy="17.2" r=".6" fill="currentColor"/><circle cx="13.8" cy="18.2" r=".6" fill="currentColor"/></svg>',
+  shield:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 2.6v5.6c0 4.6-3 7.9-7 9.8-4-1.9-7-5.2-7-9.8V5.6z"/><path d="M12 8v7M8.5 11.5h7"/></svg>',
+  link:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="12" r="4.6"/><circle cx="16" cy="12" r="4.6"/></svg>',
+  trophy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 5H4a3 3 0 0 0 3.2 4.4M17 5h3a3 3 0 0 1-3.2 4.4"/><path d="M12 14v3M8.5 20.5h7M10 17h4l.6 3.5H9.4z"/></svg>',
+  lock:'<svg class="lock-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>',
+  star:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.5l-5.9 3.1 1.2-6.5L2.5 9.5l6.6-.9z"/></svg>'
+};
+
+/* ---------- Dados das fases ----------
+   q: situação · p: pergunta · o: alternativas · a: índice da correta
+   e: explicação · d: dica                                          */
+var PHASES = [
+{ title:"Sistema respiratório", sub:"O caminho do ar até os alvéolos", icon:"lungs", motif:"bubble",
+  sky:["#0b3d55","#12707e"], far:"#1b8a94", mid:"#0e5d6e", ground:"#08303f", accent:"#3fd6b8", card:"#0e7d8c",
+  questions:[
+   {q:"Ao subir vários lances de escada, Lia percebe que sua respiração fica mais rápida e profunda, mesmo sem ela pensar nisso.",
+    p:"Por que o corpo acelera a respiração nessa situação?",
+    o:["Para produzir hormônios do crescimento","Para captar mais oxigênio e eliminar o gás carbônico produzido pelos músculos","Para filtrar o sangue e formar urina","Para digerir os alimentos mais depressa"], a:1,
+    e:"Em esforço, os músculos consomem mais oxigênio e produzem mais gás carbônico. Respirar mais rápido e fundo renova o ar dos pulmões e mantém essa troca em equilíbrio.",
+    d:"Pense no que os músculos em esforço consomem — e no que eles produzem como resíduo gasoso."},
+   {q:"Nos pulmões, o ar chega a milhões de saquinhos microscópicos, os alvéolos, cercados por vasos sanguíneos finíssimos.",
+    p:"O que acontece nos alvéolos?",
+    o:["Os nutrientes dos alimentos são absorvidos","O ar fica armazenado para ser usado depois","O oxigênio passa para o sangue e o gás carbônico sai dele, por difusão","A bile é produzida para digerir gorduras"], a:2,
+    e:"É a hematose: as paredes finas dos alvéolos e dos capilares permitem a troca de gases por difusão — oxigênio entra no sangue, gás carbônico sai para ser eliminado.",
+    d:"Alvéolos são o ponto de encontro entre o ar e o sangue. O que eles trocam?"},
+   {q:"Durante o almoço, Lia conversa e ri enquanto come. De repente, tosse forte: um pouco de alimento quase entrou pelo caminho errado.",
+    p:"Qual estrutura normalmente impede o alimento de entrar nas vias respiratórias ao engolir?",
+    o:["A epiglote, que fecha a entrada da laringe","O diafragma, que empurra o alimento ao estômago","As glândulas salivares, que produzem saliva","A traqueia, que se abre para receber a comida"], a:0,
+    e:"Ao engolir, a epiglote funciona como uma tampa sobre a laringe, desviando o alimento para o esôfago. Falar e rir comendo atrapalha esse reflexo — daí o engasgo.",
+    d:"É uma espécie de 'tampa' que se move a cada deglutição."},
+   {q:"Lia inspira fundo antes de mergulhar. O principal músculo da respiração se contrai e desce, e o ar entra sem esforço.",
+    p:"Como o diafragma faz o ar entrar nos pulmões?",
+    o:["Ele comprime os pulmões e suga o ar para dentro","Ele aumenta o volume da caixa torácica, a pressão interna cai e o ar entra","Ele aquece o ar, que se expande e enche os pulmões","Ele empurra o ar da boca diretamente aos alvéolos"], a:1,
+    e:"Ao descer, o diafragma amplia a caixa torácica. Com mais espaço, a pressão do ar nos pulmões fica menor que a de fora — e o ar entra naturalmente.",
+    d:"O ar sempre se move da maior pressão para a menor. O que o diafragma faz com o espaço interno?"}
+  ]},
+{ title:"Sistema circulatório", sub:"A rede de transporte do corpo", icon:"heart", motif:"cell",
+  sky:["#4a0f1e","#7c1d2e"], far:"#9c2b3f", mid:"#631627", ground:"#380a16", accent:"#ff8a7a", card:"#a3273d",
+  questions:[
+   {q:"Logo após a corrida, Lia coloca os dedos no pescoço e sente o pulso bem acelerado.",
+    p:"Por que o coração bate mais rápido durante e após o exercício?",
+    o:["Para bombear mais sangue, levando oxigênio e nutrientes aos músculos em atividade","Para produzir mais glóbulos vermelhos na hora","Para aquecer o corpo até a temperatura ideal de digestão","Para expulsar o gás carbônico diretamente pelo coração"], a:0,
+    e:"O coração é a bomba do sistema: batendo mais rápido, ele aumenta o fluxo de sangue e entrega mais oxigênio e glicose aos tecidos que estão trabalhando.",
+    d:"O que os músculos em esforço precisam receber em maior quantidade — e quem entrega?"},
+   {q:"Lia rala o joelho numa pedra. Sangra um pouco, mas em poucos minutos forma-se uma casquinha e o sangramento para.",
+    p:"Qual componente do sangue é o principal responsável por estancar esse sangramento?",
+    o:["Os glóbulos vermelhos","O plasma","As plaquetas, que participam da coagulação","Os glóbulos brancos"], a:2,
+    e:"As plaquetas se agrupam no local do ferimento e desencadeiam a coagulação, formando o coágulo que veda o vaso rompido.",
+    d:"São fragmentos de células, famosos por 'tampar' ferimentos."},
+   {q:"Num exame, o médico explica que nem todo vaso que sai do coração carrega sangue rico em oxigênio — há uma exceção famosa.",
+    p:"Qual afirmação sobre artérias e veias está correta?",
+    o:["Artérias sempre carregam sangue oxigenado, sem exceção","Artérias levam o sangue para fora do coração e veias o trazem de volta","Veias são os vasos que saem do coração em direção ao corpo","Artérias e veias fazem exatamente o mesmo caminho"], a:1,
+    e:"O critério é a direção: artérias saem do coração, veias retornam a ele. A artéria pulmonar, por exemplo, leva sangue pobre em oxigênio aos pulmões.",
+    d:"Pense na direção do fluxo em relação ao coração, não na quantidade de oxigênio."},
+   {q:"Um colega de Lia anda cansado e pálido. O exame mostra anemia: poucos glóbulos vermelhos e pouca hemoglobina.",
+    p:"Por que a anemia causa cansaço?",
+    o:["Porque o sangue fica grosso demais para circular","Porque faltam plaquetas para fechar ferimentos","Porque o coração para de bater no ritmo certo","Porque menos oxigênio é transportado até os tecidos"], a:3,
+    e:"A hemoglobina dos glóbulos vermelhos é quem carrega o oxigênio. Com menos transporte, os tecidos recebem menos energia — e vem o cansaço.",
+    d:"Qual é a 'carga' que os glóbulos vermelhos transportam?"}
+  ]},
+{ title:"Sistema digestório", sub:"Da mastigação à absorção", icon:"stomach", motif:"villi",
+  sky:["#5c2e0c","#96601c"], far:"#b57e2e", mid:"#7a4a14", ground:"#40200a", accent:"#ffb52e", card:"#a86a1b",
+  questions:[
+   {q:"Lia mastiga um pedaço de pão por bastante tempo e nota um leve gosto adocicado surgindo na boca.",
+    p:"O que explica esse gosto doce?",
+    o:["O açúcar do pão estava escondido no meio da massa","A saliva contém amilase, que começa a quebrar o amido em açúcares menores","A língua produz glicose quando mastigamos devagar","O estômago devolve açúcar para a boca"], a:1,
+    e:"A digestão começa na boca: a amilase salivar quebra o amido (um açúcar complexo) em moléculas menores e doces. Mastigar bem também aumenta a superfície de contato.",
+    d:"A saliva não é só água: ela já traz uma enzima trabalhando."},
+   {q:"Depois de um almoço pesado, Lia sente o estômago 'trabalhando'. Lá dentro, o ambiente é bem ácido.",
+    p:"Qual é o papel principal do estômago na digestão?",
+    o:["Absorver a maior parte dos nutrientes para o sangue","Armazenar a bile produzida pelo fígado","Misturar o alimento com o suco gástrico e iniciar a digestão das proteínas","Filtrar as impurezas do sangue"], a:2,
+    e:"O suco gástrico, com ácido clorídrico e pepsina, desmancha o alimento e inicia a quebra das proteínas, formando uma massa semilíquida chamada quimo.",
+    d:"A absorção de nutrientes acontece mais adiante. O estômago é uma 'betoneira' química."},
+   {q:"O intestino delgado de Lia tem cerca de 6 metros e sua parede interna é coberta por milhões de vilosidades, como uma toalha felpuda.",
+    p:"Para que servem as vilosidades intestinais?",
+    o:["Para empurrar o alimento com mais força","Para aumentar enormemente a superfície de absorção dos nutrientes","Para produzir o suco gástrico","Para armazenar fezes até a eliminação"], a:1,
+    e:"As vilosidades multiplicam a área de contato com o alimento digerido, permitindo que glicose, aminoácidos, vitaminas e sais passem eficientemente para o sangue.",
+    d:"Quanto maior a superfície de contato, mais rápida é a passagem de substâncias."},
+   {q:"Após comer fritura, o fígado de Lia libera uma substância esverdeada guardada na vesícula biliar.",
+    p:"Qual é a função da bile na digestão?",
+    o:["Quebrar as proteínas em aminoácidos","Neutralizar todo o ácido do estômago","Transformar gordura em glicose","Emulsificar as gorduras, dividindo-as em gotinhas menores"], a:3,
+    e:"A bile não é uma enzima: ela emulsifica a gordura, como detergente na louça, formando gotinhas que as enzimas do intestino conseguem atacar com facilidade.",
+    d:"Pense no que o detergente faz com a gordura da frigideira."}
+  ]},
+{ title:"Sistema nervoso", sub:"Sinais elétricos e decisões rápidas", icon:"neuron", motif:"neuron",
+  sky:["#161a4d","#2c2f7d"], far:"#4549a8", mid:"#22255f", ground:"#101233", accent:"#8f9bff", card:"#3b3f96",
+  questions:[
+   {q:"Lia encosta a mão numa panela quente e a retira num piscar de olhos — antes mesmo de perceber a dor direito.",
+    p:"Como essa resposta tão rápida é possível?",
+    o:["O cérebro decide tudo instantaneamente, sem intermediários","É um arco reflexo: a medula espinhal comanda a resposta antes de o sinal chegar à consciência","Os músculos percebem o calor sozinhos e se contraem","O coração acelera e empurra a mão para longe"], a:1,
+    e:"No arco reflexo, o neurônio sensorial leva o sinal à medula, que já ordena a retirada da mão. O cérebro fica sabendo depois — por isso a dor 'chega atrasada'.",
+    d:"Nem toda resposta passa pelo cérebro. Existe um atalho na medula."},
+   {q:"Um pensamento de Lia viaja por bilhões de neurônios. Dentro de cada um, o sinal é elétrico; entre um e outro, há um pequeno espaço.",
+    p:"Como o sinal atravessa o espaço entre dois neurônios (a sinapse)?",
+    o:["Por neurotransmissores, substâncias químicas liberadas na fenda sináptica","Por um fio de proteína que liga os dois neurônios","Pelo sangue, que carrega a mensagem","Por ondas de som dentro do crânio"], a:0,
+    e:"Na sinapse, o sinal elétrico vira químico: neurotransmissores são liberados, atravessam a fenda e ativam o próximo neurônio, onde o sinal volta a ser elétrico.",
+    d:"Elétrico dentro do neurônio, ______ entre neurônios."},
+   {q:"Andando de bicicleta por uma trilha estreita, Lia mantém o equilíbrio e corrige a direção o tempo todo, sem pensar em cada movimento.",
+    p:"Qual parte do encéfalo coordena equilíbrio e movimentos precisos?",
+    o:["O cerebelo","O hipotálamo","A medula espinhal","O bulbo"], a:0,
+    e:"O cerebelo ajusta postura, equilíbrio e coordenação motora fina. É ele que 'calibra' os movimentos para saírem suaves e precisos.",
+    d:"Fica na parte de trás e de baixo do encéfalo, com muitas dobrinhas."},
+   {q:"Lia estudou o conteúdo três vezes ao longo da semana e, na prova, lembrou de tudo com facilidade.",
+    p:"O que acontece no cérebro quando aprendemos e memorizamos?",
+    o:["Novos neurônios substituem todos os antigos","O cérebro aumenta de tamanho a cada estudo","As conexões entre neurônios (sinapses) se fortalecem com o uso repetido","A memória fica guardada no sangue"], a:2,
+    e:"Aprender é fortalecer circuitos: quanto mais uma rede de neurônios é ativada, mais eficientes ficam suas sinapses. Por isso revisar espaçado funciona tão bem.",
+    d:"É como uma trilha na mata: quanto mais se passa, mais marcada ela fica."}
+  ]},
+{ title:"Sistema urinário", sub:"Filtros que equilibram o corpo", icon:"kidney", motif:"drop",
+  sky:["#07304d","#0d5a7d"], far:"#17809f", mid:"#0a4266", ground:"#052238", accent:"#4dc9e8", card:"#0e6d96",
+  questions:[
+   {q:"A cada minuto, cerca de um litro de sangue passa pelos rins de Lia para ser filtrado.",
+    p:"Qual é a principal função dos rins?",
+    o:["Produzir insulina para controlar a glicose","Filtrar o sangue, removendo resíduos como a ureia e o excesso de água e sais","Armazenar a urina até a eliminação","Quebrar as gorduras da alimentação"], a:1,
+    e:"Os rins filtram o sangue nos néfrons, reaproveitam o que é útil (água, glicose, sais na medida) e descartam resíduos e excessos na urina.",
+    d:"Eles funcionam como uma estação de tratamento do sangue."},
+   {q:"Num dia muito quente de trilha, Lia suou bastante e bebeu pouca água. Ao ir ao banheiro, notou pouca urina, bem escura.",
+    p:"Por que a urina ficou pouca e concentrada?",
+    o:["Os rins pararam de funcionar por causa do calor","A bexiga absorveu a urina de volta","Os rins reabsorveram mais água para o sangue, conservando o líquido do corpo","O suor roubou a cor da urina"], a:2,
+    e:"Desidratado, o corpo economiza água: os rins reabsorvem mais líquido e produzem pouca urina, bem concentrada. É um sinal para beber água!",
+    d:"O corpo está tentando não perder água. O que os rins fazem com ela?"},
+   {q:"Lia estuda o trajeto da urina num modelo anatômico: rins, dois tubos, uma bolsa muscular e um canal de saída.",
+    p:"Qual é a ordem correta desse trajeto?",
+    o:["Rins → uretra → bexiga → ureteres","Rins → ureteres → bexiga → uretra","Bexiga → rins → ureteres → uretra","Rins → bexiga → ureteres → uretra"], a:1,
+    e:"A urina formada nos rins desce pelos ureteres, fica armazenada na bexiga e sai pela uretra. Ureter (com 'r' no meio) liga rim à bexiga; uretra é a saída.",
+    d:"Cuidado para não trocar ureter com uretra: um chega à bexiga, o outro sai dela."},
+   {q:"Depois de beber dois copos grandes de água, Lia vai ao banheiro mais vezes, com urina clara e abundante.",
+    p:"O que esse comportamento dos rins demonstra?",
+    o:["Que os rins estão doentes","Que a água em excesso vira gordura","Que o corpo mantém o equilíbrio hídrico eliminando o excesso de água","Que a bexiga produz urina quando está cheia"], a:2,
+    e:"É a homeostase em ação: sobrou água, os rins eliminam o excesso; faltou água, eles economizam. Assim, o meio interno fica estável.",
+    d:"O corpo busca equilíbrio: nem água de mais, nem de menos."}
+  ]},
+{ title:"Sistema locomotor", sub:"Ossos, músculos e alavancas", icon:"bone", motif:"bone",
+  sky:["#123a2a","#1d5c40"], far:"#2b7d57", mid:"#17452f", ground:"#0a2619", accent:"#7ee2a8", card:"#1f6b47",
+  questions:[
+   {q:"Ao chutar uma bola, o músculo da frente da coxa de Lia se contrai e a perna se estica com força.",
+    p:"Como o músculo consegue mover o osso?",
+    o:["Ele empurra o osso para longe do corpo","Ele se contrai e puxa o osso por meio do tendão, usando a articulação como alavanca","Ele infla e ocupa o espaço da articulação","Ele produz um campo magnético que move o esqueleto"], a:1,
+    e:"Músculo só sabe puxar: ao contrair, ele traciona o tendão preso ao osso, e a articulação funciona como o eixo de uma alavanca.",
+    d:"Músculos não empurram. Eles encurtam e puxam."},
+   {q:"Nas pontas dos ossos do joelho de Lia existe uma camada lisa e escorregadia, a cartilagem.",
+    p:"Qual é a função da cartilagem nas articulações?",
+    o:["Produzir células do sangue","Ligar um osso ao outro com firmeza","Reduzir o atrito e amortecer impactos entre os ossos","Armazenar cálcio para o corpo"], a:2,
+    e:"A cartilagem articular reveste as extremidades ósseas, permitindo deslizamento suave e absorvendo impactos. Quem liga osso a osso são os ligamentos.",
+    d:"Pense nela como o revestimento que evita o 'osso com osso'."},
+   {q:"Num exame de sangue, Lia descobre que suas células sanguíneas são renovadas o tempo todo — milhões por segundo.",
+    p:"Onde as células do sangue são produzidas?",
+    o:["No fígado","Na medula óssea vermelha, dentro de alguns ossos","No coração","Nos rins"], a:1,
+    e:"Além de sustentar e proteger, os ossos abrigam a medula óssea vermelha, a 'fábrica' de glóbulos vermelhos, glóbulos brancos e plaquetas.",
+    d:"O esqueleto tem uma função escondida além de sustentar o corpo."},
+   {q:"Para levar um copo à boca, Lia dobra o cotovelo. Para colocá-lo de volta na mesa, estica o braço.",
+    p:"Como bíceps e tríceps trabalham nesse movimento?",
+    o:["Os dois contraem ao mesmo tempo com a mesma força","São músculos antagonistas: quando um contrai, o outro relaxa","O tríceps só funciona durante o sono","Os dois empurram o osso na mesma direção"], a:1,
+    e:"Como músculo só puxa, são necessários pares opostos: o bíceps dobra o cotovelo e o tríceps o estica, alternando contração e relaxamento.",
+    d:"Um dobra, o outro estica. Eles se revezam."}
+  ]},
+{ title:"Sistema endócrino", sub:"Mensageiros químicos do corpo", icon:"gland", motif:"orb",
+  sky:["#38124d","#5b247d"], far:"#7c3fa8", mid:"#471a66", ground:"#240a36", accent:"#d79bff", card:"#6d3196",
+  questions:[
+   {q:"Depois de comer um prato de macarrão, a glicose no sangue de Lia sobe. Logo, um hormônio entra em ação para baixar esse nível.",
+    p:"Qual hormônio é esse e quem o produz?",
+    o:["Adrenalina, produzida pelas suprarrenais","Insulina, produzida pelo pâncreas","Tiroxina, produzida pela tireoide","Hormônio do crescimento, produzido pela hipófise"], a:1,
+    e:"A insulina, do pâncreas, permite que as células captem a glicose do sangue e que o excesso seja armazenado. Sem ela, a glicose fica alta no sangue.",
+    d:"É o hormônio mais famoso no controle do 'açúcar no sangue'."},
+   {q:"Um cachorro grande late de repente atrás de Lia. O coração dispara, a respiração acelera e ela fica pronta para correr.",
+    p:"Qual hormônio prepara o corpo para essa reação de alerta?",
+    o:["A insulina","A melatonina","A adrenalina","O hormônio do crescimento"], a:2,
+    e:"A adrenalina, das glândulas suprarrenais, acelera coração e respiração e libera glicose no sangue: é o modo 'lutar ou fugir' do corpo.",
+    d:"O nome dele virou sinônimo de emoção forte e aventura."},
+   {q:"Uma vizinha de Lia tem hipotireoidismo: a tireoide produz poucos hormônios, e ela sente cansaço e metabolismo lento.",
+    p:"O que os hormônios da tireoide regulam principalmente?",
+    o:["A velocidade do metabolismo do corpo","A produção de urina","A coagulação do sangue","A formação dos ossos na infância"], a:0,
+    e:"Os hormônios tireoidianos funcionam como o 'acelerador' do metabolismo: influenciam energia, temperatura, peso e até o ritmo do coração.",
+    d:"Pense nela como o termostato da velocidade com que o corpo gasta energia."},
+   {q:"Na adolescência, Lia cresceu vários centímetros em um ano, graças a um hormônio liberado por uma glândula do tamanho de uma ervilha, na base do cérebro.",
+    p:"Qual glândula produz o hormônio do crescimento (GH)?",
+    o:["A tireoide","O pâncreas","A hipófise","As suprarrenais"], a:2,
+    e:"A hipófise é a 'glândula-mestra': além do GH, ela comanda várias outras glândulas do corpo por meio de seus hormônios.",
+    d:"Ela é pequena, fica sob o cérebro e comanda outras glândulas."}
+  ]},
+{ title:"Sistema imunológico", sub:"A defesa organizada do corpo", icon:"shield", motif:"pathogen",
+  sky:["#0a2e35","#11525c"], far:"#1a7280", mid:"#0d3d47", ground:"#062026", accent:"#5fe3c0", card:"#14616e",
+  questions:[
+   {q:"Lia tomou a vacina contra o sarampo quando criança. Anos depois, exposta ao vírus, nem adoeceu.",
+    p:"Por que a vacina protege por tanto tempo?",
+    o:["Porque o vírus da vacina fica morando no corpo para sempre","Porque ela cria memória imunológica: o corpo aprende a reconhecer o invasor e responde rápido","Porque ela deixa a pele mais grossa","Porque ela substitui os glóbulos brancos"], a:1,
+    e:"A vacina apresenta o invasor de forma segura. O sistema imunológico produz anticorpos e células de memória, prontos para reagir depressa num encontro real.",
+    d:"A palavra-chave é memória: o corpo 'aprende' a reconhecer o inimigo."},
+   {q:"Ao redor do joelho ralado de Lia, a pele ficou vermelha, quente e um pouco inchada por dois dias.",
+    p:"O que essa inflamação indica?",
+    o:["Que a defesa falhou e o corpo desistiu","Que os vasos se dilataram para levar mais células de defesa ao local","Que o sangue está vazando para fora do corpo","Que os ossos estão crescendo"], a:1,
+    e:"A inflamação é parte da defesa: vasos dilatados aumentam o fluxo local, trazendo glóbulos brancos e substâncias que combatem microrganismos e iniciam o reparo.",
+    d:"Vermelhidão e calor significam mais sangue chegando. Para quê?"},
+   {q:"Num exame, Lia lê sobre 'anticorpos' e descobre que cada um reconhece um invasor específico, como uma chave para uma fechadura.",
+    p:"Quais células produzem os anticorpos?",
+    o:["Os glóbulos vermelhos","As plaquetas","Os linfócitos B","Os neurônios"], a:2,
+    e:"Os linfócitos B produzem anticorpos sob medida contra antígenos específicos, marcando os invasores para serem neutralizados e destruídos.",
+    d:"É um tipo de glóbulo branco, identificado por uma letra."},
+   {q:"Antes mesmo de qualquer glóbulo branco agir, o corpo de Lia já barra a maioria dos microrganismos todos os dias.",
+    p:"Qual é essa primeira linha de defesa?",
+    o:["A pele e as mucosas, que funcionam como barreiras físicas e químicas","Os anticorpos guardados no fígado","A febre constante do corpo","Os ossos, que bloqueiam os micróbios"], a:0,
+    e:"Pele íntegra, muco das vias respiratórias, lágrimas e o ácido do estômago formam barreiras que impedem a entrada da maioria dos invasores.",
+    d:"É a defesa que você vê no espelho — e a que reveste nariz e boca."}
+  ]},
+{ title:"Integração entre sistemas", sub:"Quando o corpo trabalha em equipe", icon:"link", motif:"mix",
+  sky:["#0d2b45","#17557a"], far:"#22749e", mid:"#123c5c", ground:"#081e31", accent:"#ffb52e", card:"#1a5c85",
+  questions:[
+   {q:"Durante a corrida, os músculos de Lia precisam de muito mais oxigênio. Os pulmões captam esse gás e o sangue o transporta até os tecidos.",
+    p:"Quais sistemas atuam diretamente nessa captação e transporte?",
+    o:["Digestório e urinário","Respiratório e circulatório","Nervoso e imunológico","Endócrino e locomotor"], a:1,
+    e:"O respiratório capta o oxigênio nos alvéolos e o circulatório o distribui pelo sangue. Nenhum sistema trabalha sozinho: é trabalho em equipe.",
+    d:"Um capta o gás do ar; o outro é a rede de entrega."},
+   {q:"Lia almoça arroz e feijão. Horas depois, a glicose desse alimento está abastecendo suas células, na medida certa.",
+    p:"Qual sequência descreve corretamente essa jornada?",
+    o:["Digestório absorve → circulatório distribui → insulina ajuda as células a captar","Urinário absorve → nervoso distribui → adrenalina armazena","Respiratório absorve → locomotor distribui → bile regula","Imunológico absorve → endócrino transporta → rins distribuem"], a:0,
+    e:"O digestório quebra e absorve, o sangue transporta e a insulina (endócrino) regula a entrada da glicose nas células. Três sistemas em cadeia.",
+    d:"Siga o caminho do alimento: digestão, transporte e regulação hormonal."},
+   {q:"Lia tropeça numa raiz da trilha, balança, gira os braços e recupera o equilíbrio sem cair.",
+    p:"Quais sistemas foram essenciais nessa recuperação?",
+    o:["Digestório e urinário","Imunológico e endócrino","Nervoso, que detectou e coordenou, e locomotor, que executou os ajustes","Respiratório e digestório"], a:2,
+    e:"Sensores do corpo informaram o sistema nervoso (com o cerebelo calibrando), e músculos e ossos executaram as correções em frações de segundo.",
+    d:"Quem percebe o desequilíbrio? E quem faz o corpo se corrigir?"},
+   {q:"Com uma infecção na garganta, Lia tem febre, o coração acelera um pouco e glóbulos brancos aumentam no exame de sangue.",
+    p:"Como os sistemas cooperam nessa situação?",
+    o:["O imunológico combate o invasor, o circulatório transporta as células de defesa e o nervoso ajuda a regular a febre","O digestório produz anticorpos e o urinário os distribui","O locomotor expulsa as bactérias pelos músculos","O respiratório fabrica glóbulos brancos nos pulmões"], a:0,
+    e:"Defesa, transporte e regulação da temperatura trabalham juntos: imunológico, circulatório e nervoso (hipotálamo) coordenam a resposta à infecção.",
+    d:"Quem combate, quem transporta as tropas e quem controla o 'termostato'? "}
+  ]},
+{ title:"Desafio final", sub:"A prova completa do equilíbrio", icon:"trophy", motif:"mix",
+  sky:["#2a1450","#6b2d6e"], far:"#8f4a8a", mid:"#471f5e", ground:"#1c0c33", accent:"#ffb52e", card:"#6d3196",
+  questions:[
+   {q:"Lia mergulha e prende a respiração. Depois de um tempo, a vontade de respirar fica irresistível — mesmo ainda havendo oxigênio no sangue.",
+    p:"O que dispara essa vontade urgente de respirar?",
+    o:["A falta total de oxigênio nos pulmões","O acúmulo de gás carbônico, detectado pelo centro respiratório no bulbo","A pressão da água sobre o peito","O estômago vazio pedindo ar"], a:1,
+    e:"O principal sinal para respirar é o aumento do CO₂ no sangue, percebido pelo bulbo. É ele que comanda o ritmo respiratório, mesmo sem pensarmos.",
+    d:"Não é a falta do gás que entra, e sim o excesso do gás que precisa sair."},
+   {q:"No fim de uma corrida longa sob sol forte, Lia está desidratada: boca seca, pouca urina e coração acelerado.",
+    p:"Quais respostas do corpo tentam restaurar o equilíbrio?",
+    o:["Os rins economizam água, um hormônio (ADH) reforça essa economia e o coração compensa o menor volume de sangue","O fígado produz mais bile e os pulmões param de trocar gases","Os ossos liberam água guardada e a pele absorve umidade do ar","O estômago produz urina para compensar"], a:0,
+    e:"Urinário, endócrino (ADH) e circulatório atuam juntos para conservar água e manter a circulação. Beber água e sais completa a recuperação.",
+    d:"Pense em economia de água + hormônio + bomba do sangue."},
+   {q:"Lia cai da bicicleta: quebra o braço, sangra no corte e sente dor intensa. No hospital, recebe vacina antitetânica de reforço.",
+    p:"Quantos sistemas estão envolvidos diretamente nessa cena?",
+    o:["Apenas o locomotor, por causa do osso quebrado","Locomotor (osso), circulatório (sangramento e coagulação), nervoso (dor) e imunológico (defesa e vacina)","Somente o nervoso e o digestório","Apenas o imunológico e o urinário"], a:1,
+    e:"Uma única queda mobiliza vários sistemas: estrutura, sangue, dor e defesa. É a integração do corpo funcionando — ou tentando se recuperar.",
+    d:"Conte: osso, sangue, dor e defesa contra micróbios do ferimento."},
+   {q:"Uma pessoa com diabetes tipo 1 produz pouquíssima insulina. Mesmo comendo bem, suas células recebem pouca glicose e ela sente cansaço e muita sede.",
+    p:"Por que as células ficam sem energia se há glicose de sobra no sangue?",
+    o:["Porque a glicose vira gordura antes de chegar às células","Porque, sem insulina suficiente, a glicose não entra adequadamente nas células e se acumula no sangue","Porque os rins destroem toda a glicose","Porque o coração não consegue bombear sangue doce"], a:1,
+    e:"A insulina é a 'chave' que permite a entrada da glicose em muitas células. Sem ela, sobra glicose no sangue e falta energia dentro das células.",
+    d:"A glicose está no corredor, mas falta a chave da porta."},
+   {q:"Após semanas treinando numa cidade de altitude, onde o ar é rarefeito, o exame de Lia mostra mais glóbulos vermelhos que antes.",
+    p:"Como o corpo produziu essa adaptação?",
+    o:["Os pulmões fabricaram glóbulos vermelhos novos","Os rins liberaram eritropoietina, que estimulou a medula óssea a produzir mais glóbulos vermelhos","O coração passou a produzir sangue","A pele absorveu oxigênio e o transformou em células"], a:1,
+    e:"Com menos oxigênio disponível, os rins liberam eritropoietina, um hormônio que ordena à medula óssea produzir mais glóbulos vermelhos — mais transporte de O₂.",
+    d:"Um hormônio dos rins dá a ordem; a fábrica fica dentro dos ossos."},
+   {q:"Numa tarde de calor extremo, Lia fica vermelha, sua bastante e sente o coração acelerado, mas a temperatura do corpo se mantém perto de 37 °C.",
+    p:"Como o corpo evita superaquecer?",
+    o:["O hipotálamo detecta o calor, os vasos da pele se dilatam e o suor evapora, resfriando o corpo","Os rins produzem urina gelada para resfriar o sangue","Os ossos absorvem o calor excedente","Os pulmões param de funcionar até esfriar"], a:0,
+    e:"É a homeostase térmica: o sistema nervoso (hipotálamo) coordena, o circulatório leva calor à pele e a evaporação do suor dissipa esse calor.",
+    d:"Termostato no cérebro, radiador na pele e resfriamento pelo suor."}
+  ]}
+];
+
+/* ---------- Estado ---------- */
+var state = {
+  screen:"menu",            // menu | map | game | end
+  phaseIdx:0, qIdx:0,
+  questions:[], attempts:0, hintUsed:false, answered:false,
+  phaseScore:0, streak:0, bestStreak:0, firstTry:0,
+  unlocked:1, freeMode:false, results:{},   // results[i] = {score, medal, firstTry, total}
+  sound:true, runToken:0
+};
+var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function $(id){ return document.getElementById(id); }
+function totalScore(){
+  var t=0; for(var k in state.results) t+=state.results[k].score; return t;
+}
+function medalFor(firstTry, total){
+  if(firstTry===total) return "ouro";
+  if(firstTry>=total-1) return "prata";
+  if(firstTry>=Math.ceil(total/2)) return "bronze";
+  return "none";
+}
+var MEDAL_LABEL={ouro:"Medalha de ouro",prata:"Medalha de prata",bronze:"Medalha de bronze",none:"Fase concluída"};
+
+/* ---------- Áudio (WebAudio, sem arquivos) ---------- */
+var audioCtx=null;
+function beep(freq,dur,type,delay,vol){
+  if(!state.sound) return;
+  try{
+    if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state==="suspended") audioCtx.resume();
+    var t=audioCtx.currentTime+(delay||0);
+    var o=audioCtx.createOscillator(), g=audioCtx.createGain();
+    o.type=type||"sine"; o.frequency.setValueAtTime(freq,t);
+    g.gain.setValueAtTime(vol||0.12,t);
+    g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(t); o.stop(t+dur+0.02);
+  }catch(e){}
+}
+function sndClick(){ beep(620,.07,"triangle",0,.06); }
+function sndCorrect(){ beep(659,.14,"sine",0,.13); beep(880,.18,"sine",.1,.13); beep(1175,.26,"sine",.2,.11); }
+function sndWrong(){ beep(196,.22,"sawtooth",0,.07); beep(147,.3,"sawtooth",.12,.07); }
+function sndFanfare(){ [523,659,784,1047].forEach(function(f,i){ beep(f,.32,"triangle",i*.13,.13); }); }
+
+/* ============================================================
+   CENÁRIO + PERSONAGEM (canvas)
+   A exploradora corre sozinha; o jogador só resolve problemas.
+   ============================================================ */
+var canvas=$("gameCanvas"), ctx=canvas.getContext("2d");
+var W=0,H=0,DPR=1;
+function resize(){
+  var r=canvas.parentElement.getBoundingClientRect();
+  DPR=Math.min(window.devicePixelRatio||1,2);
+  W=Math.max(320,r.width); H=Math.max(320,r.height);
+  canvas.width=W*DPR; canvas.height=H*DPR;
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+}
+window.addEventListener("resize",resize);
+
+var anim={
+  offset:0, speed:0, targetSpeed:280, cycle:0, time:0,
+  mode:"run",              // run | wait | celebrate | stumble | dash
+  modeT:0, gateX:9999, gateOpen:0, gateFlash:0, shake:0, obstacle:"gate",
+  groundY:0, cx:null, particles:[], dust:[]
+};
+function theme(){ return PHASES[state.phaseIdx]; }
+function isMobile(){ return W<820; }
+function groundTarget(){
+  /* no jogo, o chão sobe para ficar logo acima do painel de
+     perguntas — assim Lia e o obstáculo nunca ficam atrás dele.
+     Com o painel recolhido, o chão desce e a cena ganha altura. */
+  if(state.screen==="game"){
+    var panelH=$("panel").offsetHeight||0;
+    var y=H-panelH-(isMobile()?34:44);
+    return Math.max(H*0.34,Math.min(H*0.82,y));
+  }
+  return H*0.84;
+}
+function charX(){
+  if(state.screen==="menu") return isMobile()? W*0.80 : W*0.74;
+  return isMobile()? W*0.24 : W*0.30;
+}
+function gateTargetX(){ return isMobile()? W*0.74 : W*0.68; }
+
+function hash(n){ var x=Math.sin(n*127.1+311.7)*43758.5453; return x-Math.floor(x); }
+function rr(x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y);
+  ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+
+/* Motivos científicos desenhados (sem emojis, sem imagens) */
+function drawMotif(kind,x,y,s,color,alpha,rot){
+  ctx.save(); ctx.translate(x,y); ctx.rotate(kind==="bubble"?0:(rot||0));
+  ctx.globalAlpha=alpha; ctx.fillStyle=color; ctx.strokeStyle=color;
+  if(kind==="bubble"){
+    ctx.beginPath(); ctx.arc(0,0,s,0,7); ctx.lineWidth=2; ctx.stroke();
+    ctx.beginPath(); ctx.arc(-s*.35,-s*.35,s*.22,0,7); ctx.fill();
+    ctx.fillStyle="#fff"; ctx.font="700 "+Math.max(9,s*.72)+"px 'Public Sans',sans-serif";
+    ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText("O₂",0,s*.12);
+  }else if(kind==="cell"){
+    ctx.beginPath(); ctx.ellipse(0,0,s,s*.78,0,0,7); ctx.fill();
+    ctx.globalAlpha=alpha*.55; ctx.fillStyle="#5c0f1f";
+    ctx.beginPath(); ctx.ellipse(0,0,s*.55,s*.4,0,0,7); ctx.fill();
+  }else if(kind==="villi"){
+    ctx.lineWidth=s*.34; ctx.lineCap="round";
+    for(var i=-1;i<=1;i++){ ctx.beginPath(); ctx.moveTo(i*s*.55,s);
+      ctx.quadraticCurveTo(i*s*.55+Math.sin(anim.time*2+i)*s*.16,0,i*s*.5,-s); ctx.stroke(); }
+  }else if(kind==="neuron"){
+    ctx.beginPath(); ctx.arc(0,0,s*.42,0,7); ctx.fill();
+    ctx.lineWidth=Math.max(1.6,s*.09); ctx.lineCap="round";
+    for(var a=0;a<6;a++){ var ang=a*Math.PI/3+rot;
+      ctx.beginPath(); ctx.moveTo(Math.cos(ang)*s*.42,Math.sin(ang)*s*.42);
+      ctx.lineTo(Math.cos(ang)*s,Math.sin(ang)*s); ctx.stroke();
+      ctx.beginPath(); ctx.arc(Math.cos(ang)*s,Math.sin(ang)*s,s*.13,0,7); ctx.fill(); }
+  }else if(kind==="drop"){
+    ctx.beginPath(); ctx.moveTo(0,-s);
+    ctx.bezierCurveTo(s*.75,-s*.1,s*.62,s*.55,0,s*.8);
+    ctx.bezierCurveTo(-s*.62,s*.55,-s*.75,-s*.1,0,-s); ctx.fill();
+    ctx.globalAlpha=alpha*.7; ctx.fillStyle="#fff";
+    ctx.beginPath(); ctx.ellipse(-s*.22,s*.18,s*.13,s*.24,-.4,0,7); ctx.fill();
+  }else if(kind==="bone"){
+    ctx.save(); ctx.rotate(-.7); ctx.lineWidth=s*.42; ctx.lineCap="round";
+    ctx.beginPath(); ctx.moveTo(-s*.7,0); ctx.lineTo(s*.7,0); ctx.stroke();
+    [[-s*.78,-s*.24],[-s*.78,s*.24],[s*.78,-s*.24],[s*.78,s*.24]].forEach(function(p){
+      ctx.beginPath(); ctx.arc(p[0],p[1],s*.3,0,7); ctx.fill(); });
+    ctx.restore();
+  }else if(kind==="orb"){
+    var g=ctx.createRadialGradient(-s*.3,-s*.3,s*.1,0,0,s);
+    g.addColorStop(0,"#ffffff"); g.addColorStop(.35,color); g.addColorStop(1,color);
+    ctx.fillStyle=g; ctx.beginPath(); ctx.arc(0,0,s,0,7); ctx.fill();
+    ctx.globalAlpha=alpha*.8; ctx.strokeStyle="#fff"; ctx.lineWidth=1.4;
+    ctx.beginPath(); ctx.ellipse(0,0,s*1.35,s*.45,-.5,0,7); ctx.stroke();
+  }else if(kind==="pathogen"){
+    ctx.lineWidth=s*.14; ctx.lineCap="round";
+    for(var b=0;b<10;b++){ var an=b*Math.PI/5;
+      ctx.beginPath(); ctx.moveTo(Math.cos(an)*s*.62,Math.sin(an)*s*.62);
+      ctx.lineTo(Math.cos(an)*s,Math.sin(an)*s); ctx.stroke();
+      ctx.beginPath(); ctx.arc(Math.cos(an)*s,Math.sin(an)*s,s*.16,0,7); ctx.fill(); }
+    ctx.beginPath(); ctx.arc(0,0,s*.66,0,7); ctx.fill();
+    ctx.fillStyle="rgba(0,0,0,.28)";
+    [[-.25,-.15,.16],[.28,.1,.2],[0,.34,.13]].forEach(function(p){
+      ctx.beginPath(); ctx.arc(p[0]*s,p[1]*s,p[2]*s,0,7); ctx.fill(); });
+  }else{ /* mix: alterna motivos */
+    var kinds=["bubble","cell","neuron","orb","drop","bone"];
+    ctx.restore();
+    drawMotif(kinds[Math.abs(Math.round(x/10+y))%kinds.length],x,y,s,color,alpha,rot);
+    return;
+  }
+  ctx.restore();
+}
+
+function drawScenery(dt){
+  var th=theme(), gy=anim.groundY;
+  var grad=ctx.createLinearGradient(0,0,0,H);
+  grad.addColorStop(0,th.sky[0]); grad.addColorStop(.72,th.sky[1]); grad.addColorStop(1,th.ground);
+  ctx.fillStyle=grad; ctx.fillRect(0,0,W,H);
+
+  /* brilho suave ao fundo */
+  var glow=ctx.createRadialGradient(W*.72,H*.2,10,W*.72,H*.2,W*.55);
+  glow.addColorStop(0,"rgba(255,255,255,.20)"); glow.addColorStop(1,"rgba(255,255,255,0)");
+  ctx.fillStyle=glow; ctx.fillRect(0,0,W,H);
+
+  /* camada distante: motivos grandes e translúcidos (paralaxe lenta) */
+  var sp1=360, off1=anim.offset*.16;
+  for(var i=-1;i<W/sp1+2;i++){
+    var idx=Math.floor(off1/sp1)+i, x=i*sp1-(off1%sp1)+hash(idx)*90;
+    var y=H*(.16+hash(idx+50)*.34), s=44+hash(idx+9)*58;
+    drawMotif(th.motif,x,y,s,th.far,.34,hash(idx+3)*.8-.4);
+  }
+  /* colinas / paredes do cenário */
+  ctx.fillStyle=th.mid; ctx.globalAlpha=.75; ctx.beginPath(); ctx.moveTo(0,gy);
+  for(var px=0;px<=W;px+=24){
+    var wy=gy-46-Math.sin((px+anim.offset*.35)*.008)*30-Math.sin((px+anim.offset*.35)*.021)*12;
+    ctx.lineTo(px,wy);
+  }
+  ctx.lineTo(W,gy); ctx.closePath(); ctx.fill(); ctx.globalAlpha=1;
+
+  /* camada média: motivos do sistema */
+  var sp2=215, off2=anim.offset*.45;
+  for(var j=-1;j<W/sp2+2;j++){
+    var id2=Math.floor(off2/sp2)+j, x2=j*sp2-(off2%sp2)+hash(id2+77)*70;
+    var y2=gy-58-hash(id2+31)*Math.max(60,H*.34);
+    var bob=Math.sin(anim.time*1.6+id2)*5;
+    drawMotif(th.motif,x2,y2+bob,15+hash(id2+5)*17,th.accent,.8,Math.sin(anim.time+id2)*.25);
+  }
+
+  /* chão / pista */
+  ctx.fillStyle=th.ground; ctx.fillRect(0,gy,W,H-gy);
+  ctx.fillStyle=th.accent; ctx.globalAlpha=.9; ctx.fillRect(0,gy,W,3); ctx.globalAlpha=1;
+  ctx.fillStyle="rgba(255,255,255,.16)";
+  var sp3=92, off3=anim.offset;
+  for(var k=-1;k<W/sp3+2;k++){
+    var x3=k*sp3-(off3%sp3);
+    rr(x3,gy+16,44,5,2.5); ctx.fill();
+    rr(x3+30,gy+40,26,4,2); ctx.fill();
+  }
+  /* partículas em primeiro plano */
+  ctx.fillStyle="rgba(255,255,255,.5)";
+  var sp4=150, off4=anim.offset*1.25;
+  for(var m=-1;m<W/sp4+2;m++){
+    var id4=Math.floor(off4/sp4)+m, x4=m*sp4-(off4%sp4);
+    var y4=hash(id4+13)*Math.max(80,gy-40)+14;
+    ctx.globalAlpha=.18+hash(id4)*.3;
+    ctx.beginPath(); ctx.arc(x4,y4,1.6+hash(id4+2)*2.4,0,7); ctx.fill();
+  }
+  ctx.globalAlpha=1;
+}
+
+/* ============================================================
+   OBSTÁCULOS — um tipo diferente a cada situação, combinando
+   com o sistema da fase. Todos abrem de um jeito próprio
+   quando a resposta está certa (anim.gateOpen: 0 → 1) e
+   tremem/piscam em vermelho quando ela está errada.
+   ============================================================ */
+var OBSTACLE_SETS={
+  bubble:  ["bubbles","gate","vines","door"],
+  cell:    ["cells","door","blocks","gate"],
+  villi:   ["vines","blocks","bubbles","door"],
+  neuron:  ["gate","crystals","vines","blocks"],
+  drop:    ["bubbles","door","vines","gate"],
+  bone:    ["blocks","crystals","door","gate"],
+  orb:     ["gate","bubbles","crystals","door"],
+  pathogen:["pathogen","vines","blocks","gate"],
+  mix:     ["pathogen","crystals","bubbles","door","cells","vines","blocks","gate"]
+};
+var OBSTACLE_NAMES={
+  gate:"Um campo de energia", door:"Uma porta de laboratório",
+  blocks:"Uma parede de blocos", bubbles:"Uma parede de bolhas",
+  crystals:"Cristais afiados", vines:"Raízes entrelaçadas",
+  cells:"Uma pilha de glóbulos vermelhos", pathogen:"Um microrganismo gigante"
+};
+function obstacleFor(phaseIdx,qIdx){
+  var set=OBSTACLE_SETS[PHASES[phaseIdx].motif]||OBSTACLE_SETS.mix;
+  return set[qIdx%set.length];
+}
+function clamp01(v){ return Math.max(0,Math.min(1,v)); }
+
+function drawEmblem(x,y,th,open){
+  ctx.beginPath(); ctx.arc(x,y,24,0,7);
+  ctx.fillStyle=th.card; ctx.fill();
+  ctx.lineWidth=3.5; ctx.strokeStyle=open>.5? "#2fe08f":"#ffffff"; ctx.stroke();
+  ctx.fillStyle="#fff"; ctx.font="800 24px 'Bricolage Grotesque',sans-serif";
+  ctx.textAlign="center"; ctx.textBaseline="middle";
+  ctx.fillText(open>.5? "✓":"?",x,y+1);
+}
+
+function drawObstacle(){
+  if(state.screen!=="game") return;
+  var th=theme(), gy=anim.groundY, x=anim.gateX;
+  if(x>W+260||x<-300) return;
+  var open=1-Math.pow(1-anim.gateOpen,2);       /* abertura suavizada */
+  var flash=anim.gateFlash;
+  var hgt=Math.min(238,Math.max(118,gy*0.74));
+  var top=gy-hgt;
+  if(anim.shake>0 && !reducedMotion) x+=(Math.random()-.5)*10*anim.shake;
+  ctx.save();
+  /* sombra no chão */
+  ctx.fillStyle="rgba(0,0,0,.30)";
+  ctx.beginPath(); ctx.ellipse(x,gy+7,74*(1-open*.45),8,0,0,7); ctx.fill();
+  /* brilho vermelho do erro */
+  if(flash>0){
+    var fg=ctx.createRadialGradient(x,gy-hgt*.45,8,x,gy-hgt*.45,hgt*.75);
+    fg.addColorStop(0,"rgba(229,72,77,"+(.5*flash)+")");
+    fg.addColorStop(1,"rgba(229,72,77,0)");
+    ctx.fillStyle=fg; ctx.fillRect(x-hgt,top-40,hgt*2,hgt+60);
+  }
+  var type=anim.obstacle||"gate";
+  if(type==="gate") drawObsGate(x,gy,hgt,top,th,open,flash);
+  else if(type==="door") drawObsDoor(x,gy,hgt,top,th,open,flash);
+  else if(type==="blocks") drawObsBlocks(x,gy,hgt,top,th,open,flash);
+  else if(type==="bubbles") drawObsBubbles(x,gy,hgt,top,th,open,flash);
+  else if(type==="crystals") drawObsCrystals(x,gy,hgt,top,th,open,flash);
+  else if(type==="vines") drawObsVines(x,gy,hgt,top,th,open,flash);
+  else if(type==="cells") drawObsCells(x,gy,hgt,top,th,open,flash);
+  else if(type==="pathogen") drawObsPathogen(x,gy,hgt,top,th,open,flash);
+  drawEmblem(x,Math.max(34,top-10),th,open);
+  ctx.restore();
+}
+
+/* Campo de energia entre dois pilares */
+function drawObsGate(x,gy,hgt,top,th,open,flash){
+  var wdt=118;
+  if(open<1){
+    var fg=ctx.createLinearGradient(x,top,x,gy);
+    fg.addColorStop(0, flash>0? "rgba(229,72,77,.75)":"rgba(255,255,255,.34)");
+    fg.addColorStop(.5, flash>0? "rgba(229,72,77,.45)":hexA(th.accent,.34));
+    fg.addColorStop(1, flash>0? "rgba(229,72,77,.7)":hexA(th.accent,.5));
+    ctx.globalAlpha=(1-open)*(.82+.18*Math.sin(anim.time*6));
+    ctx.fillStyle=fg;
+    var inset=open*wdt*.5;
+    ctx.beginPath();
+    ctx.moveTo(x-wdt/2+inset,gy); ctx.lineTo(x-wdt/2+inset,top+26);
+    ctx.lineTo(x,top); ctx.lineTo(x+wdt/2-inset,top+26); ctx.lineTo(x+wdt/2-inset,gy);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle="rgba(255,255,255,.4)"; ctx.lineWidth=1.4;
+    for(var r2=0;r2<4;r2++) for(var c=0;c<3;c++){
+      var hx=x-wdt/2+22+c*38, hy=top+44+r2*52+((c%2)*24);
+      if(hy>gy-14) continue;
+      ctx.beginPath();
+      for(var s2=0;s2<6;s2++){ var an=s2*Math.PI/3+Math.PI/6;
+        var vx=hx+Math.cos(an)*15, vy=hy+Math.sin(an)*15;
+        if(s2===0) ctx.moveTo(vx,vy); else ctx.lineTo(vx,vy); }
+      ctx.closePath(); ctx.stroke();
+    }
+    ctx.globalAlpha=1;
+  }
+  [-1,1].forEach(function(side){
+    var px=x+side*(wdt/2+7);
+    var pg=ctx.createLinearGradient(px-9,0,px+9,0);
+    pg.addColorStop(0,"#22384a"); pg.addColorStop(.5,"#47657c"); pg.addColorStop(1,"#1a2c3c");
+    ctx.fillStyle=pg; rr(px-9,top+16,18,hgt-16,7); ctx.fill();
+    ctx.fillStyle=open>.5? "#2fe08f" : (flash>0? "#ff5a5e":th.accent);
+    ctx.beginPath(); ctx.arc(px,top+34,5.5,0,7); ctx.fill();
+    ctx.beginPath(); ctx.arc(px,gy-26,5.5,0,7); ctx.fill();
+    ctx.fillStyle="#16262f"; rr(px-17,gy-10,34,10,4); ctx.fill();
+  });
+}
+
+/* Porta dupla de laboratório que desliza para os lados */
+function drawObsDoor(x,gy,hgt,top,th,open,flash){
+  var wdt=132, pw=wdt/2, ph=hgt-14, py=top+14;
+  /* moldura */
+  ctx.fillStyle="#1a2c3c"; rr(x-wdt/2-10,top, wdt+20,16,6); ctx.fill();
+  ctx.fillStyle=open>.5? "#2fe08f" : (flash>0? "#ff5a5e":"#ffb52e");
+  ctx.beginPath(); ctx.arc(x,top+8,5,0,7); ctx.fill();
+  [-1,1].forEach(function(side){
+    var slide=open*(pw+6);
+    var px= side<0? x-pw-slide : x+slide;
+    ctx.save();
+    var dg=ctx.createLinearGradient(px,py,px+pw,py);
+    dg.addColorStop(0,th.card); dg.addColorStop(1,th.sky[0]);
+    ctx.fillStyle=dg; rr(px,py,pw,ph,7); ctx.fill();
+    ctx.strokeStyle="rgba(255,255,255,.35)"; ctx.lineWidth=2;
+    rr(px+3,py+3,pw-6,ph-6,5); ctx.stroke();
+    /* janelinha com o símbolo do sistema */
+    ctx.fillStyle="rgba(8,30,45,.55)";
+    rr(px+pw/2-21,py+20,42,52,10); ctx.fill();
+    drawMotif(th.motif,px+pw/2,py+46,15,th.accent,.95,0);
+    /* faixa de perigo na base */
+    ctx.save(); rr(px+5,py+ph-26,pw-10,17,4); ctx.clip();
+    ctx.fillStyle="#ffb52e"; ctx.fillRect(px,py+ph-26,pw,17);
+    ctx.fillStyle="#22384a";
+    for(var i=-2;i<7;i++){
+      ctx.beginPath();
+      ctx.moveTo(px+i*16,py+ph-9); ctx.lineTo(px+i*16+8,py+ph-26);
+      ctx.lineTo(px+i*16+16,py+ph-26); ctx.lineTo(px+i*16+8,py+ph-9);
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+    /* maçaneta */
+    ctx.fillStyle="#e8f2ee";
+    ctx.beginPath(); ctx.arc(side<0? px+pw-11:px+11,py+ph*.55,5,0,7); ctx.fill();
+    if(flash>0){ ctx.globalAlpha=flash*.4; ctx.fillStyle="#e5484d";
+      rr(px,py,pw,ph,7); ctx.fill(); ctx.globalAlpha=1; }
+    ctx.restore();
+    /* trilho lateral */
+    ctx.fillStyle="#22384a"; rr(x+side*(wdt/2+4)-5,py,10,ph,4); ctx.fill();
+  });
+  if(open>.15){ /* luz da passagem liberada */
+    ctx.globalAlpha=open*.5; ctx.fillStyle="#baffd9";
+    ctx.fillRect(x-open*pw,py,open*wdt,ph); ctx.globalAlpha=1;
+  }
+}
+
+/* Parede de blocos que desmorona para dentro do chão */
+function drawObsBlocks(x,gy,hgt,top,th,open,flash){
+  var rows=5, cols=3, bw=46, bh=hgt/rows;
+  var shades=[th.card,th.far,th.mid];
+  for(var r=0;r<rows;r++){
+    for(var c=0;c<cols;c++){
+      var bx=x-(cols*bw)/2+c*bw+((r%2)? bw*.28:-bw*.12);
+      var by=top+r*bh;
+      var p=clamp01(open*1.7-(rows-1-r)*.14);   /* fileiras de cima caem antes */
+      var sink=p*p*(hgt+30), drift=(c-1)*p*34;
+      ctx.save();
+      ctx.globalAlpha=1-p*.85;
+      ctx.translate(bx+bw/2+drift,by+bh/2+sink);
+      ctx.rotate((c-1)*p*.35+(r%2? .02:-.02));
+      ctx.fillStyle=shades[(r+c)%3];
+      rr(-bw/2+2,-bh/2+2,bw-4,bh-4,7); ctx.fill();
+      ctx.strokeStyle="rgba(255,255,255,.30)"; ctx.lineWidth=2;
+      rr(-bw/2+2,-bh/2+2,bw-4,bh-4,7); ctx.stroke();
+      ctx.fillStyle="rgba(255,255,255,.16)";
+      rr(-bw/2+7,-bh/2+6,bw-14,7,3.5); ctx.fill();
+      if((r*cols+c)%3===0){ /* rachadura */
+        ctx.strokeStyle="rgba(0,0,0,.35)"; ctx.lineWidth=1.8;
+        ctx.beginPath(); ctx.moveTo(-8,-bh/2+6); ctx.lineTo(-2,-4);
+        ctx.lineTo(-9,4); ctx.lineTo(-3,bh/2-6); ctx.stroke();
+      }
+      if(flash>0){ ctx.globalAlpha=flash*.45*(1-p); ctx.fillStyle="#e5484d";
+        rr(-bw/2+2,-bh/2+2,bw-4,bh-4,7); ctx.fill(); }
+      ctx.restore();
+    }
+  }
+}
+
+/* Parede de bolhas que estoura e sobe */
+function drawObsBubbles(x,gy,hgt,top,th,open,flash){
+  var sc=hgt/238;
+  var cluster=[[0,-.80,47],[-44,-.58,35],[44,-.60,37],[-26,-.30,39],
+               [27,-.32,41],[0,-.50,43],[-50,-.13,27],[50,-.15,28],[0,-.11,35]];
+  cluster.forEach(function(b,i){
+    var bob=Math.sin(anim.time*2.1+i*1.3)*4*(1-open);
+    var bx=x+b[0]*sc+(i%2? -1:1)*open*22;
+    var by=gy+b[1]*hgt+bob-open*(70+i*9);
+    var br=b[2]*sc*(1+open*.55);
+    ctx.save();
+    ctx.globalAlpha=(1-open)*.92;
+    ctx.fillStyle=flash>0? "rgba(229,72,77,.30)":hexA(th.accent,.26);
+    ctx.beginPath(); ctx.arc(bx,by,br,0,7); ctx.fill();
+    ctx.strokeStyle=flash>0? "#ff8a8e":"rgba(255,255,255,.85)";
+    ctx.lineWidth=2.4; ctx.stroke();
+    ctx.fillStyle="rgba(255,255,255,.85)";
+    ctx.beginPath(); ctx.ellipse(bx-br*.36,by-br*.4,br*.16,br*.24,-.5,0,7); ctx.fill();
+    if(th.motif==="bubble" && br>26){
+      ctx.fillStyle="rgba(255,255,255,.92)";
+      ctx.font="700 "+Math.round(br*.52)+"px 'Public Sans',sans-serif";
+      ctx.textAlign="center"; ctx.textBaseline="middle";
+      ctx.fillText("O₂",bx,by+br*.14);
+    }
+    ctx.restore();
+  });
+}
+
+/* Cristais que afundam no chão */
+function drawObsCrystals(x,gy,hgt,top,th,open,flash){
+  var shards=[[-54,.52,26],[-31,.84,32],[-7,1,38],[17,.70,30],[39,.92,34],[58,.48,24]];
+  shards.forEach(function(s,i){
+    var sh=hgt*s[1]*(1-open*.96), sw=s[2];
+    if(sh<4) return;
+    var bx=x+s[0], lean=(i%2? 7:-7);
+    var cg=ctx.createLinearGradient(bx,gy-sh,bx,gy);
+    cg.addColorStop(0, flash>0? "#ff8a8e":th.accent);
+    cg.addColorStop(1,th.card);
+    ctx.fillStyle=cg;
+    ctx.beginPath();
+    ctx.moveTo(bx-sw/2,gy+2); ctx.lineTo(bx+lean,gy-sh);
+    ctx.lineTo(bx+sw/2,gy+2); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle="rgba(255,255,255,.55)"; ctx.lineWidth=1.8;
+    ctx.beginPath(); ctx.moveTo(bx+lean,gy-sh); ctx.lineTo(bx+2,gy+2); ctx.stroke();
+    ctx.fillStyle="rgba(255,255,255,.35)";
+    ctx.beginPath();
+    ctx.moveTo(bx-sw/2,gy+2); ctx.lineTo(bx+lean,gy-sh); ctx.lineTo(bx+2,gy+2);
+    ctx.closePath(); ctx.fill();
+  });
+  ctx.fillStyle=th.ground;
+  ctx.beginPath(); ctx.ellipse(x,gy+4,78,10,0,0,7); ctx.fill();
+  ctx.fillStyle=hexA(th.accent,.8); ctx.fillRect(x-78,gy-1,156,3);
+}
+
+/* Raízes entrelaçadas que se afastam para os lados */
+function drawObsVines(x,gy,hgt,top,th,open,flash){
+  var greens=["#1d7a4a","#27a35f","#14603a","#2fb873","#1d7a4a"];
+  for(var i=0;i<5;i++){
+    var off=-56+i*28, side=off<0?-1:(off>0?1:(i%2?1:-1));
+    var vh=hgt*(.82+((i*37)%20)/100)*(1-open*.30);
+    var sway=Math.sin(anim.time*1.7+i*1.4)*6*(1-open);
+    var tipX=x+off+sway+side*open*88, tipY=gy-vh;
+    var midX=x+off*1.25+sway*.5+side*open*46, midY=gy-vh*.55;
+    ctx.strokeStyle=flash>0? "#c0392b":greens[i];
+    ctx.lineWidth=12-(i%2)*2.5; ctx.lineCap="round";
+    ctx.beginPath(); ctx.moveTo(x+off,gy+4);
+    ctx.quadraticCurveTo(midX,midY,tipX,tipY); ctx.stroke();
+    /* folhas ao longo da raiz */
+    for(var l=0;l<3;l++){
+      var t=.38+l*.26;
+      var lx=(1-t)*(1-t)*(x+off)+2*(1-t)*t*midX+t*t*tipX;
+      var ly=(1-t)*(1-t)*(gy+4)+2*(1-t)*t*midY+t*t*tipY;
+      var dir=(l+i)%2? 1:-1;
+      ctx.save(); ctx.translate(lx,ly); ctx.rotate(dir*.8+side*open*.7);
+      ctx.fillStyle=l%2? "#2fb873":"#27a35f";
+      ctx.beginPath(); ctx.ellipse(dir*13,0,15,7,dir*.35,0,7); ctx.fill();
+      ctx.restore();
+    }
+    /* ponta enrolada */
+    ctx.strokeStyle=greens[i]; ctx.lineWidth=5;
+    ctx.beginPath(); ctx.arc(tipX+side*7,tipY+3,8,Math.PI*.2,Math.PI*1.7); ctx.stroke();
+  }
+}
+
+/* Pilha de glóbulos vermelhos que rola para os lados */
+function drawObsCells(x,gy,hgt,top,th,open,flash){
+  var sc=hgt/238;
+  var pile=[[-46,-.12,.2],[0,-.10,-.15],[46,-.12,.3],
+            [-34,-.36,-.3],[14,-.38,.18],[52,-.34,-.2],
+            [-16,-.60,.25],[30,-.62,-.28],[4,-.84,.12]];
+  pile.forEach(function(cel,i){
+    var side=cel[0]<0?-1:1;
+    var cx2=x+cel[0]*sc+side*open*(66+i*7);
+    var cy2=gy+cel[1]*hgt+open*open*hgt*.34;
+    ctx.save();
+    ctx.globalAlpha=1-open*.75;
+    ctx.translate(cx2,cy2);
+    ctx.rotate(cel[2]+side*open*2.1);
+    ctx.fillStyle=flash>0? "#ff5a5e":(i%2? "#d93a4a":"#c22e3e");
+    ctx.beginPath(); ctx.ellipse(0,0,34*sc,25*sc,0,0,7); ctx.fill();
+    ctx.fillStyle="rgba(92,15,31,.55)";
+    ctx.beginPath(); ctx.ellipse(0,0,19*sc,13*sc,0,0,7); ctx.fill();
+    ctx.strokeStyle="rgba(255,255,255,.35)"; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.ellipse(0,0,34*sc,25*sc,0,Math.PI*1.05,Math.PI*1.65); ctx.stroke();
+    ctx.restore();
+  });
+}
+
+/* Microrganismo gigante que encolhe e some */
+function drawObsPathogen(x,gy,hgt,top,th,open,flash){
+  if(open>.97) return;
+  var bounce=Math.abs(Math.sin(anim.time*3.1))*13*(1-open);
+  var R=Math.min(80,hgt*.37)*(1-open*.94);
+  var cy=gy-R-bounce+6, wob=1+Math.sin(anim.time*5)*.03*(1-open);
+  ctx.save(); ctx.globalAlpha=1-open*.85;
+  /* espinhos com pontinhas */
+  ctx.strokeStyle=th.card; ctx.lineCap="round";
+  for(var i=0;i<12;i++){
+    var an=i*Math.PI/6+anim.time*.35*(1-open);
+    var x1=x+Math.cos(an)*R*.9, y1=cy+Math.sin(an)*R*.9;
+    var x2=x+Math.cos(an)*R*1.28, y2=cy+Math.sin(an)*R*1.28;
+    ctx.lineWidth=Math.max(2,R*.09);
+    ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+    ctx.fillStyle=th.accent;
+    ctx.beginPath(); ctx.arc(x2,y2,Math.max(2.5,R*.13),0,7); ctx.fill();
+  }
+  /* corpo */
+  var bg=ctx.createRadialGradient(x-R*.35,cy-R*.4,R*.15,x,cy,R*1.05);
+  bg.addColorStop(0, flash>0? "#ff9d9d":th.accent);
+  bg.addColorStop(1,th.card);
+  ctx.fillStyle=bg;
+  ctx.beginPath(); ctx.ellipse(x,cy,R*wob,R/wob,0,0,7); ctx.fill();
+  ctx.fillStyle="rgba(0,0,0,.22)";
+  [[-.42,-.3,.17],[.45,.22,.21],[.08,.5,.14],[-.15,.12,.11]].forEach(function(p){
+    ctx.beginPath(); ctx.arc(x+p[0]*R,cy+p[1]*R,p[2]*R,0,7); ctx.fill();
+  });
+  /* olhos olhando para a Lia */
+  if(R>26){
+    [-.34,.3].forEach(function(off){
+      ctx.fillStyle="#fff";
+      ctx.beginPath(); ctx.arc(x+off*R,cy-R*.18,R*.19,0,7); ctx.fill();
+      ctx.fillStyle="#17303f";
+      ctx.beginPath(); ctx.arc(x+off*R-R*.08,cy-R*.16,R*.09,0,7); ctx.fill();
+    });
+    ctx.strokeStyle="rgba(10,30,40,.75)"; ctx.lineWidth=Math.max(2,R*.05);
+    ctx.beginPath(); ctx.arc(x-R*.02,cy+R*.34,R*.3,Math.PI*1.12,Math.PI*1.88); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function hexA(hex,a){
+  var n=parseInt(hex.slice(1),16);
+  return "rgba("+((n>>16)&255)+","+((n>>8)&255)+","+(n&255)+","+a+")";
+}
+
+/* ---------- A exploradora Lia (desenhada e animada por código) ---------- */
+function limb(x1,y1,x2,y2,x3,y3,width,color){
+  ctx.strokeStyle=color; ctx.lineWidth=width; ctx.lineCap="round"; ctx.lineJoin="round";
+  ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.lineTo(x3,y3); ctx.stroke();
+}
+function drawCharacter(){
+  var gy=anim.groundY, x=(anim.cx===null? charX():anim.cx);
+  var s=Math.max(.72,Math.min(1.22,H/430))*(isMobile()&&state.screen==="game"?.86:1);
+  var mode=anim.mode, t=anim.time;
+  var running=(mode==="run"||mode==="dash");
+  var speedF=running? Math.min(1.6,anim.speed/300) : 0;
+  var cyc=anim.cycle;
+  var bob=running? Math.abs(Math.sin(cyc))*7*s : Math.sin(t*2.2)*1.6*s;
+  var hop=0;
+  if(mode==="celebrate") hop=Math.abs(Math.sin(Math.min(1,anim.modeT*1.6)*Math.PI))*34*s;
+  var hipY=gy-74*s-bob-hop, hipX=x;
+  var lean=running? .30*speedF : (mode==="stumble"? -.42 : .06);
+  var shX=hipX+Math.sin(lean)*46*s, shY=hipY-Math.cos(lean)*46*s;
+  var headX=shX+Math.sin(lean)*17*s+4*s, headY=shY-17*s;
+
+  /* sombra */
+  ctx.fillStyle="rgba(0,0,0,.34)";
+  ctx.beginPath(); ctx.ellipse(x+4*s,gy+7*s,(40-bob*.8)*s,7.5*s,0,0,7); ctx.fill();
+
+  ctx.save();
+  if(mode==="stumble"){
+    ctx.translate(hipX,hipY); ctx.rotate(-.16*Math.sin(Math.min(1,anim.modeT*2.4)*Math.PI));
+    ctx.translate(-hipX,-hipY);
+  }
+
+  /* pernas: coxa + canela articuladas */
+  function leg(phase,back){
+    var swing, lift, footX, footY, kneeX, kneeY;
+    if(running){
+      swing=Math.sin(phase);
+      footX=hipX+swing*40*s;
+      footY=gy-Math.max(0,Math.cos(phase))*30*s-bob*.4-hop;
+      kneeX=(hipX+footX)/2+15*s+Math.max(0,-swing)*8*s;
+      kneeY=(hipY+footY)/2+4*s;
+    }else if(mode==="celebrate"){
+      footX=hipX+(back?-15:17)*s; footY=gy-hop;
+      kneeX=hipX+(back?-7:11)*s; kneeY=(hipY+footY)/2;
+    }else if(mode==="stumble"){
+      footX=hipX+(back?-26:20)*s; footY=gy-(back?0:12*s);
+      kneeX=hipX+(back?-12:14)*s; kneeY=(hipY+footY)/2+5*s;
+    }else{ /* espera: respirando, pés no chão */
+      footX=hipX+(back?-11:13)*s; footY=gy;
+      kneeX=hipX+(back?-4:8)*s; kneeY=(hipY+footY)/2+2*s;
+    }
+    limb(hipX,hipY,kneeX,kneeY,footX,footY,13.5*s, back?"#274b63":"#31617f"); /* calça */
+    /* tênis */
+    ctx.fillStyle=back?"#d8543c":"#ff6a4d";
+    ctx.save(); ctx.translate(footX,footY); ctx.rotate(running?Math.cos(phase)*.35:0);
+    rr(-5*s,-6.5*s,24*s,8.5*s,4*s); ctx.fill();
+    ctx.fillStyle="#fff"; rr(-5*s,-2.4*s,24*s,3.4*s,1.7*s); ctx.fill();
+    ctx.restore();
+  }
+  leg(cyc+Math.PI,true);
+
+  /* mochila com tanque de oxigênio */
+  ctx.save(); ctx.translate(shX-14*s,shY+16*s); ctx.rotate(lean*.7);
+  ctx.fillStyle="#e8a33d"; rr(-15*s,-24*s,27*s,44*s,9*s); ctx.fill();
+  ctx.fillStyle="#c47f22"; rr(-15*s,-24*s,27*s,12*s,6*s); ctx.fill();
+  ctx.fillStyle="#bfe9e2"; rr(-11*s,-8*s,10*s,24*s,5*s); ctx.fill();
+  ctx.fillStyle="#0da58c"; ctx.font="800 "+(9*s)+"px 'Public Sans',sans-serif";
+  ctx.textAlign="center"; ctx.fillText("O₂",-6*s,7*s);
+  ctx.restore();
+
+  /* braço de trás */
+  function arm(phase,back){
+    var handX,handY,elX,elY;
+    if(mode==="celebrate"){
+      handX=shX+(back?-24:26)*s; handY=shY-44*s;
+      elX=shX+(back?-18:18)*s; elY=shY-20*s;
+    }else if(mode==="stumble"){
+      var fl=Math.sin(t*26+(back?0:2))*10*s;
+      handX=shX+(back?-34:36)*s; handY=shY-16*s+fl;
+      elX=shX+(back?-20:20)*s; elY=shY+2*s;
+    }else if(running){
+      var sw=Math.sin(phase);
+      handX=shX+sw*27*s+6*s; handY=shY+30*s-Math.max(0,sw)*7*s;
+      elX=shX+sw*13*s-3*s; elY=shY+19*s;
+    }else{
+      handX=shX+(back?-9:12)*s; handY=shY+38*s+Math.sin(t*2.2)*1.5*s;
+      elX=shX+(back?-7:8)*s; elY=shY+20*s;
+    }
+    limb(shX,shY+3*s,elX,elY,handX,handY,11*s, back?"#0a7d68":"#0da58c"); /* manga */
+    ctx.fillStyle="#f2b183"; ctx.beginPath(); ctx.arc(handX,handY,6*s,0,7); ctx.fill();
+  }
+  arm(cyc,true);
+
+  /* tronco: jaqueta de exploradora */
+  ctx.save(); ctx.translate(hipX,hipY); ctx.rotate(lean);
+  var jg=ctx.createLinearGradient(0,-52*s,0,6*s);
+  jg.addColorStop(0,"#12b795"); jg.addColorStop(1,"#087a63");
+  ctx.fillStyle=jg;
+  ctx.beginPath();
+  ctx.moveTo(-14*s,4*s); ctx.quadraticCurveTo(-17*s,-30*s,-11*s,-47*s);
+  ctx.quadraticCurveTo(0,-54*s,12*s,-47*s);
+  ctx.quadraticCurveTo(18*s,-28*s,14*s,4*s);
+  ctx.quadraticCurveTo(0,9*s,-14*s,4*s); ctx.closePath(); ctx.fill();
+  ctx.fillStyle="#ffb52e"; rr(-14*s,-4*s,28*s,6.5*s,3*s); ctx.fill();      /* cinto */
+  ctx.fillStyle="#fff"; rr(2*s,-38*s,9*s,12*s,2.5*s); ctx.fill();          /* bolso */
+  ctx.strokeStyle="#0da58c"; ctx.lineWidth=1.8*s;
+  ctx.beginPath(); ctx.moveTo(4*s,-32*s); ctx.lineTo(6.4*s,-32*s);
+  ctx.lineTo(7.6*s,-35.4*s); ctx.lineTo(9*s,-32*s); ctx.stroke();          /* pulso no bolso */
+  ctx.restore();
+
+  /* cachecol esvoaçante */
+  ctx.strokeStyle="#ff6a4d"; ctx.lineWidth=7.5*s; ctx.lineCap="round";
+  ctx.beginPath(); ctx.moveTo(shX-3*s,shY-4*s);
+  var wave=Math.sin(t*9)*6*s*(running?1:.35), len=(running?52:30)*s;
+  ctx.quadraticCurveTo(shX-len*.55,shY-8*s+wave,shX-len,shY+2*s+wave*1.5);
+  ctx.stroke();
+
+  /* cabeça */
+  ctx.fillStyle="#f2b183";
+  ctx.beginPath(); ctx.arc(headX,headY,16.5*s,0,7); ctx.fill();
+  /* cabelo */
+  ctx.fillStyle="#3a2417";
+  ctx.beginPath(); ctx.arc(headX-1.5*s,headY-3.5*s,16.8*s,Math.PI*.92,Math.PI*2.06);
+  ctx.quadraticCurveTo(headX+13*s,headY-13*s,headX+7*s,headY-8*s);
+  ctx.quadraticCurveTo(headX-2*s,headY-15*s,headX-13*s,headY-7*s);
+  ctx.quadraticCurveTo(headX-17*s,headY-1*s,headX-16.5*s,headY+6*s);
+  ctx.closePath(); ctx.fill();
+  /* coque */
+  ctx.beginPath(); ctx.arc(headX-14*s,headY-13*s,7*s,0,7); ctx.fill();
+  /* óculos de proteção */
+  ctx.strokeStyle="#22384a"; ctx.lineWidth=3.4*s;
+  ctx.beginPath(); ctx.moveTo(headX-15*s,headY-6*s); ctx.lineTo(headX+15*s,headY-6*s); ctx.stroke();
+  ctx.fillStyle="rgba(140,225,255,.92)";
+  rr(headX+2*s,headY-11.5*s,15*s,11*s,5*s); ctx.fill();
+  ctx.strokeStyle="#ffb52e"; ctx.lineWidth=2.4*s;
+  rr(headX+2*s,headY-11.5*s,15*s,11*s,5*s); ctx.stroke();
+  ctx.fillStyle="#17303f"; ctx.beginPath(); ctx.arc(headX+10.5*s,headY-6*s,2.2*s,0,7); ctx.fill();
+  /* sorriso determinado / boca de susto */
+  ctx.strokeStyle="#8a4b26"; ctx.lineWidth=2.1*s; ctx.lineCap="round";
+  ctx.beginPath();
+  if(mode==="stumble") ctx.arc(headX+11*s,headY+7*s,3.4*s,0,7);
+  else ctx.arc(headX+8*s,headY+4.5*s,5.5*s,.25,1.65);
+  ctx.stroke();
+  ctx.fillStyle="rgba(255,120,90,.45)";
+  ctx.beginPath(); ctx.arc(headX+4*s,headY+6.5*s,3.6*s,0,7); ctx.fill();
+
+  arm(cyc+Math.PI,false);   /* braço da frente */
+  leg(cyc,false);           /* perna da frente */
+
+  /* estrelinhas do tropeço */
+  if(mode==="stumble"){
+    ctx.fillStyle="#ffb52e";
+    for(var i=0;i<3;i++){
+      var an=t*5+i*2.1, sx=headX+Math.cos(an)*24*s, sy=headY-20*s+Math.sin(an)*7*s;
+      ctx.save(); ctx.translate(sx,sy); ctx.rotate(an);
+      ctx.beginPath();
+      for(var p=0;p<8;p++){ var rad=p%2?2.4*s:6*s, aa=p*Math.PI/4;
+        if(p===0) ctx.moveTo(Math.cos(aa)*rad,Math.sin(aa)*rad);
+        else ctx.lineTo(Math.cos(aa)*rad,Math.sin(aa)*rad); }
+      ctx.closePath(); ctx.fill(); ctx.restore();
+    }
+  }
+  ctx.restore();
+
+  /* poeira dos pés */
+  if(running && anim.speed>120 && Math.random()<.5){
+    anim.dust.push({x:x-16*s,y:gy-2,vx:-60-Math.random()*70,vy:-14-Math.random()*26,
+      r:3+Math.random()*5,life:.55});
+  }
+}
+
+function burst(x,y,color){
+  for(var i=0;i<42;i++){
+    var an=Math.random()*Math.PI*2, v=70+Math.random()*230;
+    anim.particles.push({x:x,y:y,vx:Math.cos(an)*v,vy:Math.sin(an)*v-90,
+      r:2.4+Math.random()*4,life:.9+Math.random()*.5,
+      color:[color,"#ffb52e","#ffffff","#2fe08f"][i%4]});
+  }
+}
+function drawParticles(dt){
+  anim.dust=anim.dust.filter(function(p){ return p.life>0; });
+  anim.dust.forEach(function(p){
+    p.life-=dt; p.x+=p.vx*dt; p.y+=p.vy*dt; p.r+=dt*9;
+    ctx.globalAlpha=Math.max(0,p.life)*.32; ctx.fillStyle="#e8f2ee";
+    ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,7); ctx.fill();
+  });
+  anim.particles=anim.particles.filter(function(p){ return p.life>0; });
+  anim.particles.forEach(function(p){
+    p.life-=dt; p.x+=p.vx*dt; p.y+=p.vy*dt; p.vy+=340*dt;
+    ctx.globalAlpha=Math.min(1,Math.max(0,p.life));
+    ctx.fillStyle=p.color;
+    ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,7); ctx.fill();
+  });
+  ctx.globalAlpha=1;
+}
+
+var lastTs=0;
+function frame(ts){
+  requestAnimationFrame(frame);
+  if(!lastTs) lastTs=ts;
+  var dt=Math.min(.05,(ts-lastTs)/1000); lastTs=ts;
+  anim.time+=dt; anim.modeT+=dt;
+  var factor=reducedMotion? .35:1;
+  anim.speed+=(anim.targetSpeed*factor-anim.speed)*Math.min(1,dt*2.6);
+  anim.offset+=anim.speed*dt;
+  if(anim.mode==="run"||anim.mode==="dash")
+    anim.cycle+=dt*(4.6+anim.speed/58);
+  anim.groundY+=(groundTarget()-anim.groundY)*Math.min(1,dt*3.2);
+  if(anim.cx===null) anim.cx=charX();
+  anim.cx+=(charX()-anim.cx)*Math.min(1,dt*2.4);
+  if(anim.gateFlash>0) anim.gateFlash=Math.max(0,anim.gateFlash-dt*1.4);
+  if(anim.shake>0) anim.shake=Math.max(0,anim.shake-dt*2.2);
+
+  ctx.save();
+  if(anim.shake>0 && !reducedMotion)
+    ctx.translate((Math.random()-.5)*7*anim.shake,(Math.random()-.5)*5*anim.shake);
+  drawScenery(dt);
+  drawObstacle();
+  drawCharacter();
+  drawParticles(dt);
+  ctx.restore();
+
+  /* vinheta */
+  var vg=ctx.createRadialGradient(W/2,H/2,H*.42,W/2,H/2,H*.95);
+  vg.addColorStop(0,"rgba(0,0,0,0)"); vg.addColorStop(1,"rgba(0,0,0,.30)");
+  ctx.fillStyle=vg; ctx.fillRect(0,0,W,H);
+}
+
+/* ============================================================
+   FLUXO DO JOGO
+   ============================================================ */
+function shuffle(arr){
+  var a=arr.slice();
+  for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i];a[i]=a[j];a[j]=t; }
+  return a;
+}
+function later(fn,ms){
+  var token=state.runToken;
+  setTimeout(function(){ if(token===state.runToken) fn(); }, reducedMotion? Math.min(ms,700):ms);
+}
+function updateHud(){
+  $("hudScore").textContent=state.screen==="game"||state.screen==="end"? state.phaseScore : totalScore();
+  $("hudTotal").textContent=totalScore();
+  $("streakNum").textContent=state.streak;
+}
+/* Recolhe o painel para a barrinha (cena livre) ou abre a pergunta.
+   Ele recolhe sozinho enquanto a Lia corre e abre quando as
+   alternativas aparecem; o jogador também pode ocultar/mostrar. */
+function setPanelCollapsed(collapsed,stripMsg){
+  var panel=$("panel");
+  panel.classList.toggle("collapsed",collapsed);
+  if(stripMsg) $("stripText").innerHTML=stripMsg;
+  $("stripBtn").setAttribute("aria-expanded",String(!collapsed));
+  $("hidePanelBtn").setAttribute("aria-expanded",String(!collapsed));
+}
+$("hidePanelBtn").addEventListener("click",function(){
+  sndClick();
+  setPanelCollapsed(true,"Painel recolhido<small>Toque em “Mostrar pergunta” para continuar respondendo.</small>");
+});
+$("stripBtn").addEventListener("click",function(){
+  sndClick();
+  setPanelCollapsed(false);
+  var first=$("options").querySelector(".opt:not(:disabled)");
+  if(first && anim.mode==="wait") first.focus({preventScroll:true});
+});
+
+function showScreen(name){
+  state.screen=name;
+  $("menuOverlay").classList.toggle("hidden",name!=="menu");
+  $("mapOverlay").classList.toggle("hidden",name!=="map");
+  $("endOverlay").classList.toggle("hidden",name!=="end");
+  $("panel").classList.toggle("hidden",name!=="game");
+  if(name==="menu"||name==="map"){
+    anim.mode="run"; anim.targetSpeed=280; anim.gateX=9999;
+    $("hudPhase").innerHTML="Operação Corpo em Equilíbrio<small>aventura de raciocínio científico</small>";
+  }
+  updateHud();
+}
+
+function startPhase(idx){
+  state.runToken++;
+  state.phaseIdx=idx; state.qIdx=0;
+  state.phaseScore=0; state.streak=0; state.bestStreak=0; state.firstTry=0;
+  /* embaralha as alternativas mantendo a correta identificável */
+  state.questions=PHASES[idx].questions.map(function(q){
+    var opts=q.o.map(function(text,i){ return {text:text,correct:i===q.a}; });
+    return {q:q.q,p:q.p,e:q.e,d:q.d,opts:shuffle(opts)};
+  });
+  var th=PHASES[idx];
+  $("hudPhase").innerHTML=th.title+"<small>Fase "+(idx+1)+" de "+PHASES.length+"</small>";
+  $("panelIco").innerHTML=ICONS[th.icon];
+  $("panelIco").style.background=th.card;
+  $("panelTitle").textContent=th.title;
+  $("bannerTag").textContent="Fase "+(idx+1)+" de "+PHASES.length;
+  $("bannerTitle").textContent=th.title;
+  $("bannerSub").textContent=th.sub;
+  showScreen("game");
+  $("banner").classList.add("show");
+  later(function(){ $("banner").classList.remove("show"); },2600);
+  beginSegment(true);
+}
+
+function beginSegment(first){
+  var th=PHASES[state.phaseIdx], q=state.questions[state.qIdx];
+  state.attempts=0; state.hintUsed=false; state.answered=false;
+  anim.mode="run"; anim.modeT=0; anim.targetSpeed=330;
+  anim.gateOpen=0; anim.gateFlash=0;
+  anim.obstacle=obstacleFor(state.phaseIdx,state.qIdx);
+  anim.gateX=W+180;
+  /* o obstáculo se aproxima enquanto a Lia corre */
+  var startX=anim.gateX, endX=gateTargetX(), t0=performance.now(), dur=first?2300:2000;
+  (function approach(){
+    var k=Math.min(1,(performance.now()-t0)/dur);
+    anim.gateX=startX+(endX-startX)*(1-Math.pow(1-k,3));
+    if(k<1 && state.screen==="game" && anim.mode==="run") requestAnimationFrame(approach);
+  })();
+
+  $("panelCount").textContent="Situação "+(state.qIdx+1)+" de "+state.questions.length;
+  $("progressFill").style.width=(state.qIdx/state.questions.length*100)+"%";
+  $("scenarioText").textContent=q.q;
+  $("questionText").textContent=q.p;
+  $("options").innerHTML="";
+  $("waitingText").textContent=OBSTACLE_NAMES[anim.obstacle]+" bloqueia o caminho à frente…";
+  $("waitingNote").classList.remove("hidden");
+  /* enquanto a Lia corre até o obstáculo, o painel fica recolhido
+     para a cena aparecer inteira; ele abre com as alternativas */
+  setPanelCollapsed(true,
+    "Situação "+(state.qIdx+1)+" de "+state.questions.length+" · Lia se aproxima do obstáculo…"+
+    "<small>"+OBSTACLE_NAMES[anim.obstacle]+" está bloqueando o caminho.</small>");
+  $("feedback").className=""; $("feedback").innerHTML="";
+  $("hintBox").className=""; $("hintBox").innerHTML="";
+  $("continueBtn").classList.add("hidden");
+  var hb=$("hintBtn"); hb.disabled=false; hb.textContent="Dica (−20 pts)";
+  $("panel").scrollTop=0;
+  updateHud();
+  later(showOptions, first?2300:2000);
+}
+
+function showOptions(){
+  if(state.screen!=="game") return;
+  anim.mode="wait"; anim.modeT=0; anim.targetSpeed=0;
+  anim.gateX=gateTargetX();
+  $("waitingNote").classList.add("hidden");
+  setPanelCollapsed(false);   /* abre a pergunta sem tampar Lia e o obstáculo */
+  $("panel").scrollTop=0;
+  var q=state.questions[state.qIdx], box=$("options");
+  box.innerHTML="";
+  q.opts.forEach(function(opt,i){
+    var b=document.createElement("button");
+    b.className="opt"; b.type="button";
+    b.innerHTML='<span class="letter">'+"ABCD"[i]+'</span><span></span>';
+    b.querySelector("span:last-child").textContent=opt.text;
+    b.addEventListener("click",function(){ answer(i,b); });
+    box.appendChild(b);
+  });
+  var first=box.querySelector(".opt"); if(first) first.focus({preventScroll:true});
+}
+
+function scorePop(text,color){
+  var el=$("scorePop");
+  el.textContent=text; el.style.color=color||"#fff";
+  el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop");
+}
+
+function answer(i,btn){
+  if(state.answered || anim.mode!=="wait") return;
+  var q=state.questions[state.qIdx], opt=q.opts[i];
+  var fb=$("feedback");
+  if(opt.correct){
+    state.answered=true;
+    var base=state.attempts===0?100:(state.attempts===1?60:30);
+    var bonus=state.attempts===0? Math.min(50,state.streak*10):0;
+    var pts=base+bonus;
+    state.phaseScore+=pts;
+    if(state.attempts===0){
+      state.firstTry++; state.streak++;
+      state.bestStreak=Math.max(state.bestStreak,state.streak);
+    }
+    btn.classList.add("correct");
+    Array.prototype.forEach.call($("options").children,function(b){
+      b.disabled=true; if(b!==btn) b.classList.add("dim");
+    });
+    fb.className="show ok";
+    fb.innerHTML="<b>Obstáculo liberado! +"+pts+" pontos</b>";
+    fb.appendChild(document.createTextNode(q.e));
+    $("hintBtn").disabled=true;
+    var cb=$("continueBtn");
+    cb.textContent= state.qIdx===state.questions.length-1? "Concluir a fase":"Avançar";
+    cb.classList.remove("hidden"); cb.focus({preventScroll:true});
+    $("progressFill").style.width=((state.qIdx+1)/state.questions.length*100)+"%";
+    anim.mode="celebrate"; anim.modeT=0; anim.targetSpeed=0;
+    var t0=performance.now();
+    (function openGate(){
+      var k=Math.min(1,(performance.now()-t0)/650);
+      anim.gateOpen=k;
+      if(k<1) requestAnimationFrame(openGate);
+    })();
+    burst(anim.gateX,anim.groundY-Math.min(160,H*.3),theme().accent);
+    scorePop("+"+pts,"#7dffc4");
+    sndCorrect();
+  }else{
+    state.attempts++;
+    state.streak=0;
+    state.phaseScore=Math.max(0,state.phaseScore-30);
+    btn.classList.add("wrong"); btn.disabled=true;
+    fb.className="show no";
+    var msg="<b>O obstáculo resistiu. −30 pontos</b>";
+    fb.innerHTML=msg;
+    fb.appendChild(document.createTextNode(
+      state.attempts>=2
+        ? "Reveja a situação com calma. Dica: "+q.d
+        : "Lia tropeçou no desvio. Releia a situação e pense em qual estrutura ou sistema realiza exatamente essa função."));
+    anim.mode="stumble"; anim.modeT=0; anim.targetSpeed=-70;
+    anim.gateFlash=1; anim.shake=1;
+    scorePop("−30","#ff9d9d");
+    sndWrong();
+    later(function(){
+      if(!state.answered){ anim.mode="wait"; anim.modeT=0; anim.targetSpeed=0; }
+    },1150);
+  }
+  setTimeout(function(){
+    if(state.answered){
+      var panel=$("panel");
+      panel.scrollTo({top:panel.scrollHeight,behavior:reducedMotion?"auto":"smooth"});
+    }else{
+      fb.scrollIntoView({behavior:reducedMotion?"auto":"smooth",block:"nearest"});
+    }
+  },80);
+  updateHud();
+}
+
+$("continueBtn").addEventListener("click",function(){
+  sndClick();
+  $("continueBtn").classList.add("hidden");
+  /* recolhe o painel para ver a Lia atravessar o obstáculo aberto */
+  setPanelCollapsed(true,"Caminho liberado! Lia atravessa o obstáculo…"+
+    "<small>Prepare-se para a próxima situação.</small>");
+  anim.mode="dash"; anim.modeT=0; anim.targetSpeed=640;
+  /* o obstáculo aberto fica para trás */
+  var startX=anim.gateX, t0=performance.now();
+  (function pass(){
+    var k=Math.min(1,(performance.now()-t0)/1400);
+    anim.gateX=startX-(startX+340)*k*k;
+    if(k<1 && state.screen==="game") requestAnimationFrame(pass);
+  })();
+  later(function(){
+    if(state.qIdx<state.questions.length-1){
+      state.qIdx++; beginSegment(false);
+    }else{
+      completePhase();
+    }
+  },1450);
+});
+
+$("hintBtn").addEventListener("click",function(){
+  if(state.hintUsed || state.answered) return;
+  state.hintUsed=true;
+  state.phaseScore=Math.max(0,state.phaseScore-20);
+  var box=$("hintBox");
+  box.innerHTML="<b>Dica da Lia:</b> ";
+  box.appendChild(document.createTextNode(state.questions[state.qIdx].d));
+  box.className="show";
+  this.disabled=true; this.textContent="Dica usada";
+  scorePop("−20","#ffd97a");
+  setTimeout(function(){ box.scrollIntoView({behavior:reducedMotion?"auto":"smooth",block:"nearest"}); },80);
+  sndClick(); updateHud();
+});
+
+function completePhase(){
+  var idx=state.phaseIdx, total=state.questions.length;
+  var medal=medalFor(state.firstTry,total);
+  var prev=state.results[idx];
+  if(!prev || state.phaseScore>prev.score)
+    state.results[idx]={score:state.phaseScore,medal:medal,firstTry:state.firstTry,total:total};
+  if(idx+2>state.unlocked) state.unlocked=Math.min(PHASES.length,idx+2);
+  anim.mode="run"; anim.targetSpeed=300; anim.gateX=9999;
+  burst(charX()+60,anim.groundY-150,theme().accent);
+  sndFanfare();
+
+  var isFinal=idx===PHASES.length-1;
+  var med=$("endMedal");
+  med.className="end-medal "+medal;
+  med.innerHTML= medal==="none"? ICONS.link : ICONS.star;
+  if(isFinal){
+    var medals=0, firsts=0, tot=0;
+    for(var k in state.results){
+      if(state.results[k].medal!=="none") medals++;
+      firsts+=state.results[k].firstTry; tot+=state.results[k].total;
+    }
+    $("endTitle").textContent="Operação concluída!";
+    $("endText").textContent="Lia atravessou todos os sistemas e o corpo voltou ao equilíbrio. Você conquistou "+
+      medals+" medalha(s) e acertou "+firsts+" de "+tot+" situações de primeira. Pontuação total: "+totalScore()+" pontos.";
+    $("nextBtn").textContent="Ver o mapa de fases";
+  }else{
+    $("endTitle").textContent=MEDAL_LABEL[medal]+"!";
+    $("endText").textContent= medal==="ouro"
+      ? "Perfeito: todas as situações resolvidas de primeira. O sistema "+PHASES[idx].title.toLowerCase()+" está dominado."
+      : "Você liberou o caminho pelo "+PHASES[idx].title.toLowerCase()+". Rejogue a fase para tentar a medalha de ouro.";
+    $("nextBtn").textContent="Próxima fase: "+PHASES[idx+1].title.replace("Sistema ","");
+  }
+  $("endScore").textContent=state.phaseScore;
+  $("endFirst").textContent=state.firstTry+"/"+total;
+  $("endStreak").textContent=state.bestStreak;
+  showScreen("end");
+  updateHud();
+}
+
+/* ---------- Mapa de fases ---------- */
+function renderMap(){
+  var grid=$("mapGrid"); grid.innerHTML="";
+  PHASES.forEach(function(ph,i){
+    var locked=!state.freeMode && i>=state.unlocked;
+    var res=state.results[i];
+    var card=document.createElement("button");
+    card.className="phase-card"; card.type="button"; card.disabled=locked;
+    card.style.background="linear-gradient(140deg,"+ph.card+","+ph.sky[0]+")";
+    var foot;
+    if(locked) foot=ICONS.lock+"<span>Complete a fase anterior</span>";
+    else if(res) foot='<span class="medal '+res.medal+'">★</span><span>'+MEDAL_LABEL[res.medal]+
+      " · "+res.score+" pts · rejogar</span>";
+    else foot="<span>"+ph.questions.length+" situações · jogar</span>";
+    card.innerHTML=
+      '<div class="pc-top"><div class="pc-ico">'+ICONS[ph.icon]+'</div>'+
+      '<span class="pc-num">Fase '+(i+1)+(i===PHASES.length-1?" · desafio":"")+'</span></div>'+
+      "<h3></h3><p></p>"+'<div class="pc-foot">'+foot+"</div>";
+    card.querySelector("h3").textContent=ph.title;
+    card.querySelector("p").textContent=ph.sub;
+    card.setAttribute("aria-label",(locked?"Fase bloqueada: ":"Jogar fase ")+(i+1)+": "+ph.title);
+    if(!locked) card.addEventListener("click",function(){ sndClick(); startPhase(i); });
+    grid.appendChild(card);
+  });
+}
+function openMap(){ state.runToken++; renderMap(); showScreen("map"); }
+
+/* ---------- Ligações da interface ---------- */
+$("playBtn").addEventListener("click",function(){
+  sndClick();
+  var next=0;
+  while(next<PHASES.length-1 && state.results[next]) next++;
+  startPhase(next);
+});
+$("menuMapBtn").addEventListener("click",function(){ sndClick(); openMap(); });
+$("mapBtn").addEventListener("click",function(){ sndClick(); openMap(); });
+$("mapBackBtn").addEventListener("click",function(){ sndClick(); showScreen("menu"); });
+$("howBtn").addEventListener("click",function(){
+  var box=$("howBox"), open=box.classList.toggle("hidden")===false;
+  this.setAttribute("aria-expanded",open); sndClick();
+});
+$("freeMode").addEventListener("change",function(){
+  state.freeMode=this.checked; sndClick();
+});
+$("nextBtn").addEventListener("click",function(){
+  sndClick();
+  if(state.phaseIdx>=PHASES.length-1) openMap();
+  else startPhase(state.phaseIdx+1);
+});
+$("replayBtn").addEventListener("click",function(){ sndClick(); startPhase(state.phaseIdx); });
+$("endMapBtn").addEventListener("click",function(){ sndClick(); openMap(); });
+$("soundBtn").addEventListener("click",function(){
+  state.sound=!state.sound;
+  $("soundLabel").textContent=state.sound?"Som":"Mudo";
+  $("soundWaves").style.opacity=state.sound?1:.25;
+  if(state.sound) sndClick();
+});
+document.addEventListener("keydown",function(e){
+  if(state.screen!=="game" || anim.mode!=="wait" || state.answered) return;
+  var map={"1":0,"2":1,"3":2,"4":3,"a":0,"b":1,"c":2,"d":3};
+  var i=map[e.key.toLowerCase()];
+  if(i===undefined) return;
+  var btn=$("options").children[i];
+  if(btn && !btn.disabled) answer(i,btn);
+});
+
+/* ---------- Início ---------- */
+resize();
+anim.groundY=H*0.84;
+requestAnimationFrame(frame);
+showScreen("menu");
+</script>
+</body>
+</html>
