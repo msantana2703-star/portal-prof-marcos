@@ -324,7 +324,7 @@
   .pip{height:13px}.energy-num{font-size:16px;min-width:38px}
   .hand{gap:7px}
   .card{min-height:94px;padding:5px 3px 5px;border-radius:14px}
-  .card .art{height:50px;margin:0 auto;animation:figBob 1.9s ease-in-out infinite}
+  .card .art{height:62px;margin:0 auto;animation:figBob 1.9s ease-in-out infinite}
   .hand .card:nth-child(2) .art{animation-delay:.22s}.hand .card:nth-child(3) .art{animation-delay:.44s}.hand .card:nth-child(4) .art{animation-delay:.66s}
   .card.selected .art{animation:figJump .45s ease-in-out infinite}
   @keyframes figJump{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-6px) scale(1.06)}}
@@ -1389,7 +1389,7 @@ function renderHand(){
     return '<button class="card" data-card="'+id+'" aria-label="'+c.name+', custa '+c.cost+' de elixir">'
       +'<span class="cost">'+c.cost+'</span>'
       +'<span class="art" style="display:block">'+artHTML(id)+'</span>'
-      +'<h3>'+c.name+'</h3><div class="lvl">NV '+progress.levels[id]+' • '+c.role.toUpperCase()+'</div>'
+      +'<h3>'+c.name+'</h3>'
       +'</button>';
   }).join("");
   Array.prototype.forEach.call(hand.querySelectorAll(".card"),function(el){
@@ -1646,7 +1646,7 @@ function spawnTroop(team,cardId,lane,px,py){
 }
 function spawnCard(team,cardId,lane,x,y){
   var c=CARDS[cardId], n=c.count||1;
-  var offs=[[0,0],[-22,14],[22,14]];
+  var offs=[[0,0],[-15,10],[15,10]];
   for(var i=0;i<n;i++){
     spawnTroop(team,cardId,lane,
       clamp(x+offs[i][0],24,W-24), clamp(y+offs[i][1],30,H-30));
@@ -1774,7 +1774,7 @@ function updateTroops(dt){
       target=objectiveFor(t); isBuilding=true;
       targetDist=Math.hypot(target.x-t.x,target.y-t.y);
     }
-    var reach=t.range+(isBuilding?(target.kind==="castle"?30:22):13);
+    var reach=t.range+(isBuilding?buildingRadius(target)+troopRadius(t)-20:troopRadius(t)+5);
     if(targetDist<=reach){
       t.state="attack"; t.moving=false;
       if(t.cool<=0){
@@ -1812,6 +1812,7 @@ function updateTroops(dt){
       var sp=t.speed*(t.born<0.35?0.35:1);
       t.x+=dx/d*sp*dt; t.y+=dy/d*sp*dt;
       t.x=clamp(t.x,22,W-22); t.y=clamp(t.y,26,H-26);
+      steerAroundBuildings(t);
       // poeira nos pés enquanto anda
       t.dust-=dt;
       if(t.dust<=0&&t.born>0.4){ t.dust=0.16;
@@ -1825,9 +1826,11 @@ function updateTroops(dt){
     var a=G.troops[i],b=G.troops[j];
     if(a.dead||b.dead) continue;
     var dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);
-    if(d>0.01&&d<26){var push=(26-d)/2*0.5;a.x-=dx/d*push;a.y-=dy/d*push;b.x+=dx/d*push;b.y+=dy/d*push}
+    var minSep=troopRadius(a)+troopRadius(b)+2;
+    if(d>0.01&&d<minSep){var push=(minSep-d)/2*0.5;a.x-=dx/d*push;a.y-=dy/d*push;b.x+=dx/d*push;b.y+=dy/d*push}
   }
-  G.troops=G.troops.filter(function(t){return !t.dead});
+  G.troops.forEach(function(t){ if(!t.dead) steerAroundBuildings(t); });
+  G.troops=G.troops.filter(function(t){return !t.dead&&t.hp>0});
 }
 function updateBuildings(dt){
   G.buildings.forEach(function(b){
@@ -2466,13 +2469,13 @@ function draw(){
       ctx.moveTo(gx,gy-9);ctx.lineTo(gx,gy+9);ctx.stroke();
       if(!sc.spell){ /* fantasma da tropa (sprite) no lugar */
         var gk=G.selectedCard==="bando"?"bandoSolo":G.selectedCard;
-        var spots=sc.count===3? [[0,0],[-22,14],[22,14]] : [[0,0]];
+        var spots=sc.count===3? [[0,0],[-15,10],[15,10]] : [[0,0]];
         spots.forEach(function(sp){
           ctx.globalAlpha=0.8;
           ctx.fillStyle="rgba(0,0,0,.35)";
           ctx.beginPath();ctx.ellipse(gx+sp[0],gy+sp[1]+15,15,5,0,0,7);ctx.fill();
           if(spriteReady(gk)){
-            var gim=SPRITES[gk], gh2=52, gw2=gh2*gim.naturalWidth/gim.naturalHeight;
+            var gim=SPRITES[gk], gh2=52*TROOP_SCALE, gw2=gh2*gim.naturalWidth/gim.naturalHeight;
             ctx.save();ctx.translate(gx+sp[0],gy+sp[1]+16);ctx.scale(1,1/YS);
             ctx.drawImage(gim,-gw2/2,-gh2,gw2,gh2);ctx.restore();
           } else {
@@ -2491,11 +2494,13 @@ function draw(){
       ctx.fillStyle="#ffe98a";ctx.fillText(sc.name,gx,gy-rad-7);
     }
   }
-  // construções e tropas ordenadas por y
+  // Y-sorting: todas as entidades pelo Y da base/pé, crescente a cada frame
+  // (mais abaixo na tela = na frente; mais acima = atrás)
   var ents=[];
-  G.buildings.forEach(function(b){ents.push({y:b.y,fn:function(){drawBuilding(b)}})});
-  G.troops.forEach(function(t){ents.push({y:t.y,fn:function(){drawTroop(t)}})});
+  G.buildings.forEach(function(b){ents.push({y:entityFootY(b),fn:function(){drawBuilding(b)}})});
+  G.troops.forEach(function(t){if(!t.dead&&t.hp>0)ents.push({y:entityFootY(t),fn:function(){drawTroop(t)}})});
   ents.sort(function(a,b){return a.y-b.y}).forEach(function(e){e.fn()});
+  drawHealthBars(); /* camada separada, acima de tropas e torres */
   // marcador de área do feitiço a caminho
   G.projectiles.forEach(function(p){
     if(!p.spell) return;
@@ -2604,16 +2609,75 @@ function roundRect(x,y,w,h,r){
   ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);
   ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();
 }
+/* ===== v4: escala/profundidade das entidades =====
+   Tropas 38% menores que a v3; torres/castelo dominam a arena. */
+var TROOP_SCALE=0.62;
+function troopHeight(t){ /* altura visual do sprite já reduzido */
+  return (t.card==="tita"?80:t.card==="guardiao"?64:t.card==="bando"?46:56)
+         *TROOP_SCALE*(0.9+0.18*(t.y/H));
+}
+function entityFootY(e){ /* Y da base/pé: é ele que manda no Y-sorting */
+  if(e.kind) return e.y+(e.kind==="castle"?38:30); /* construção */
+  return e.y+17;                                   /* tropa: sombra/anel no chão */
+}
+function entityHeight(e){
+  if(e.kind) return e.kind==="castle"?118:92;
+  return troopHeight(e); /* topo do sprite = pé - altura */
+}
+function troopRadius(t){ return t.card==="tita"?11:t.card==="guardiao"?9:8; }
+function buildingRadius(b){ return b.kind==="castle"?42:32; }
+/* steering: contorna torres/castelo, sem atravessar nem cobrir o telhado */
+function steerAroundBuildings(t){
+  G.buildings.forEach(function(b){
+    if(!b.alive) return;
+    var dx=t.x-b.x, dy=(t.y+17)-(b.y+(b.kind==="castle"?20:16));
+    var min=buildingRadius(b)+troopRadius(t);
+    var d=Math.hypot(dx,dy);
+    if(d<min){
+      if(d<0.01){ dx=t.x<W/2?-1:1; dy=0.35; d=Math.hypot(dx,dy); }
+      t.x=b.x+dx/d*min;
+      t.y=(b.y+(b.kind==="castle"?20:16))+dy/d*min-17;
+      t.x=clamp(t.x,22,W-22); t.y=clamp(t.y,26,H-26);
+    }
+  });
+}
 function hpBar(x,y,w,pct,color){
   ctx.fillStyle="rgba(16,24,48,.82)";roundRect(x-w/2-1,y-1,w+2,9,4.5);ctx.fill();
   ctx.fillStyle="rgba(255,255,255,.16)";roundRect(x-w/2,y,w,7,3.5);ctx.fill();
   ctx.fillStyle=color; if(pct>0){roundRect(x-w/2+1,y+1,Math.max(3,(w-2)*pct),5,2.5);ctx.fill();
     ctx.fillStyle="rgba(255,255,255,.45)";roundRect(x-w/2+1,y+1,Math.max(3,(w-2)*pct),2,1);ctx.fill()}
 }
-function hpPill(b){
+/* Barras de vida: camada única acima de tudo. Cada barra nasce da entidade
+   viva (x=entity.x, y=baseY-entity.height-offset), centralizada; hp<=0
+   não desenha — nada de barra órfã/estática sobrando na arena. */
+function drawHealthBars(){
+  var HP_OFFSET=8;
+  G.buildings.forEach(function(b){
+    if(!b.alive||b.hp<=0) return;
+    var y=entityFootY(b)-entityHeight(b)-HP_OFFSET;
+    ctx.save();ctx.translate(b.x,y);ctx.scale(1,1/YS);ctx.translate(-b.x,-y);
+    hpPillAt(b,b.x,y);
+    ctx.restore();
+  });
+  G.troops.forEach(function(t){
+    if(t.dead||t.hp<=0) return;
+    var y=entityFootY(t)-entityHeight(t)-HP_OFFSET;
+    ctx.save();ctx.translate(t.x,y);ctx.scale(1,1/YS);ctx.translate(-t.x,-y);
+    hpBar(t.x,y,t.card==="tita"?36:30,clamp(t.hp/t.maxHp,0,1),
+          t.team==="player"?"#3ea6ff":"#ff5a5a");
+    if(t.lvl>1){
+      ctx.fillStyle="#ffd23c";
+      for(var li=0;li<t.lvl-1;li++){
+        ctx.beginPath();ctx.arc(t.x-((t.lvl-2)*5)+li*10,y+12,2.4,0,7);ctx.fill();
+      }
+    }
+    ctx.restore();
+  });
+}
+function hpPillAt(b,px,py){
   var w=b.kind==="castle"?78:60, h=14;
   var pct=clamp(b.hp/b.maxHp,0,1);
-  ctx.save();ctx.translate(b.x,b.y-(b.kind==="castle"?80:68));ctx.scale(1,1/YS);
+  ctx.save();ctx.translate(px,py);
   ctx.fillStyle="rgba(16,24,48,.86)";roundRect(-w/2,0,w,h,7);ctx.fill();
   ctx.strokeStyle=pct<0.3?"#ff6b6b":"rgba(255,255,255,.55)";ctx.lineWidth=1.6;ctx.stroke();
   ctx.fillStyle=pct<0.3?"#ff6b6b":(b.team==="player"?"#3ea6ff":"#e0445e");
@@ -2647,7 +2711,6 @@ function drawBuilding(b){
       ctx.fillText("Z",bw/2+16,-bh+18-zt2*14);
     }
     ctx.restore();
-    hpPill(b);
     return;
   }
   var teamColor=b.team==="player"?"#1d6fe0":"#e0445e";
@@ -2739,7 +2802,6 @@ function drawBuilding(b){
     ctx.fillText("Z",w/2+20,-h/2-38-zt*14);
   }
   ctx.restore();
-  hpPill(b);
 }
 function drawTroop(t){
   var c=CARDS[t.card];
@@ -2747,7 +2809,7 @@ function drawTroop(t){
   var teamDark=t.team==="player"?"#1559b8":"#b92c47";
   var dir=t.team==="player"?-1:1;
   var now=Date.now()/1000;
-  var baseScale=(t.card==="tita"?1.62:t.card==="guardiao"?1.38:t.card==="bando"?0.92:1.18)*(0.9+0.18*(t.y/H)); /* profundidade: perto = maior */
+  var baseScale=(t.card==="tita"?1.62:t.card==="guardiao"?1.38:t.card==="bando"?0.92:1.18)*TROOP_SCALE*(0.9+0.18*(t.y/H)); /* -38% vs v3; profundidade: perto = maior */
   // entrada: cai do céu e amassa ao pousar (squash)
   var dropY=0,squash=0;
   if(t.born<0.35){var k=(0.35-t.born)/0.35;dropY=k*k*52;}
@@ -2802,7 +2864,7 @@ function drawTroop(t){
   var sk=t.card==="bando"?"bandoSolo":t.card;
   if(spriteReady(sk)){
     var sim=(t.team==="enemy"&&SPRITES_RED[sk])?SPRITES_RED[sk]:SPRITES[sk];
-    var sh=(t.card==="tita"?80:t.card==="guardiao"?64:t.card==="bando"?46:56)*(0.9+0.18*(t.y/H));
+    var sh=troopHeight(t);
     var sw=sh*(sim.naturalWidth||sim.width)/(sim.naturalHeight||sim.height);
     ctx.save();
     ctx.translate(0,-dropY-bob+lunge);
@@ -2813,16 +2875,7 @@ function drawTroop(t){
     ctx.filter="none";
     ctx.restore();
     ctx.restore();
-    var hpY2=t.y-(t.card==="tita"?82:t.card==="guardiao"?70:64);
-    hpBar(t.x,hpY2,t.card==="tita"?50:40,clamp(t.hp/t.maxHp,0,1),
-          t.team==="player"?"#3ea6ff":"#ff5a5a");
-    if(t.lvl>1){
-      ctx.fillStyle="#ffd23c";
-      for(var li2=0;li2<t.lvl-1;li2++){
-        ctx.beginPath();ctx.arc(t.x-((t.lvl-2)*5)+li2*10,hpY2+11,2.6,0,7);ctx.fill();
-      }
-    }
-    return;
+    return; /* barra de vida: camada drawHealthBars() */
   }
   ctx.translate(0,-dropY-bob+lunge);
   ctx.rotate(hitTilt);
@@ -3112,17 +3165,7 @@ function drawTroop(t){
   }
   ctx.restore();
 
-  // barra de vida + pontinhos de nível
-  var hpY=t.y-(t.card==="mago"?66:t.card==="tita"?70:56);
-  hpBar(t.x,hpY,t.card==="tita"?50:40,clamp(t.hp/t.maxHp,0,1),
-        t.team==="player"?"#3ea6ff":"#ff5a5a");
-  if(t.lvl>1){
-    ctx.fillStyle="#ffd23c";
-    for(var li=0;li<t.lvl-1;li++){
-      ctx.beginPath();ctx.arc(t.x-((t.lvl-2)*5)+li*10,hpY+11,2.6,0,7);ctx.fill();
-    }
-  }
-}
+} /* barra de vida: camada drawHealthBars() */
 
 /* ================= 5) ENTRADA: botões e teclado ================= */
 $("btnPlay").addEventListener("click",function(){
