@@ -539,7 +539,7 @@
   .ccard.equipped{border-color:var(--gold);box-shadow:var(--ring-gold)}
   .ccard.selected{border-color:var(--pink);box-shadow:0 0 0 3px rgba(255,111,181,.4),var(--shadow-soft);transform:translateY(-3px)}
   .chip{background:rgba(6,10,26,.45);border:1px solid var(--line);color:var(--ink)}
-  .chip.cost{background:linear-gradient(180deg,#ff8ac2,#e83fb0);border-color:transparent;color:#fff}
+  .chip.cost{background:linear-gradient(180deg,#c04dff,#8b1fd6);border-color:transparent;color:#fff}
   .chip.on{background:linear-gradient(180deg,#ffd95e,#ff9f1c);color:#4a2a00;border-color:transparent}
   #cardDetail .txt b{color:var(--gold)}
   .upgrade{background:linear-gradient(180deg,#57e08f,#25a85c);color:#06351b;border:0;border-radius:12px;
@@ -590,7 +590,7 @@
   .card .art{animation:figBob 2.1s ease-in-out infinite;filter:drop-shadow(0 6px 8px rgba(61,44,7,.28))}
   .card h3{font-family:"Baloo 2",cursive;font-weight:800}
   .card .lvl{color:#8a6a2a}
-  .card .cost{background:linear-gradient(180deg,#ff8ac2,#e83fb0);border:2px solid #fff;
+  .card .cost{background:linear-gradient(180deg,#c04dff,#8b1fd6);border:2px solid #fff;
     font-family:"Baloo 2",cursive;font-weight:800;box-shadow:0 6px 12px rgba(232,63,176,.4)}
   /* pode pagar: anel dourado suave pulsando */
   .card.affordable{animation:cardReady 1.15s ease-in-out infinite alternate}
@@ -607,14 +607,20 @@
   .next-card{background:linear-gradient(175deg,var(--panel2),var(--panel));border:2px dashed rgba(255,255,255,.4);
     border-radius:16px;box-shadow:var(--shadow-soft)}
   .next-card h3{font-family:"Baloo 2",cursive;font-weight:800;font-size:9.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 2px}
-  .next-card .lbl{margin-left:16px;font-size:7.5px}
-  .next-card .cost{background:linear-gradient(180deg,#ff8ac2,#e83fb0);border-color:#fff}
+  .next-card .lbl{margin-left:15px;font-size:7px;letter-spacing:.01em;text-align:right;padding-right:2px}
+  .next-card .cost{background:linear-gradient(180deg,#c04dff,#8b1fd6);border-color:#fff}
 
   /* elixir: enche suave, pulsa ao ganhar ponto inteiro */
   .pip{background:rgba(6,10,26,.65);border:1px solid rgba(255,255,255,.16);border-radius:6px}
-  .pip i{background:linear-gradient(180deg,#ff9fe3,#e83fb0);transition:width .18s linear}
-  .elixir-x2 .pip i{background:linear-gradient(180deg,#ffd95e,#ff8ac2)}
-  .energy-num{font-family:"Baloo 2",cursive;font-weight:800;color:#ff9fe3}
+  .pip i{background:linear-gradient(180deg,#e3a6ff,#a020f0 55%,#7b1ac9);transition:width .18s linear;
+    box-shadow:inset 0 2px 3px rgba(255,255,255,.65),0 0 7px rgba(160,32,240,.75)}
+  .elixir-x2 .pip i{background:linear-gradient(180deg,#ffd95e,#c04dff 60%,#8b1fd6)}
+  .energy-num{font-family:"Baloo 2",cursive;font-weight:800;color:#d18bff}
+  .energy-row .drop{filter:drop-shadow(0 0 6px rgba(160,32,240,.85));animation:elixirBob 1.6s ease-in-out infinite}
+  @keyframes elixirBob{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-2px) scale(1.07)}}
+  .card{touch-action:none}
+  .drag-ghost{position:fixed;z-index:90;width:76px;pointer-events:none;transform:translate(-50%,-78%) rotate(-4deg);
+    filter:drop-shadow(0 14px 18px rgba(0,0,0,.5))}
   .elixir-x2 .energy-num{color:var(--gold)}
   .combo{color:var(--gold)}
   .energy-row.gain .drop{animation:dropGain .45s ease-out}
@@ -696,7 +702,7 @@
       <svg class="crown" viewBox="0 0 100 76" aria-hidden="true">
         <path d="M8 62 L4 22 L30 40 L50 12 L70 40 L96 22 L92 62 Z" fill="#ffc93c" stroke="#b96a00" stroke-width="4" stroke-linejoin="round"/>
         <rect x="8" y="60" width="84" height="11" rx="4" fill="#ff9f1c" stroke="#b96a00" stroke-width="3"/>
-        <circle cx="50" cy="46" r="7" fill="#e83fb0"/><circle cx="26" cy="52" r="5" fill="#3ea6ff"/><circle cx="74" cy="52" r="5" fill="#43d17c"/>
+        <circle cx="50" cy="46" r="7" fill="#a020f0"/><circle cx="26" cy="52" r="5" fill="#3ea6ff"/><circle cx="74" cy="52" r="5" fill="#43d17c"/>
       </svg>
       <h1>MATH ROYALE</h1>
     </div>
@@ -730,7 +736,7 @@
 
   <div class="menu-foot">
     <button id="btnCode" type="button">Código de progresso</button>
-    <footer class="note">Elixir ×2 no minuto final • coroa por torre • 3 acertos seguidos = +1 de energia.</footer>
+    <footer class="note">Elixir ×2 no minuto final • coroa por torre • 3 acertos seguidos = +1 de elixir.</footer>
   </div>
 </main>
 
@@ -777,8 +783,8 @@
   <div class="hand" id="hand"></div>
 
   <div class="energy-row">
-    <span class="drop" aria-hidden="true"><svg width="26" height="30" viewBox="0 0 26 30"><path d="M13 2 C13 2 3 14 3 20 a10 9 0 0 0 20 0 C23 14 13 2 13 2Z" fill="#e83fb0" stroke="#fff" stroke-width="2"/><ellipse cx="9" cy="20" rx="3" ry="4.5" fill="rgba(255,255,255,.55)"/></svg></span>
-    <div class="pips" id="pips" aria-label="Energia"></div>
+    <span class="drop" aria-hidden="true"><svg width="26" height="30" viewBox="0 0 26 30"><path d="M13 2 C13 2 3 14 3 20 a10 9 0 0 0 20 0 C23 14 13 2 13 2Z" fill="#a020f0" stroke="#fff" stroke-width="2"/><ellipse cx="9" cy="20" rx="3" ry="4.5" fill="rgba(255,255,255,.55)"/></svg></span>
+    <div class="pips" id="pips" aria-label="Elixir"></div>
     <span class="combo" id="comboText"></span>
     <span class="energy-num" id="energyNum">5/10</span>
     <button id="btnEmote" type="button" aria-label="Enviar emote"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="#ffe98a" stroke="#b96a00" stroke-width="1.6"/><circle cx="8.6" cy="10" r="1.5" fill="#4a2a00"/><circle cx="15.4" cy="10" r="1.5" fill="#4a2a00"/><path d="M7.5 14.5q4.5 4 9 0" fill="none" stroke="#4a2a00" stroke-width="1.9" stroke-linecap="round"/></svg></button>
@@ -808,11 +814,11 @@
   <div class="sheet">
     <h2>Como jogar</h2>
     <ul class="how-list">
-      <li><b>1.</b> Você tem <b>4 cartas na mão</b> e vê a <b>próxima</b> que vai entrar. Carta brilhando = energia suficiente. Ao jogar, ela vai para o fim da fila.</li>
-      <li><b>2.</b> Toque na carta e resolva a conta. Acertou, você <b>posiciona a tropa tocando na sua metade</b> da arena. Errou, perde 1 de energia e a carta volta.</li>
+      <li><b>1.</b> Você tem <b>4 cartas na mão</b> e vê a <b>próxima</b> que vai entrar. Carta brilhando = elixir suficiente. Ao jogar, ela vai para o fim da fila.</li>
+      <li><b>2.</b> Toque na carta (ou <b>arraste ela até a arena</b>) e resolva a conta. Acertou, você <b>posiciona a tropa na sua metade</b> — arrastando e soltando, ou tocando no lugar. A área vermelha é bloqueada enquanto as torres rivais estão de pé; a tropa leva <b>1 segundo</b> para entrar em campo. Errou, perde 1 de elixir e a carta volta.</li>
       <li><b>3.</b> Derrube uma <b>torre da princesa</b> para ganhar <b>1 coroa</b> e liberar posicionar tropas do lado rival daquela rota. Derrubar a <b>Torre do Rei</b> = 3 coroas e vitória na hora.</li>
       <li>A Torre do Rei <b>dorme</b> e não atira — até uma princesa cair ou ela levar dano. Aí ela acorda!</li>
-      <li><b>Elixir</b> se recupera com o tempo (máx. 10) e dobra no <b>minuto final</b>. <b>3 acertos seguidos</b> dão +1 de energia bônus. O relógio não para enquanto você pensa!</li>
+      <li><b>Elixir</b> se recupera com o tempo (máx. 10) e dobra no <b>minuto final</b>. <b>3 acertos seguidos</b> dão +1 de elixir bônus. O relógio não para enquanto você pensa!</li>
       <li>Empate em coroas no fim do tempo = <b>prorrogação</b>: a próxima torre que cair decide.</li>
       <li>O <b>Titã</b> ignora tropas e vai direto nas torres. O <b>Mago</b> e a <b>Bola de Fogo</b> acertam em área. O <b>Bando π</b> é barato e vem em trio.</li>
     </ul>
@@ -1071,7 +1077,7 @@ var CARDS = {
   bombardeira:{name:"Bombardeira",role:"Cerco em área",cost:4,hp:300,dmg:104,range:112,rate:1.7,speed:29,color:"#ff5a5a",splash:44,desc:"Bombas de longe com explosão grande. Carta de baú."},
   guardiao:{name:"Guardião",role:"Tanque que cura",cost:5,hp:880,dmg:52,range:24,rate:1.1,speed:27,color:"#2fd4c4",heal:26,desc:"Cura aliados próximos enquanto avança. Carta de baú."},
   boladefogo:{name:"Bola de Fogo",role:"Feitiço em área",cost:4,hp:1,dmg:270,range:0,rate:0,speed:0,color:"#ff7a1c",splash:58,spell:true,desc:"Explosão em qualquer lugar da arena. Dano reduzido em torres."},
-  bando:{name:"Bando π",role:"Trio rápido",cost:2,hp:200,dmg:50,range:22,rate:0.9,speed:47,color:"#e8eefc",count:3,desc:"Três esqueletinhos rápidos por só 2 de energia. Ótimos para distrair o Titã."}
+  bando:{name:"Bando π",role:"Trio rápido",cost:2,hp:200,dmg:50,range:22,rate:0.9,speed:47,color:"#e8eefc",count:3,desc:"Três esqueletinhos rápidos por só 2 de elixir. Ótimos para distrair o Titã."}
 };
 var CARD_ORDER = ["cavaleiro","arqueira","mago","tita","boladefogo","bando","bombardeira","guardiao"];
 var COUNTER = {tita:"bando",mago:"cavaleiro",cavaleiro:"mago",arqueira:"cavaleiro",bombardeira:"cavaleiro",guardiao:"mago",bando:"mago",boladefogo:"cavaleiro"};
@@ -1301,7 +1307,7 @@ function newMatch(mode){
       makeBuilding("player","tower",1,LANES[1],352,1450),
       makeBuilding("player","castle",-1,180,416,2600)
     ],
-    selectedCard:null, question:null, deploying:false, ghost:null,
+    selectedCard:null, question:null, deploying:false, ghost:null, pendingDrop:null, dragPlace:false,
     crowns:{player:0,enemy:0}, overtime:false,
     hand:[], queue:[],
     streak:0, bestStreak:0, correct:0, wrong:0,
@@ -1353,14 +1359,47 @@ function renderHand(){
   hand.style.gridTemplateColumns = nextHtml? "46px repeat(4,1fr)" : "repeat("+cards.length+",1fr)";
   hand.innerHTML = nextHtml + cards.map(function(id){
     var c=CARDS[id];
-    return '<button class="card" data-card="'+id+'" aria-label="'+c.name+', custa '+c.cost+' de energia">'
+    return '<button class="card" data-card="'+id+'" aria-label="'+c.name+', custa '+c.cost+' de elixir">'
       +'<span class="cost">'+c.cost+'</span>'
       +'<span class="art" style="display:block">'+ART[id]+'</span>'
       +'<h3>'+c.name+'</h3><div class="lvl">NV '+progress.levels[id]+' • '+c.role.toUpperCase()+'</div>'
       +'</button>';
   }).join("");
   Array.prototype.forEach.call(hand.querySelectorAll(".card"),function(el){
-    el.addEventListener("click",function(){onCardTap(el.getAttribute("data-card"),el)});
+    el.addEventListener("click",function(){
+      if(el._dragged){el._dragged=false;return;}
+      onCardTap(el.getAttribute("data-card"),el);
+    });
+    /* arrastar a carta até a arena: solta -> conta -> posiciona no lugar */
+    el.addEventListener("pointerdown",function(ev){
+      if(!G||G.tutorial||G.deploying||G.over||G.paused) return;
+      var id=el.getAttribute("data-card");
+      if(G.energy<CARDS[id].cost) return;
+      var sx=ev.clientX, sy=ev.clientY, ghost=null;
+      function move(e2){
+        if(!ghost && Math.hypot(e2.clientX-sx,e2.clientY-sy)<14) return;
+        if(!ghost){
+          ghost=document.createElement("div"); ghost.className="drag-ghost";
+          ghost.innerHTML=ART[id]; document.body.appendChild(ghost);
+          el._dragged=true;
+        }
+        ghost.style.left=e2.clientX+"px"; ghost.style.top=e2.clientY+"px";
+      }
+      function up(e2){
+        document.removeEventListener("pointermove",move);
+        document.removeEventListener("pointerup",up);
+        if(ghost) ghost.remove();
+        if(!el._dragged) return;
+        var r=$("arenaWrap").getBoundingClientRect();
+        if(e2.clientX>=r.left&&e2.clientX<=r.right&&e2.clientY>=r.top&&e2.clientY<=r.bottom){
+          G.pendingDrop=arenaPos(e2);
+          onCardTap(id,el);
+        } else { toast("Arraste a carta até a arena — ou só toque nela"); }
+        setTimeout(function(){el._dragged=false},60);
+      }
+      document.addEventListener("pointermove",move);
+      document.addEventListener("pointerup",up);
+    });
   });
   refreshHand();
 }
@@ -1403,7 +1442,7 @@ function onCardTap(id,el){
   var c=CARDS[id];
   if(G.energy<c.cost){
     el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake");
-    toast("Falta energia: "+c.name+" custa "+c.cost); beep(200,.12,"square",.04); return;
+    toast("Falta elixir: "+c.name+" custa "+c.cost); beep(200,.12,"square",.04); return;
   }
   G.selectedCard=id;
   if(G.tutorial) tutSetStep(G.tutStep+1);
@@ -1431,7 +1470,7 @@ function openMath(cardId){
 function hideMath(){$("mathSheet").classList.add("hidden")}
 $("mathCancel").addEventListener("click",function(){
   if(G.tutorial) return;
-  G.selectedCard=null; G.question=null; hideMath(); refreshHand();
+  G.selectedCard=null; G.question=null; G.pendingDrop=null; hideMath(); refreshHand();
 });
 function onAnswer(btn){
   if(!G||!G.question) return;
@@ -1440,7 +1479,7 @@ function onAnswer(btn){
     btn.classList.add("right"); sfx("correct");
     G.correct++; G.streak++; G.bestStreak=Math.max(G.bestStreak,G.streak);
     var bonus="";
-    if(G.streak>0 && G.streak%3===0 && !G.tutorial){ G.energy=clamp(G.energy+1,0,10); bonus=" Combo ×"+G.streak+": +1 de energia!"; }
+    if(G.streak>0 && G.streak%3===0 && !G.tutorial){ G.energy=clamp(G.energy+1,0,10); bonus=" Combo ×"+G.streak+": +1 de elixir!"; }
     $("mathFeedback").textContent="Certo!"+bonus; $("mathFeedback").className="good";
     Array.prototype.forEach.call($("options").querySelectorAll(".opt"),function(b){b.disabled=true});
     var cardId=G.selectedCard;
@@ -1448,6 +1487,11 @@ function onAnswer(btn){
       if(!G||G.over) return;
       hideMath(); G.question=null;
       startDeploy(cardId);
+      if(G.pendingDrop){
+        var pd=G.pendingDrop; G.pendingDrop=null;
+        if(deployValid(cardId,pd.x,pd.y)) placeAt(pd.x,pd.y);
+        else toast("Ali é área bloqueada — toque na sua metade para posicionar");
+      }
     },420);
   } else {
     btn.classList.add("wrong"); btn.disabled=true; sfx("wrong");
@@ -1456,7 +1500,7 @@ function onAnswer(btn){
       $("mathFeedback").textContent="Quase! Pense de novo — a tropa só sai com o acerto.";
       $("mathFeedback").className="bad";
     } else {
-      $("mathFeedback").textContent="Era "+q.answer+". Você perdeu 1 de energia.";
+      $("mathFeedback").textContent="Era "+q.answer+". Você perdeu 1 de elixir.";
       $("mathFeedback").className="bad";
       G.energy=clamp(G.energy-1,0,10);
       Array.prototype.forEach.call($("options").querySelectorAll(".opt"),function(b){
@@ -1464,7 +1508,7 @@ function onAnswer(btn){
       });
       setTimeout(function(){
         if(!G) return;
-        G.selectedCard=null; G.question=null; hideMath(); refreshHand();
+        G.selectedCard=null; G.question=null; G.pendingDrop=null; hideMath(); refreshHand();
       },950);
     }
     refreshHand();
@@ -1514,7 +1558,7 @@ function placeAt(x,y){
     beep(200,.12,"square",.04);
     return;
   }
-  if(G.energy<c.cost){ toast("Energia insuficiente agora"); cancelDeploy(); return; }
+  if(G.energy<c.cost){ toast("Elixir insuficiente agora"); cancelDeploy(); return; }
   G.energy-=c.cost; G.deployed++;
   ringFx(x,y,"rgba(255,201,60,.95)");
   floater(x,y-34,c.name+"!","#ffe98a",false);
@@ -1542,6 +1586,14 @@ $("deployLayer").addEventListener("pointermove",function(ev){
 });
 $("deployLayer").addEventListener("pointerdown",function(ev){
   ev.preventDefault();
+  if(!G||!G.deploying) return;
+  G.dragPlace=true;
+  var p=arenaPos(ev);
+  G.ghost={x:p.x,y:p.y,valid:deployValid(G.selectedCard,p.x,p.y)};
+});
+$("deployLayer").addEventListener("pointerup",function(ev){
+  if(!G||!G.deploying||!G.dragPlace) return;
+  G.dragPlace=false;
   var p=arenaPos(ev);
   placeAt(p.x,p.y);
 });
@@ -1557,7 +1609,7 @@ function spawnTroop(team,cardId,lane,px,py){
   var t={
     team:team,card:cardId,lane:lane,x:x,y:y,off:rnd(-13,13),
     hp:c.hp*mult,maxHp:c.hp*mult,dmg:c.dmg*mult,range:c.range,rate:c.rate,
-    speed:c.speed*(G.tutorial?1.25:1),cool:rnd(0.2,0.5),born:0,walk:rnd(0,6),
+    speed:c.speed*(G.tutorial?1.25:1),cool:rnd(0.2,0.5),born:0,walk:rnd(0,6),state:"deploy",deployT:1,aggro:c.buildingOnly?0:(c.range>40?155:122),
     attackAnim:0,flash:0,dead:false,healTick:0,lvl:lvl,hit:0,seed:rnd(0,10),moving:true,dust:0
   };
   G.troops.push(t);
@@ -1665,6 +1717,11 @@ function updateTroops(dt){
   G.troops.forEach(function(t){
     if(t.dead) return;
     t.born+=dt; t.flash=Math.max(0,t.flash-dt);
+    if(t.state==="deploy"){ /* 1s entrando em campo: parado, barra circular no desenho */
+      t.deployT-=dt; t.moving=false;
+      if(t.deployT<=0) t.state="walk";
+      return;
+    }
     t.hit=Math.max(0,t.hit-dt*5);
     t.attackAnim=Math.max(0,t.attackAnim-dt*3.2);
     t.cool-=dt;
@@ -1683,7 +1740,7 @@ function updateTroops(dt){
     }
     var target=null,targetDist=1e9,isBuilding=false;
     if(!c.buildingOnly){
-      var near=nearestEnemyTroop(t,118);
+      var near=nearestEnemyTroop(t,t.aggro||122);
       if(near){target=near.troop;targetDist=near.dist}
     }
     if(!target){
@@ -1692,7 +1749,7 @@ function updateTroops(dt){
     }
     var reach=t.range+(isBuilding?(target.kind==="castle"?30:22):13);
     if(targetDist<=reach){
-      t.moving=false;
+      t.state="attack"; t.moving=false;
       if(t.cool<=0){
         t.cool=t.rate; t.attackAnim=1;
         if(t.range>40){
@@ -1714,9 +1771,16 @@ function updateTroops(dt){
         }
       }
     } else {
+      t.state=isBuilding? "walk" : "chase";
       t.moving=true; t.walk+=dt*(t.card==="tita"?5.2:8.5);
       var tx = isBuilding? (target.kind==="castle"? target.x+t.off : LANES[t.lane]+t.off) : target.x;
       var ty = target.y;
+      /* rota pela ponte: se o alvo está do outro lado do rio, mira na ponte mais perto */
+      if((t.y-250)*(ty-250)<0 && Math.abs(t.y-250)>16){
+        var bridgeX = Math.abs(t.x-LANES[0])<=Math.abs(t.x-LANES[1])? LANES[0] : LANES[1];
+        if(isBuilding) bridgeX=LANES[t.lane];
+        if(Math.abs(t.x-bridgeX)>14){ tx=bridgeX+t.off*0.4; ty=250; }
+      }
       var dx=tx-t.x, dy=ty-t.y, d=Math.hypot(dx,dy)||1;
       var sp=t.speed*(t.born<0.35?0.35:1);
       t.x+=dx/d*sp*dt; t.y+=dy/d*sp*dt;
@@ -1831,7 +1895,7 @@ function elixirMult(){ return (G.overtime||G.elapsed>=120)? 2 : 1; }
 function laneThreat(lane){
   var s=0;
   G.troops.forEach(function(t){
-    if(t.team==="player"&&!t.dead&&t.lane===lane&&t.y<330) s+=t.hp/220+(t.y<200?1.2:0);
+    if(t.team==="player"&&!t.dead&&t.lane===lane&&t.y<330) s+=t.hp/220+(t.y<245?2.6:t.y<200?1.2:0); /* cruzou a ponte = perigo */
   });
   return s;
 }
@@ -1889,12 +1953,20 @@ function updateAI(dt){
     var choices=[counter,"cavaleiro","bando","arqueira","mago"];
     for(var i=0;i<choices.length;i++){
       if(G.aiEnergy>=CARDS[choices[i]].cost){
-        aiDeploy(choices[i],threatLane, lowLife? "Castelo fraco: o rival guardou energia para defender!" : null,"defense");
+        aiDeploy(choices[i],threatLane, lowLife? "Castelo fraco: o rival guardou elixir para defender!" : null,"defense");
         G.aiCool=profile==="defensiva"?3.4:4.2;
         return;
       }
     }
     G.aiCool=0.7; return; // sem energia: espera juntar para defender
+  }
+  // 1b) elixir cheio: combo ofensivo (tanque + apoio na mesma rota)
+  if(G.aiEnergy>=9.5 && !lowLife && threat<reactAt){
+    var comboLane = towerOf("player",0).hp<=towerOf("player",1).hp?0:1;
+    if(aiDeploy("tita",comboLane,"Elixir cheio: o rival montou um combo!","offense")){
+      G.aiDoubleLane=comboLane; G.aiPendingDouble=1.25; G.aiCool=6;
+      return;
+    }
   }
   // 2) jogador gastou tudo: ataque em dupla
   if(G.energy<=1.5 && G.aiEnergy>=7 && profile!=="defensiva" && !lowLife){
@@ -2009,7 +2081,7 @@ function chestRewards(){
   return rewards;
 }
 function showResult(){
-  if(!G) return;
+  if(!G||!G.over) return;
   var titles={win:"Vitória!",lose:"Derrota",draw:"Empate"};
   $("resultTitle").textContent=G.isTutorialEnd? "Tutorial concluído!" : titles[G.result];
   $("resultSub").textContent=G.resultReason||"";
@@ -2136,7 +2208,7 @@ function updateHud(force){
   var phase=G.elapsed<60?1:G.elapsed<120?2:3;
   $("phaseText").textContent=G.tutorial? "Passo a passo"
     : G.overtime? "Prorrogação • próxima torre vence"
-    : "Contas nível "+phase+(elixirMult()>1?" • Elixir ×2":"");
+    : "Contas nv "+phase+(elixirMult()>1?" • Elixir ×2":"");
   document.querySelector(".energy-row").classList.toggle("elixir-x2",!G.tutorial&&elixirMult()>1);
   refreshHand();
 }
@@ -2224,18 +2296,31 @@ function draw(){
   ctx.setTransform(sx,0,0,sy,0,0);
   if(G.shake>0&&!reduced) ctx.translate(rnd(-G.shake,G.shake)*0.6,rnd(-G.shake,G.shake)*0.6);
   var now=Date.now()/1000;
-  // gramado em xadrez suave (mesma paleta do restante do jogo)
-  var tile=36;
-  for(var ty=0;ty<H/tile;ty++)for(var tx=0;tx<W/tile;tx++){
-    ctx.fillStyle=(tx+ty)%2? "#63b457":"#57a84b";
-    ctx.fillRect(tx*tile,ty*tile,tile+1,tile+1);
+  // entorno + borda da arena (falsa profundidade 2.5D)
+  ctx.fillStyle="#2e6b34"; ctx.fillRect(0,0,W,H);
+  ctx.fillStyle="#245a2b"; ctx.fillRect(0,H-14,W,14); /* face frontal da arena */
+  ctx.fillStyle="#3c7a40"; ctx.fillRect(0,0,W,8);
+  // gramado em xadrez com fileiras que crescem pra baixo (perspectiva)
+  var tile=36, rowY=6, row=0;
+  while(rowY<H-12){
+    var rowH=20+row*2.6;
+    for(var tx=0;tx<W/tile;tx++){
+      ctx.fillStyle=(tx+row)%2? "#74cc62":"#5fb84f";
+      ctx.fillRect(6+tx*((W-12)/10),rowY,(W-12)/10+1,rowH+1);
+    }
+    rowY+=rowH; row++;
   }
+  var depth=ctx.createLinearGradient(0,0,0,H);
+  depth.addColorStop(0,"rgba(10,40,20,.20)");depth.addColorStop(0.5,"rgba(10,40,20,0)");
+  depth.addColorStop(1,"rgba(255,255,200,.10)");
+  ctx.fillStyle=depth;ctx.fillRect(6,6,W-12,H-18);
+  ctx.strokeStyle="rgba(20,60,30,.65)";ctx.lineWidth=3;ctx.strokeRect(6,6,W-12,H-18);
   // metade do rival com véu coral, a sua com véu azul — leitura imediata de lado
   var grdE=ctx.createLinearGradient(0,0,0,250);
-  grdE.addColorStop(0,"rgba(224,68,94,.20)");grdE.addColorStop(1,"rgba(224,68,94,.03)");
+  grdE.addColorStop(0,"rgba(224,68,94,.12)");grdE.addColorStop(1,"rgba(224,68,94,.02)");
   ctx.fillStyle=grdE;ctx.fillRect(0,0,W,250);
   var grdP=ctx.createLinearGradient(0,250,0,500);
-  grdP.addColorStop(0,"rgba(62,166,255,.03)");grdP.addColorStop(1,"rgba(29,111,224,.22)");
+  grdP.addColorStop(0,"rgba(62,166,255,.02)");grdP.addColorStop(1,"rgba(29,111,224,.13)");
   ctx.fillStyle=grdP;ctx.fillRect(0,250,W,250);
   // rotas levemente marcadas no gramado
   LANES.forEach(function(x){
@@ -2272,7 +2357,8 @@ function draw(){
     ctx.beginPath();ctx.moveTo(rx+off,245+(rx%3)*5);ctx.lineTo(rx+off+13,245+(rx%3)*5);ctx.stroke();
   }
   LANES.forEach(function(x){
-    ctx.fillStyle="rgba(4,8,24,.22)"; roundRect(x-30,233,60,40,8); ctx.fill();
+    ctx.fillStyle="rgba(4,8,24,.30)"; roundRect(x-30,238,60,40,8); ctx.fill();
+    ctx.fillStyle="#7a4a21"; roundRect(x-30,266,60,9,4); ctx.fill(); /* face frontal da ponte */
     ctx.fillStyle="#a9743a"; roundRect(x-30,230,60,40,7); ctx.fill();
     ctx.strokeStyle="rgba(93,58,23,.65)"; ctx.lineWidth=2; ctx.stroke();
     ctx.strokeStyle="rgba(93,58,23,.55)"; ctx.lineWidth=2.4;
@@ -2311,6 +2397,22 @@ function draw(){
         if(!towerOf("enemy",lane).alive) ctx.fillRect(lane===0?0:180,148,180,114);
       });
     }
+    if(!sc.spell && !G.tutorial){
+      /* área bloqueada: metade rival enquanto as torres estão de pé */
+      ctx.fillStyle="rgba(224,44,70,.13)";
+      [0,1].forEach(function(lane){
+        if(towerOf("enemy",lane).alive) ctx.fillRect(lane===0?0:180,0,180,262);
+        else ctx.fillRect(lane===0?0:180,0,180,148);
+      });
+      ctx.strokeStyle="rgba(224,44,70,.20)";ctx.lineWidth=2;
+      for(var hx=-H;hx<W;hx+=34){
+        ctx.beginPath();ctx.moveTo(hx,262);ctx.lineTo(hx+262,0);ctx.stroke();
+      }
+      ctx.font="800 13px 'Baloo 2',sans-serif";ctx.textAlign="center";
+      ctx.lineWidth=4;ctx.strokeStyle="rgba(90,10,25,.85)";ctx.lineJoin="round";
+      ctx.strokeText("✕ área bloqueada",W/2,226);
+      ctx.fillStyle="#ffb3c0";ctx.fillText("✕ área bloqueada",W/2,226);
+    }
     ctx.strokeStyle=sc.spell? "rgba(255,201,60,.95)" : "rgba(62,166,255,.95)";
     ctx.lineWidth=3;ctx.setLineDash([10,7]);
     ctx.lineDashOffset=reduced?0:-now*46;
@@ -2325,6 +2427,22 @@ function draw(){
       ctx.beginPath();ctx.arc(gx,gy,rad,0,7);ctx.fill();ctx.stroke();
       ctx.beginPath();ctx.moveTo(gx-9,gy);ctx.lineTo(gx+9,gy);
       ctx.moveTo(gx,gy-9);ctx.lineTo(gx,gy+9);ctx.stroke();
+      if(!sc.spell){ /* fantasma chibi da tropa (ou do trio) no lugar */
+        var spots=sc.count===3? [[0,0],[-22,14],[22,14]] : [[0,0]];
+        spots.forEach(function(sp){
+          ctx.globalAlpha=0.75;
+          ctx.fillStyle="rgba(0,0,0,.35)";
+          ctx.beginPath();ctx.ellipse(gx+sp[0],gy+sp[1]+15,15,5,0,0,7);ctx.fill();
+          ctx.fillStyle=ok? "#2f8fff":"#ff4040";
+          ctx.strokeStyle="#1d2130";ctx.lineWidth=2.4;
+          roundRect(gx+sp[0]-11,gy+sp[1]-12,22,22,7);ctx.fill();ctx.stroke();
+          ctx.fillStyle="#f7cf9f";
+          ctx.beginPath();ctx.arc(gx+sp[0],gy+sp[1]-19,10.5,0,7);ctx.fill();ctx.stroke();
+          ctx.fillStyle="#26304d";
+          ctx.beginPath();ctx.arc(gx+sp[0]-3.6,gy+sp[1]-19,1.7,0,7);ctx.arc(gx+sp[0]+3.6,gy+sp[1]-19,1.7,0,7);ctx.fill();
+          ctx.globalAlpha=1;
+        });
+      }
       ctx.font="800 15px 'Baloo 2',sans-serif";ctx.textAlign="center";
       ctx.lineWidth=4;ctx.strokeStyle="rgba(16,24,48,.85)";ctx.lineJoin="round";
       ctx.strokeText(sc.name,gx,gy-rad-7);
@@ -2336,6 +2454,16 @@ function draw(){
   G.buildings.forEach(function(b){ents.push({y:b.y,fn:function(){drawBuilding(b)}})});
   G.troops.forEach(function(t){ents.push({y:t.y,fn:function(){drawTroop(t)}})});
   ents.sort(function(a,b){return a.y-b.y}).forEach(function(e){e.fn()});
+  // marcador de área do feitiço a caminho
+  G.projectiles.forEach(function(p){
+    if(!p.spell) return;
+    var pulse2=reduced?0:Math.sin(now*9)*3;
+    ctx.fillStyle="rgba(255,122,28,.22)";
+    ctx.strokeStyle="rgba(255,150,60,.95)";ctx.lineWidth=3;ctx.setLineDash([9,6]);
+    ctx.lineDashOffset=reduced?0:-now*60;
+    ctx.beginPath();ctx.ellipse(p.tx,p.ty,p.splash+pulse2,(p.splash+pulse2)*0.55,0,0,7);ctx.fill();ctx.stroke();
+    ctx.setLineDash([]);
+  });
   // projéteis
   G.projectiles.forEach(function(p){
     // rastro de fogo atrás do projétil
@@ -2548,7 +2676,7 @@ function drawTroop(t){
   var teamDark=t.team==="player"?"#1559b8":"#b92c47";
   var dir=t.team==="player"?-1:1;
   var now=Date.now()/1000;
-  var baseScale=t.card==="tita"?1.62:t.card==="guardiao"?1.38:t.card==="bando"?0.92:1.18;
+  var baseScale=(t.card==="tita"?1.62:t.card==="guardiao"?1.38:t.card==="bando"?0.92:1.18)*(0.9+0.18*(t.y/H)); /* profundidade: perto = maior */
   // entrada: cai do céu e amassa ao pousar (squash)
   var dropY=0,squash=0;
   if(t.born<0.35){var k=(0.35-t.born)/0.35;dropY=k*k*52;}
@@ -2563,6 +2691,14 @@ function drawTroop(t){
   var blink=((now+t.seed)%3.7)<0.12;
 
   ctx.save();ctx.translate(t.x,t.y);ctx.scale(1,1/YS);
+  if(t.state==="deploy"){
+    var dp=clamp(1-t.deployT,0,1);
+    ctx.strokeStyle="rgba(16,24,48,.55)";ctx.lineWidth=5;ctx.lineCap="round";
+    ctx.beginPath();ctx.ellipse(0,17,21*baseScale,7.5*baseScale,0,0,7);ctx.stroke();
+    ctx.strokeStyle=t.team==="player"?"#3ea6ff":"#ff5a5a";
+    ctx.beginPath();ctx.ellipse(0,17,21*baseScale,7.5*baseScale,0,-Math.PI/2,-Math.PI/2+dp*Math.PI*2);ctx.stroke();
+    ctx.globalAlpha=0.55+dp*0.45;
+  }
   // aura de cura do Guardião
   if(t.card==="guardiao"){
     var pulse=reduced?0:Math.sin(now*3.2)*4;
@@ -2614,11 +2750,11 @@ function drawTroop(t){
     ctx.beginPath();ctx.ellipse(4-legSwing,15.5,4.6,2.6,0,0,7);ctx.fill();
   }
 
-  var body=t.flash>0?"#ffffff":c.color;
+  var body=t.flash>0?"#ffffff":(t.card==="cavaleiro"?(t.team==="player"?"#2f8fff":"#ff4040"):t.card==="guardiao"?(t.team==="player"?"#19c8b9":"#ff6a3d"):c.color);
   if(t.card==="tita"){
     // tronco enorme, barriga e punhos que martelam
     ctx.fillStyle=body;roundRect(-15,-15,30,24,9);ctx.fill();
-    ctx.strokeStyle="rgba(0,0,0,.28)";ctx.lineWidth=1.8;ctx.stroke();
+    ctx.strokeStyle="#1d2130";ctx.lineWidth=2.3;ctx.stroke();
     ctx.fillStyle=t.flash>0?"#fff":"#e8a869";ctx.beginPath();ctx.ellipse(0,0,10,8.5,0,0,7);ctx.fill();
     ctx.fillStyle="#5d3a17";ctx.fillRect(-14,6,28,5);
     ctx.fillStyle="#ffc93c";ctx.fillRect(-3.5,6,7,5);
@@ -2635,7 +2771,7 @@ function drawTroop(t){
     // manto largo que arrasta, com estrela
     ctx.fillStyle=body;
     ctx.beginPath();ctx.moveTo(-10,-13);ctx.lineTo(10,-13);ctx.lineTo(16,16);ctx.lineTo(-16,16);ctx.closePath();ctx.fill();
-    ctx.strokeStyle="rgba(0,0,0,.28)";ctx.lineWidth=1.8;ctx.stroke();
+    ctx.strokeStyle="#1d2130";ctx.lineWidth=2.3;ctx.stroke();
     ctx.fillStyle="#ffd23c";
     ctx.beginPath();ctx.moveTo(0,2);ctx.lineTo(2,7);ctx.lineTo(7,7.6);ctx.lineTo(3.4,10.6);ctx.lineTo(4.6,15.4);
     ctx.lineTo(0,12.6);ctx.lineTo(-4.6,15.4);ctx.lineTo(-3.4,10.6);ctx.lineTo(-7,7.6);ctx.lineTo(-2,7);ctx.closePath();ctx.fill();
@@ -2643,7 +2779,7 @@ function drawTroop(t){
   } else if(t.card==="arqueira"){
     ctx.fillStyle=body;
     ctx.beginPath();ctx.moveTo(-9,-13);ctx.lineTo(9,-13);ctx.lineTo(14,12);ctx.lineTo(-14,12);ctx.closePath();ctx.fill();
-    ctx.strokeStyle="rgba(0,0,0,.28)";ctx.lineWidth=1.8;ctx.stroke();
+    ctx.strokeStyle="#1d2130";ctx.lineWidth=2.3;ctx.stroke();
     ctx.fillStyle="#7a4a21";ctx.fillRect(-11,1,22,4);
     ctx.fillStyle="#ffc93c";ctx.fillRect(-2.6,1,5.2,4);
     // aljava nas costas
@@ -2653,7 +2789,7 @@ function drawTroop(t){
   } else {
     // armadura / colete
     ctx.fillStyle=body;roundRect(-11,-14,22,22,7);ctx.fill();
-    ctx.strokeStyle="rgba(0,0,0,.28)";ctx.lineWidth=1.8;ctx.stroke();
+    ctx.strokeStyle="#1d2130";ctx.lineWidth=2.3;ctx.stroke();
     if(t.card==="bando"){
       ctx.strokeStyle="#8d99b8";ctx.lineWidth=2;
       ctx.beginPath();ctx.moveTo(-7,-8);ctx.lineTo(7,-8);ctx.moveTo(-7,-3);ctx.lineTo(7,-3);ctx.moveTo(-7,2);ctx.lineTo(7,2);ctx.stroke();
@@ -2670,6 +2806,10 @@ function drawTroop(t){
     ctx.fillStyle="#ffc93c";ctx.fillRect(-2.6,7.4,5.2,3.4);
   }
 
+  if(t.card!=="tita"&&t.card!=="bando"){ /* lenço saturado do time */
+    ctx.fillStyle=teamColor;ctx.strokeStyle="#1d2130";ctx.lineWidth=1.8;
+    ctx.beginPath();ctx.moveTo(-8,-14);ctx.lineTo(8,-14);ctx.lineTo(0,-4);ctx.closePath();ctx.fill();ctx.stroke();
+  }
   // braço esquerdo / escudo / arco
   if(t.card==="cavaleiro"||t.card==="guardiao"){
     var sw2=t.card==="guardiao"?1.25:1;
