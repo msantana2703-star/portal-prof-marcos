@@ -1313,7 +1313,7 @@ var canvas=$("arena"), ctx=canvas.getContext("2d");
 var YS=1; /* esticamento vertical da arena em telas altas */
 
 function makeBuilding(team,kind,lane,x,y,hp){
-  return {team:team,kind:kind,lane:lane,x:x,y:y,hp:hp,maxHp:hp,alive:true,cool:rnd(0.3,0.8),flash:0,
+  return {team:team,kind:kind,lane:lane,x:x,y:y,hp:hp,maxHp:hp,alive:true,cool:rnd(0.3,0.8),flash:0,hitPop:0,
           activated:kind!=="castle"};
 }
 function newMatch(mode){
@@ -1637,7 +1637,8 @@ function spawnTroop(team,cardId,lane,px,py){
     team:team,card:cardId,lane:lane,x:x,y:y,off:rnd(-13,13),
     hp:c.hp*mult,maxHp:c.hp*mult,dmg:c.dmg*mult,range:c.range,rate:c.rate,
     speed:c.speed*(G.tutorial?1.25:1),cool:rnd(0.2,0.5),born:0,walk:rnd(0,6),state:"deploy",deployT:1,aggro:c.buildingOnly?0:(c.range>40?155:122),
-    attackAnim:0,flash:0,dead:false,healTick:0,lvl:lvl,hit:0,seed:rnd(0,10),moving:true,dust:0
+    attackAnim:0,flash:0,dead:false,healTick:0,lvl:lvl,hit:0,seed:rnd(0,10),moving:true,dust:0,
+    vx:0,vy:0,face:1,hitPop:0,atkDirX:0,atkDirY:(team==="player"?-1:1),atkRanged:false
   };
   G.troops.push(t);
   burst(x,y,team==="player"?"#7cc4ff":"#ff9a9a",14,70);
@@ -1656,7 +1657,8 @@ function castSpell(team,cardId,x,y,lvl){
   var c=CARDS[cardId], king=castleOf(team);
   var mult=1+((lvl||1)-1)*0.12;
   G.projectiles.push({x:king.x,y:king.y-40,target:null,isBuilding:false,team:team,
-    dmg:c.dmg*mult,splash:c.splash,speed:310,kind:cardId,tx:x,ty:y,spell:true,spin:rnd(0,6)});
+    dmg:c.dmg*mult,splash:c.splash,speed:310,kind:cardId,tx:x,ty:y,spell:true,spin:rnd(0,6),
+    angle:Math.atan2(y-(king.y-40),x-king.x)});
   sfx("deploy");
 }
 function burst(x,y,color,n,power){
@@ -1668,13 +1670,22 @@ function burst(x,y,color,n,power){
 function ringFx(x,y,color){
   G.particles.push({x:x,y:y,vx:0,vy:0,life:.45,max:.45,color:color,r:6,ring:true});
 }
+/* impacto de orbe/feitiço: anel circular em expansão + 6 faíscas voando */
+function impactFx(x,y,color){
+  ringFx(x,y,color);
+  for(var i=0;i<6;i++){
+    var a=(i/6)*Math.PI*2+rnd(-0.3,0.3), s=rnd(70,135);
+    G.particles.push({kind:"spark",x:x,y:y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-46,
+      life:rnd(.32,.5),max:.5,color:color,r:rnd(2,3.4),ring:false});
+  }
+}
 function floater(x,y,text,color,big){
   if(G.floaters.length>26) G.floaters.shift();
   G.floaters.push({x:x+rnd(-8,8),y:y,text:text,color:color,life:0.95,big:!!big});
 }
 function damageTroop(t,dmg,srcTeam){
   if(t.dead) return;
-  t.hp-=dmg; t.flash=0.12; t.hit=1;
+  t.hp-=dmg; t.flash=0.10; t.hit=1; t.hitPop=1; /* hit flash 100ms + pop de escala */
   floater(t.x,t.y-26,"-"+Math.round(dmg),srcTeam==="player"?"#ffe98a":"#ffb3b3",false);
   if(t.hp<=0 && !t.dead){
     t.dead=true;
@@ -1695,7 +1706,7 @@ function activateKing(team){
 function damageBuilding(b,dmg,srcTeam){
   if(!b.alive||G.over) return;
   if(b.kind==="castle") activateKing(b.team);
-  b.hp-=dmg; b.flash=0.12;
+  b.hp-=dmg; b.flash=0.10; b.hitPop=1; /* hit flash 100ms + pop de escala */
   if(srcTeam==="player" && b.kind==="castle") G.castleDamage+=dmg;
   floater(b.x+rnd(-18,18),b.y-(b.kind==="castle"?44:32),"-"+Math.round(dmg),
           srcTeam==="player"?"#ffd23c":"#ff7a7a",true);
@@ -1750,6 +1761,7 @@ function updateTroops(dt){
       return;
     }
     t.hit=Math.max(0,t.hit-dt*5);
+    t.hitPop=Math.max(0,(t.hitPop||0)-dt/0.18);
     t.attackAnim=Math.max(0,t.attackAnim-dt*3.2);
     t.cool-=dt;
     var c=CARDS[t.card];
@@ -1776,12 +1788,15 @@ function updateTroops(dt){
     }
     var reach=t.range+(isBuilding?buildingRadius(target)+troopRadius(t)-20:troopRadius(t)+5);
     if(targetDist<=reach){
-      t.state="attack"; t.moving=false;
+      t.state="attack"; t.moving=false; t.vx=0; t.vy=0;
       if(t.cool<=0){
         t.cool=t.rate; t.attackAnim=1;
+        var adx=target.x-t.x, ady=target.y-t.y, ad=Math.hypot(adx,ady)||1;
+        t.atkDirX=adx/ad; t.atkDirY=ady/ad; t.atkRanged=t.range>40;
         if(t.range>40){
           G.projectiles.push({x:t.x,y:t.y-14,target:target,isBuilding:isBuilding,team:t.team,
-            dmg:t.dmg,splash:c.splash||0,speed:t.card==="arqueira"?340:265,kind:t.card,tx:target.x,ty:target.y,spin:rnd(0,6)});
+            dmg:t.dmg,splash:c.splash||0,speed:t.card==="arqueira"?360:265,kind:t.card,tx:target.x,ty:target.y,spin:rnd(0,6),
+            angle:Math.atan2(target.y-(t.y-14),target.x-t.x)});
         } else {
           // arco do golpe corpo a corpo
           G.particles.push({kind:"slash",x:(t.x+target.x)/2,y:(t.y+target.y)/2-10,vx:0,vy:0,
@@ -1810,6 +1825,10 @@ function updateTroops(dt){
       }
       var dx=tx-t.x, dy=ty-t.y, d=Math.hypot(dx,dy)||1;
       var sp=t.speed*(t.born<0.35?0.35:1);
+      t.vx=dx/d*sp; t.vy=dy/d*sp;
+      /* flip: só quando o deslocamento lateral é significativo */
+      if(Math.abs(t.vx)>16 && Math.abs(t.vx)>Math.abs(t.vy)*0.55)
+        t.face=t.vx<0?-1:1;
       t.x+=dx/d*sp*dt; t.y+=dy/d*sp*dt;
       t.x=clamp(t.x,22,W-22); t.y=clamp(t.y,26,H-26);
       steerAroundBuildings(t);
@@ -1835,6 +1854,7 @@ function updateTroops(dt){
 function updateBuildings(dt){
   G.buildings.forEach(function(b){
     b.flash=Math.max(0,b.flash-dt);
+    b.hitPop=Math.max(0,(b.hitPop||0)-dt/0.18);
     if(!b.alive||G.over) return;
     // fumaça quando a construção está bem machucada
     if(b.hp/b.maxHp<0.35 && Math.random()<dt*2.4){
@@ -1854,7 +1874,8 @@ function updateBuildings(dt){
     if(best){
       b.cool=b.kind==="castle"?1.15:1.05;
       G.projectiles.push({x:b.x,y:b.y-(b.kind==="castle"?34:26),target:best,isBuilding:false,
-        team:b.team,dmg:b.kind==="castle"?58:50,splash:0,speed:320,kind:"torre",tx:best.x,ty:best.y});
+        team:b.team,dmg:b.kind==="castle"?58:50,splash:0,speed:320,kind:"torre",tx:best.x,ty:best.y,
+        angle:Math.atan2(best.y-(b.y-(b.kind==="castle"?34:26)),best.x-b.x)});
     }
   });
 }
@@ -1870,7 +1891,7 @@ function updateProjectiles(dt){
       p.done=true;
       if(p.spell){
         burst(p.tx,p.ty,"#ffb35a",34,150); burst(p.tx,p.ty,"#ff7a1c",22,110);
-        ringFx(p.tx,p.ty,"rgba(255,150,60,.95)");
+        impactFx(p.tx,p.ty,"rgba(255,170,70,.95)");
         if(!reduced) G.shake=Math.max(G.shake,6);
         sfx("boom");
         G.troops.forEach(function(t){
@@ -1882,7 +1903,7 @@ function updateProjectiles(dt){
         });
       } else if(p.splash>0){
         burst(p.tx,p.ty,p.kind==="mago"?"#c9a2ff":"#ffb35a",16,95);
-        ringFx(p.tx,p.ty,p.kind==="mago"?"rgba(201,162,255,.9)":"rgba(255,179,90,.9)");
+        impactFx(p.tx,p.ty,p.kind==="mago"?"rgba(201,162,255,.95)":"rgba(255,190,100,.95)");
         G.troops.forEach(function(t){
           if(!t.dead&&t.team!==p.team&&Math.hypot(t.x-p.tx,t.y-p.ty)<=p.splash+12) damageTroop(t,p.dmg,p.team);
         });
@@ -1893,16 +1914,22 @@ function updateProjectiles(dt){
         damageTroop(tgt,p.dmg,p.team);
       }
     } else {
-      p.x+=dx/d*step; p.y+=dy/d*step; p.angle=Math.atan2(dy,dx);
-      if(Math.random()<0.55) G.particles.push({x:p.x,y:p.y,vx:rnd(-8,8),vy:rnd(-8,8),life:.28,max:.28,
-        color:p.kind==="mago"?"#c9a2ff":(p.team==="player"?"#bfe1ff":"#ffc4c4"),r:2,ring:false});
+      p.x+=dx/d*step; p.y+=dy/d*step; p.angle=Math.atan2(dy,dx); /* atan2(vy,vx) */
+      if(p.kind==="mago"||p.kind==="boladefogo"){
+        /* rastro com alpha decaindo (life/max no desenho das partículas) */
+        for(var ti=0;ti<2;ti++)
+          G.particles.push({kind:"trail",x:p.x+rnd(-3,3),y:p.y+rnd(-3,3),
+            vx:-dx/d*rnd(14,34)+rnd(-9,9),vy:-dy/d*rnd(14,34)+rnd(-9,9),
+            life:rnd(.26,.42),max:.42,
+            color:p.kind==="mago"?"#c9a2ff":"#ffb35a",r:rnd(2.2,4),ring:false});
+      }
     }
   });
   G.projectiles=G.projectiles.filter(function(p){return !p.done});
 }
 function updateFx(dt){
   G.particles.forEach(function(p){p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;
-    p.vy+=130*dt*((p.ring||p.kind==="smoke"||p.kind==="slash")?0:1);
+    p.vy+=130*dt*((p.ring||p.kind==="smoke"||p.kind==="slash"||p.kind==="trail")?0:(p.kind==="spark"?0.55:1));
     if(p.ring)p.r+=95*dt; if(p.kind==="smoke")p.r+=9*dt;});
   G.particles=G.particles.filter(function(p){return p.life>0});
   G.floaters.forEach(function(f){f.life-=dt;f.y-=34*dt});
@@ -2513,8 +2540,8 @@ function draw(){
   });
   // projéteis
   G.projectiles.forEach(function(p){
-    // rastro de fogo atrás do projétil
-    if(!reduced){
+    // rastro desenhado atrás do projétil: só orbe do mago e bola de fogo
+    if(!reduced&&(p.kind==="mago"||p.kind==="boladefogo")){
       var ta=p.angle||0;
       for(var ti2=1;ti2<=3;ti2++){
         ctx.fillStyle="rgba(255,"+(140-ti2*28)+",30,"+(0.34-ti2*0.09)+")";
@@ -2524,8 +2551,14 @@ function draw(){
       }
     }
     ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.angle||0);
-    if(p.kind==="arqueira"){ctx.strokeStyle="#5d3a17";ctx.lineWidth=2.6;ctx.beginPath();ctx.moveTo(-8,0);ctx.lineTo(8,0);ctx.stroke();
-      ctx.fillStyle="#dfe8ff";ctx.beginPath();ctx.moveTo(11,0);ctx.lineTo(5,-3.4);ctx.lineTo(5,3.4);ctx.closePath();ctx.fill();}
+    if(p.kind==="arqueira"){ /* flecha alongada, rotacionada por atan2(vy,vx) */
+      ctx.strokeStyle="#5d3a17";ctx.lineWidth=2.6;ctx.lineCap="round";
+      ctx.beginPath();ctx.moveTo(-13,0);ctx.lineTo(9,0);ctx.stroke();
+      ctx.fillStyle="#dfe8ff";ctx.beginPath();ctx.moveTo(15,0);ctx.lineTo(7,-3.8);ctx.lineTo(7,3.8);ctx.closePath();ctx.fill();
+      ctx.strokeStyle="rgba(38,48,77,.6)";ctx.lineWidth=1.2;ctx.stroke();
+      ctx.fillStyle="#ff5a5a"; /* penas */
+      ctx.beginPath();ctx.moveTo(-13,0);ctx.lineTo(-18,-4.6);ctx.lineTo(-10,-1.4);ctx.closePath();ctx.fill();
+      ctx.beginPath();ctx.moveTo(-13,0);ctx.lineTo(-18,4.6);ctx.lineTo(-10,1.4);ctx.closePath();ctx.fill();}
     else if(p.kind==="boladefogo"){
       if(spriteReady("chama")){
         ctx.fillStyle="rgba(255,122,28,.35)";ctx.beginPath();ctx.arc(0,0,19,0,7);ctx.fill();
@@ -2696,9 +2729,11 @@ function drawBuilding(b){
     var bim=SPRITES[bk];
     var bh=b.kind==="castle"?118:92, bw=bh*bim.naturalWidth/bim.naturalHeight;
     ctx.save();ctx.translate(b.x,b.y);ctx.scale(1,1/YS);
+    var bpop=buildingPop(b), bfoot=b.kind==="castle"?38:30;
+    ctx.translate(0,bfoot);ctx.scale(bpop,bpop);ctx.translate(0,-bfoot);
     ctx.fillStyle="rgba(20,50,30,.30)";
     ctx.beginPath();ctx.ellipse(0,b.kind==="castle"?36:28,bw*0.42,10,0,0,7);ctx.fill();
-    if(b.flash>0) ctx.filter="brightness(1.9)";
+    if(b.flash>0) ctx.filter="brightness(2.3) saturate(0.15)"; /* hit flash branco */
     ctx.drawImage(bim,-bw/2,-bh+(b.kind==="castle"?38:30),bw,bh);
     ctx.filter="none";
     if(b.kind==="castle"&&!b.activated){
@@ -2716,6 +2751,8 @@ function drawBuilding(b){
   var teamColor=b.team==="player"?"#1d6fe0":"#e0445e";
   var roof=b.team==="player"?"#3ea6ff":"#ff6b6b";
   ctx.save();ctx.translate(b.x,b.y);ctx.scale(1,1/YS);
+  var bpop2=buildingPop(b), bfoot2=b.kind==="castle"?38:30;
+  ctx.translate(0,bfoot2);ctx.scale(bpop2,bpop2);ctx.translate(0,-bfoot2);
   // sombra
   ctx.fillStyle="rgba(20,50,30,.28)";ctx.beginPath();ctx.ellipse(0,b.kind==="castle"?34:26,b.kind==="castle"?52:36,11,0,0,7);ctx.fill();
   if(!b.alive){
@@ -2803,6 +2840,34 @@ function drawBuilding(b){
   }
   ctx.restore();
 }
+/* ===== v5: animações procedurais (sem sprite sheet) =====
+   Caminhada: bounce senoidal 4-8px, tilt -5..+5 graus, squash&stretch
+   inverso ao tocar o chão, sombra oval que encolhe conforme sobe.
+   Ataque: lunge na direção do alvo (corpo a corpo) / recoil contrário
+   (à distância). Dano: pop de escala 1 -> 0.92 -> 1. Flip: t.face. */
+function troopAnim(t){
+  var moving=!!t.moving && t.state!=="deploy";
+  var amp=t.card==="tita"?4.5:t.card==="bando"?8:6; /* 4-8px */
+  var s=moving?Math.sin(t.walk):0;
+  var lift=moving&&!reduced?Math.abs(s):0;          /* 0 no chão, 1 no topo */
+  var land=moving&&!reduced?Math.pow(1-Math.abs(s),2):0;
+  var atk=t.attackAnim>0?Math.sin((1-t.attackAnim)*Math.PI):0;
+  var push=reduced?0:atk*(t.atkRanged?-4.5:9);      /* recoil x lunge */
+  return {
+    offsetY:-lift*amp,                              /* quique vertical */
+    tilt:(moving&&!reduced?s*5:0)*Math.PI/180,      /* -5..+5 graus */
+    squash:land*0.11,                               /* amassa ao pousar */
+    shadowScale:1-lift*0.24,                        /* sombra encolhe ao subir */
+    shadowAlpha:0.45-lift*0.14,
+    lungeX:(t.atkDirX||0)*push, lungeY:(t.atkDirY||0)*push,
+    atkPhase:atk,
+    pop:t.hitPop>0?1-0.08*Math.sin(Math.PI*(1-t.hitPop)):1, /* 1->0.92->1 */
+    face:t.face||1
+  };
+}
+function buildingPop(b){
+  return b.hitPop>0?1-0.08*Math.sin(Math.PI*(1-b.hitPop)):1;
+}
 function drawTroop(t){
   var c=CARDS[t.card];
   var teamColor=t.team==="player"?"#1d6fe0":"#e0445e";
@@ -2814,9 +2879,10 @@ function drawTroop(t){
   var dropY=0,squash=0;
   if(t.born<0.35){var k=(0.35-t.born)/0.35;dropY=k*k*52;}
   else if(t.born<0.58){squash=Math.sin((t.born-0.35)/0.23*Math.PI)*0.16;}
-  var bob=t.moving? Math.abs(Math.sin(t.walk))*3 : (reduced?0:Math.sin(now*3+t.seed)*1.3);
-  var atkPhase=t.attackAnim>0? Math.sin((1-t.attackAnim)*Math.PI) : 0;
-  var lunge=atkPhase*6*dir;
+  var anim=troopAnim(t);
+  var bob=t.moving? -anim.offsetY : (reduced?0:Math.sin(now*3+t.seed)*1.3);
+  var atkPhase=anim.atkPhase;
+  squash+=anim.squash;
   var hitTilt=(t.hit||0)*-0.14*dir;
   var legSwing=t.moving? Math.sin(t.walk)*6 : 2.5;
   var armSwing=t.moving? Math.sin(t.walk)*4.5 : (reduced?0:Math.sin(now*3+t.seed)*1.6);
@@ -2843,9 +2909,10 @@ function drawTroop(t){
       ctx.beginPath();ctx.moveTo(cx,cy-4);ctx.lineTo(cx,cy+4);ctx.moveTo(cx-4,cy);ctx.lineTo(cx+4,cy);ctx.stroke();
     }
   }
-  // sombra + anel do time no chão, pulsando
-  ctx.fillStyle="rgba(0,0,0,.45)";
-  ctx.beginPath();ctx.ellipse(0,17,16*baseScale*(1-dropY/140),5.5*baseScale,0,0,7);ctx.fill();
+  // sombra oval no chão: encolhe e clareia conforme a unidade sobe no bounce
+  ctx.fillStyle="rgba(0,0,0,"+anim.shadowAlpha+")";
+  ctx.beginPath();ctx.ellipse(0,17,16*baseScale*(1-dropY/140)*anim.shadowScale,
+    5.5*baseScale*anim.shadowScale,0,0,7);ctx.fill();
   var ringPulse=reduced?0:Math.sin(now*6+t.seed)*1.6;
   ctx.strokeStyle=t.team==="player"?"rgba(25,200,255,.4)":"rgba(255,46,77,.45)";ctx.lineWidth=5;
   ctx.beginPath();ctx.ellipse(0,17,(17+ringPulse)*baseScale,(6+ringPulse*0.4)*baseScale,0,0,7);ctx.stroke();
@@ -2867,19 +2934,19 @@ function drawTroop(t){
     var sh=troopHeight(t);
     var sw=sh*(sim.naturalWidth||sim.width)/(sim.naturalHeight||sim.height);
     ctx.save();
-    ctx.translate(0,-dropY-bob+lunge);
-    ctx.rotate(hitTilt + atkPhase*0.10*dir);
-    ctx.scale(1+squash*0.7,1-squash);
-    if(t.flash>0) ctx.filter="brightness(1.9)";
+    ctx.translate(anim.lungeX,-dropY-bob+anim.lungeY);
+    ctx.rotate(hitTilt + anim.tilt + atkPhase*0.10*dir);
+    ctx.scale(anim.face*(1+squash)*anim.pop,(1-squash)*anim.pop);
+    if(t.flash>0) ctx.filter="brightness(2.3) saturate(0.15)"; /* hit flash branco */
     ctx.drawImage(sim,-sw/2,17-sh,sw,sh);
     ctx.filter="none";
     ctx.restore();
     ctx.restore();
     return; /* barra de vida: camada drawHealthBars() */
   }
-  ctx.translate(0,-dropY-bob+lunge);
-  ctx.rotate(hitTilt);
-  ctx.scale(baseScale*(1+squash*0.7),baseScale*(1-squash));
+  ctx.translate(anim.lungeX,-dropY-bob+anim.lungeY);
+  ctx.rotate(hitTilt+anim.tilt);
+  ctx.scale(anim.face*baseScale*(1+squash)*anim.pop,baseScale*(1-squash)*anim.pop);
   ctx.lineCap="round";ctx.lineJoin="round";
 
   // capa esvoaçando atrás
