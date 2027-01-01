@@ -8,7 +8,7 @@ html,body{height:100%;overflow:hidden;background:#0b1026;font-family:system-ui,S
 #wrap{position:fixed;inset:0;display:flex;flex-direction:column}
 #hud{height:46px;background:linear-gradient(90deg,#172554,#312e81,#7f1d1d);display:flex;align-items:center;gap:8px;padding:4px 10px;font-weight:700;font-size:14px;z-index:5}
 #hud .sp{flex:1}.pill{background:#0008;border-radius:999px;padding:3px 9px;white-space:nowrap}
-#game{flex:1;position:relative}canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#game{flex:1;position:relative}canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;filter:saturate(1.16) contrast(1.05)} /* 12) correção de cor */
 .screen{position:absolute;inset:0;background:radial-gradient(circle at 50% 20%,#4338ca,#0b1026 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:14px;text-align:center;z-index:10;overflow:auto}
 .screen h1{font-size:clamp(28px,7vw,52px);text-shadow:0 4px 0 #0006}.screen p{max-width:620px;color:#dbeafe}
 .heroes{display:grid;grid-template-columns:repeat(3,minmax(92px,150px));gap:9px}
@@ -334,19 +334,70 @@ function step(dt){
  me.textContent=`Nv ${p.level} · 💰${Math.floor(p.gold)}${p.dead?' · renasce '+Math.ceil(p.respawn)+'s':''}`;
  bSkill.disabled=p.skillCd>0;bUlt.disabled=p.ultCd>0||p.level<3;bHeal.disabled=p.healCd>0;
 }
+// ===== 12 técnicas (versão 2D do Lendas) — terreno pré-renderizado 1x =====
+let terrainCache=null;const cloudPuffs=Array.from({length:14},(_,i)=>({x:(i*173)%1100-60,y:40+(i*97)%920,s:60+(i*37)%90,v:6+(i%4)*3}));
+function makeTerrain(){
+ const c=document.createElement('canvas');c.width=c.height=1000;const x=c.getContext('2d');
+ const g=x.createLinearGradient(0,0,0,1000); // 6) céu atmosférico/haze nas bordas
+ g.addColorStop(0,'#7f1d1d');g.addColorStop(.18,'#166534');g.addColorStop(.82,'#15803d');g.addColorStop(1,'#1e3a8a');
+ x.fillStyle=g;x.fillRect(0,0,1000,1000);
+ let seed=42;const rnd=()=>{seed=(seed*1103515245+12345)%2147483648;return seed/2147483648};
+ // 1) ruído procedural: manchas de grama em várias escalas
+ for(let i=0;i<2600;i++){const px=rnd()*1000,py=rnd()*1000,r=4+rnd()*26;
+  x.fillStyle=`rgba(${20+rnd()*60|0},${110+rnd()*80|0},${30+rnd()*40|0},${.10+rnd()*.16})`;
+  x.beginPath();x.ellipse(px,py,r,r*.55,rnd()*3,0,7);x.fill()}
+ // 2) erosão: canais serpenteando da selva pro rio
+ x.lineCap='round';
+ for(let i=0;i<26;i++){let px=rnd()*1000,py=rnd()<.5?rnd()*380:620+rnd()*380;
+  x.strokeStyle='rgba(60,45,25,.35)';x.lineWidth=2+rnd()*4;x.beginPath();x.moveTo(px,py);
+  for(let k=0;k<9;k++){px+=(500-px)*.09+(rnd()-.5)*46;py+=(500-py)*.11+(rnd()-.5)*30;x.lineTo(px,py)}x.stroke()}
+ // 3) normal-ish: luz/sombra deslocados (relevo falso)
+ for(let i=0;i<1500;i++){const px=rnd()*1000,py=rnd()*1000;
+  x.fillStyle='rgba(255,255,220,.13)';x.fillRect(px,py,3,2);
+  x.fillStyle='rgba(0,40,0,.16)';x.fillRect(px+2,py+2,3,2)}
+ // rio + 8) reflexo planar aprox.
+ x.save();x.translate(500,500);x.rotate(-.5);
+ const rg=x.createLinearGradient(0,-46,0,46);rg.addColorStop(0,'#7dd3fc');rg.addColorStop(.5,'#0ea5e9');rg.addColorStop(1,'#0369a1');
+ x.fillStyle=rg;x.fillRect(-720,-44,1440,88);
+ x.fillStyle='rgba(255,255,255,.35)';
+ for(let i=0;i<90;i++){x.fillRect(-700+rnd()*1400,-38+rnd()*76,14+rnd()*44,2.4)}
+ x.fillStyle='rgba(20,80,40,.28)';
+ for(let i=0;i<40;i++){x.beginPath();x.ellipse(-700+rnd()*1400,-30+rnd()*60,16+rnd()*22,5,0,0,7);x.fill()}
+ x.restore();
+ LANES.forEach(l=>{x.strokeStyle='#d6c48f';x.lineWidth=54;x.lineJoin='round';x.beginPath();
+  l.forEach((pt,i)=>i?x.lineTo(pt[0],pt[1]):x.moveTo(pt[0],pt[1]));x.stroke();
+  x.strokeStyle='#b8a26a';x.lineWidth=4;x.stroke()});
+ // 4) instanciamento aprox. 2D + 5) AO + 7) sombra suave
+ const plant=(px,py,sc)=>{const ao=x.createRadialGradient(px,py+8*sc,2,px,py+8*sc,30*sc);
+   ao.addColorStop(0,'rgba(0,0,0,.42)');ao.addColorStop(1,'rgba(0,0,0,0)');
+   x.fillStyle=ao;x.beginPath();x.ellipse(px,py+9*sc,30*sc,11*sc,0,0,7);x.fill();
+   x.fillStyle='#5b3d22';x.fillRect(px-3*sc,py,6*sc,16*sc);
+   x.fillStyle='#14532d';x.beginPath();x.arc(px,py-14*sc,21*sc,0,7);x.fill();
+   x.fillStyle='#22c55e';x.beginPath();x.arc(px-7*sc,py-22*sc,13*sc,0,7);x.fill();
+   x.fillStyle='rgba(220,255,220,.5)';x.beginPath();x.arc(px-11*sc,py-27*sc,6*sc,0,7);x.fill()};
+ for(let i=0;i<110;i++){const px=30+rnd()*940,py=30+rnd()*940;
+  if(Math.abs(py-500)<95||LANES.some(l=>l.some(pt=>Math.hypot(pt[0]-px,pt[1]-py)<78)))continue;
+  plant(px,py,.65+rnd()*.8)}
+ for(let i=0;i<46;i++){const px=rnd()*1000,py=rnd()*1000,sc=.6+rnd()*1.3;
+  x.fillStyle='rgba(0,0,0,.3)';x.beginPath();x.ellipse(px,py+6*sc,15*sc,5*sc,0,0,7);x.fill();
+  x.fillStyle='#9ca3af';x.beginPath();x.moveTo(px-13*sc,py+5*sc);x.lineTo(px-5*sc,py-11*sc);x.lineTo(px+8*sc,py-8*sc);x.lineTo(px+14*sc,py+5*sc);x.closePath();x.fill();
+  x.fillStyle='rgba(255,255,255,.45)';x.beginPath();x.moveTo(px-5*sc,py-11*sc);x.lineTo(px+8*sc,py-8*sc);x.lineTo(px+2*sc,py);x.closePath();x.fill()}
+ const vg=x.createRadialGradient(500,500,340,500,500,760); // 5) AO vinheta
+ vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,20,.34)');
+ x.fillStyle=vg;x.fillRect(0,0,1000,1000);
+ return c;
+}
+
 function draw(){
  ctx.clearRect(0,0,W,H);if(!S)return;
  const sc=Math.min(W,H)/1000,ox=(W-1000*sc)/2,oy=(H-1000*sc)/2;
  ctx.save();ctx.translate(ox,oy);ctx.scale(sc,sc);
- // campo
- const g=ctx.createLinearGradient(0,0,0,1000);g.addColorStop(0,'#7f1d1d');g.addColorStop(.18,'#166534');g.addColorStop(.82,'#15803d');g.addColorStop(1,'#1e3a8a');
- ctx.fillStyle=g;ctx.fillRect(0,0,1000,1000);
- ctx.fillStyle='#0ea5e955';ctx.save();ctx.translate(500,500);ctx.rotate(-.5);ctx.fillRect(-720,-42,1440,84);ctx.restore(); // rio
- // rotas
- LANES.forEach(l=>{ctx.strokeStyle='#d6c48f';ctx.lineWidth=54;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();l.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();
-  ctx.strokeStyle='#b8a26a';ctx.lineWidth=4;ctx.stroke()});
- // selva
- ctx.font='44px serif';[[300,660],[700,660],[300,340],[700,340],[250,500],[750,500]].forEach(p=>ctx.fillText('🌳',p[0],p[1]));
+ // campo pré-renderizado com as técnicas
+ if(!terrainCache)terrainCache=makeTerrain();
+ ctx.drawImage(terrainCache,0,0);
+ ctx.save();ctx.translate(500,500);ctx.rotate(-.5);ctx.fillStyle='rgba(255,255,255,.20)';
+ for(let i=0;i<14;i++){const px=((S.t*46+i*173)%1500)-750;ctx.fillRect(px,-34+(i*37)%68,52,3)}
+ ctx.restore();
  S.buffs.forEach(b=>{if(b.alive){const fl=Math.sin(S.t*3+b.x)*6;ctx.globalAlpha=.3;ctx.fillStyle='#facc15';ctx.beginPath();ctx.arc(b.x,b.y+fl,30+Math.sin(S.t*4)*4,0,7);ctx.fill();ctx.globalAlpha=1;ctx.font='40px serif';ctx.fillText(b.type==='cd'?'⚡':'🔥',b.x-20,b.y+14+fl)}});
  const ents=[...S.crystals,...S.towers,...S.minions,...S.heroes];
  if(S.turtle.alive)ents.push(S.turtle);if(S.lord.alive)ents.push(S.lord);
@@ -358,6 +409,22 @@ function draw(){
  S.parts.forEach(pt=>{ctx.globalAlpha=Math.max(0,pt.t*2);ctx.fillStyle=pt.c;ctx.fillRect(pt.x-4,pt.y-4,8,8)});ctx.globalAlpha=1;
  ctx.font='bold 25px system-ui';ctx.textAlign='center';
  S.floats.forEach(f=>{ctx.globalAlpha=Math.min(1,f.t);ctx.fillStyle=f.c;ctx.fillText(f.s,f.x,f.y)});ctx.globalAlpha=1;
+ // 9) nuvens volumétricas aprox.
+ cloudPuffs.forEach(cl=>{const cx=((cl.x+S.t*cl.v)%1180)-90;
+  ctx.fillStyle='rgba(255,255,255,.09)';
+  [[0,0,1],[-.55,.14,.66],[.55,.12,.72],[0,-.2,.6]].forEach(o=>{
+   ctx.beginPath();ctx.ellipse(cx+o[0]*cl.s,cl.y+o[1]*cl.s,cl.s*o[2],cl.s*.34*o[2],0,0,7);ctx.fill()})});
+ // 10) luz volumétrica aprox.: raios diagonais
+ ctx.save();ctx.globalCompositeOperation='screen';
+ for(let i=0;i<4;i++){const gx=-260+i*330+Math.sin(S.t*.24+i)*22;
+  const lg=ctx.createLinearGradient(gx,0,gx+300,1000);
+  lg.addColorStop(0,'rgba(255,236,170,.16)');lg.addColorStop(1,'rgba(255,236,170,0)');
+  ctx.fillStyle=lg;ctx.beginPath();ctx.moveTo(gx,0);ctx.lineTo(gx+120,0);ctx.lineTo(gx+430,1000);ctx.lineTo(gx+300,1000);ctx.closePath();ctx.fill()}
+ ctx.restore();
+ // 11) desfoque de movimento: rastros nos projéteis + véu nas bordas ao andar
+ const pNow=player();if(pNow&&pNow.moveAmt>0.25){const mg=ctx.createRadialGradient(500,500,330,500,500,720);
+  mg.addColorStop(0,'rgba(255,255,255,0)');mg.addColorStop(1,'rgba(255,255,255,.10)');
+  ctx.fillStyle=mg;ctx.fillRect(0,0,1000,1000)}
  ctx.restore();
 }
 function bar(e,w,y){ctx.fillStyle='#000a';ctx.fillRect(e.x-w/2,y,w,9);ctx.fillStyle=e.team===1?'#ef4444':e.team===0?'#22c55e':'#f59e0b';
